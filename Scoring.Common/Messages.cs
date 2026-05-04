@@ -8,5 +8,8 @@ public class Messages
     public const string EmptyMessageResult = "Для негативного результата необходимо указывать текст ошибки";
     public const string EmptyReasonForRejected = "Для отклоненной заявки необходимо указать причину";
     public const string TrueResultWithErrors = "Позитивный результат не должен содержат ошибок";
+    public const string BorrowerIdInvalid = "Пустой идентификатор клиента";
+    public const string MonthCountInvalid = "Недопустимое число месяцев";
+    public const string RequestedAmountInvalid = "Недопустимая сумма заявки на кредит";
 }
 

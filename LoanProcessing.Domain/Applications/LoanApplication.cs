@@ -17,12 +17,27 @@ public class LoanApplication
     public bool CanApproved => Status == LoanApplicationStatus.Submitted;
     public bool CanRejected => Status == LoanApplicationStatus.Submitted;
     public bool CanSubmitted => Status == LoanApplicationStatus.Draft;
+    public bool CanCreateLoan => Status == LoanApplicationStatus.Approved;
 
     private LoanApplication()
     {}
     
     private LoanApplication (Guid borrowerId, int termMonth, decimal requestedAmount, DateTime createdAt)
     {
+        if (borrowerId == Guid.Empty)
+        {
+            throw new ArgumentException(Messages.BorrowerIdInvalid);
+        }
+
+        if (termMonth < 1)
+        {
+            throw new ArgumentException(Messages.MonthCountInvalid);
+        }
+
+        if (requestedAmount <= 0)
+        {
+            throw new ArgumentException(Messages.RequestedAmountInvalid);
+        }
         Id = Guid.NewGuid();
         BorrowerId = borrowerId;
         TermMonths = termMonth;
