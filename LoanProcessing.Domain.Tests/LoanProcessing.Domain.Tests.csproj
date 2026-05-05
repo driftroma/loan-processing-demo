@@ -20,7 +20,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\LoanProcessing.Domain\LoanProcessing.Domain.csproj" />
-      <ProjectReference Include="..\Scoring.Common\Scoring.Common.csproj" />
+      <ProjectReference Include="..\LoanProcessing.Common\LoanProcessing.Common.csproj" />
     </ItemGroup>
 
 </Project>
