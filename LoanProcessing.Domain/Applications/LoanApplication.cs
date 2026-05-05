@@ -1,4 +1,4 @@
-using Scoring.Common;
+using LoanProcessing.Common;
 
 namespace LoanProcessing.Domain.Applications;
 
@@ -8,10 +8,10 @@ public class LoanApplication
     public Guid  BorrowerId { get;}
     public int TermMonths { get;}
     public decimal RequestedAmount { get; }
-    public DateTime CreatedAt { get; private set; }
-    public DateTime SubmittedAt { get;private set; }
-    public DateTime ApprovedAt { get;private set; }
-    public DateTime RejectedAt { get;private set; } 
+    public DateTime? CreatedAt { get; private set; }
+    public DateTime? SubmittedAt { get;private set; }
+    public DateTime? ApprovedAt { get;private set; }
+    public DateTime? RejectedAt { get;private set; } 
     public string RejectedReason { get;private set; }
     public LoanApplicationStatus Status { get; private set; }
     public bool CanApproved => Status == LoanApplicationStatus.Submitted;
@@ -53,22 +53,32 @@ public class LoanApplication
         return new LoanApplication(borrowerId,termMonth,requestedAmount,createdAt);
     }
     
-    public Result Submitted(DateTime submittedAt)
+    public Result Submit(DateTime submittedAt)
     {
         if (!CanSubmitted)
         {
             return Result.Failed(Messages.NotSubmitted);
+        }
+        
+        if (submittedAt < CreatedAt )
+        {
+            return Result.Failed(Messages.SubmittedAtInvalid);
         }
         Status = LoanApplicationStatus.Submitted;
         SubmittedAt = submittedAt;
         return Result.Success;
     }
     
-    public Result Rejected(DateTime rejectedAt,string reason)
+    public Result Reject(DateTime rejectedAt,string reason)
     {
         if (!CanRejected)
         {
             return Result.Failed(Messages.NotRejected);
+        }
+
+        if (rejectedAt < SubmittedAt)
+        {
+            return Result.Failed(Messages.RejectedAtInvalid);
         }
 
         if (string.IsNullOrWhiteSpace(reason))
@@ -77,16 +87,22 @@ public class LoanApplication
         }
         Status = LoanApplicationStatus.Rejected;
         RejectedAt = rejectedAt;
+        RejectedReason = reason;
         return Result.Success;
     }
     
-    public Result Approved(DateTime approvedAt)
+    public Result Approve(DateTime approvedAt)
     {
         if (!CanApproved)
         {
             return Result.Failed(Messages.NotApproved);
         }
+        if (approvedAt < SubmittedAt)
+        {
+            return Result.Failed(Messages.ApprovedAtInvalid);
+        }
         Status = LoanApplicationStatus.Approved;
+        ApprovedAt = approvedAt;
         return Result.Success;
     }
 }

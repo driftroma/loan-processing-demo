@@ -1,4 +1,4 @@
-namespace Scoring.Common;
+namespace LoanProcessing.Common;
 
 public class Result
 {

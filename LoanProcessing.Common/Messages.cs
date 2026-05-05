@@ -1,4 +1,4 @@
-﻿namespace Scoring.Common;
+﻿namespace LoanProcessing.Common;
 
 public class Messages
 {
@@ -11,5 +11,8 @@ public class Messages
     public const string BorrowerIdInvalid = "Пустой идентификатор клиента";
     public const string MonthCountInvalid = "Недопустимое число месяцев";
     public const string RequestedAmountInvalid = "Недопустимая сумма заявки на кредит";
+    public const string  SubmittedAtInvalid = "Дата отправки меньше даты начала заявки";
+    public const string  RejectedAtInvalid = "Дата отклонения меньше  отправки";
+    public const string  ApprovedAtInvalid = "Дата утверждения меньше  отправки";
 }
 
