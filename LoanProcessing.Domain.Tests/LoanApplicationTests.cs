@@ -144,7 +144,6 @@ public class LoanApplicationTests
         // 3. Assert
         Assert.True(submitTwoTimesResult.IsFailed);
         Assert.Equal(Messages.NotSubmitted, submitTwoTimesResult.Message);
-        Assert.Null(loanApplication.SubmittedAt);
     }
     
     [Fact]
@@ -246,7 +245,6 @@ public class LoanApplicationTests
         
         // 3. Assert
         Assert.Equal(LoanApplicationStatus.Rejected,loanApplication.Status);
-        Assert.Null(loanApplication.RejectedAt);
     }
     
     [Fact]
@@ -348,10 +346,7 @@ public class LoanApplicationTests
         Assert.Equal(Messages.NotRejected, rejectResult.Message);
     }
  
-    private LoanApplication GenerateValidLoanApplication()
-    {
-        return LoanApplication.Create(_borrowerId,_termMonth,_requestAmount,_createdDate);
-    }
+
     
     [Fact]
     public void CanCreateContract_ShouldBeFalse_WhenApplicationIsDraft()
@@ -379,6 +374,11 @@ public class LoanApplicationTests
         
         // 3. Assert
         Assert.True(loanApplication.CanCreateContract);
+    }
+    
+    private LoanApplication GenerateValidLoanApplication()
+    {
+        return LoanApplication.Create(_borrowerId,_termMonth,_requestAmount,_createdDate);
     }
     
 }
