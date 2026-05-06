@@ -11,9 +11,9 @@ public class Result
         switch (success)
         {
             case false when string.IsNullOrWhiteSpace(message):
-                throw new ArgumentException(Messages.EmptyMessageResult);
+                throw new ArgumentException(Messages.NegativeResultInvalid);
             case true when !string.IsNullOrWhiteSpace(message):
-                throw new ArgumentException(Messages.TrueResultWithErrors);
+                throw new ArgumentException(Messages.PositiveResultInvalid);
             default:
                 IsSuccess = success;
                 Message = message;
