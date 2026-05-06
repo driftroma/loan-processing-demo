@@ -25,21 +25,21 @@ public class LoanApplication
     {
         if (borrowerId == Guid.Empty)
         {
-            throw new ArgumentException(Messages.BorrowerIdInvalid);
+            throw new ArgumentException(LoanApplicationErrors.BorrowerIdInvalid);
         }
         if (termMonth < 1)
         {
-            throw new ArgumentException(Messages.TermMonthInvalid);
+            throw new ArgumentException(LoanApplicationErrors.TermMonthInvalid);
         }
 
         if (requestedAmount <= 0)
         {
-            throw new ArgumentException(Messages.RequestedAmountInvalid);
+            throw new ArgumentException(LoanApplicationErrors.RequestedAmountInvalid);
         }
 
         if (createdAt == default)
         {
-            throw new ArgumentException(Messages.CreatedAtEmpty);
+            throw new ArgumentException(LoanApplicationErrors.CreatedAtEmpty);
         }
         
         Id = Guid.NewGuid();
@@ -60,12 +60,12 @@ public class LoanApplication
     {
         if (!CanSubmit)
         {
-            return Result.Failed(Messages.NotSubmitted);
+            return Result.Failed(LoanApplicationErrors.NotSubmitted);
         }
         
         if (submittedAt < CreatedAt )
         {
-            return Result.Failed(Messages.SubmittedAtInvalid);
+            return Result.Failed(LoanApplicationErrors.SubmittedAtInvalid);
         }
         Status = LoanApplicationStatus.Submitted;
         SubmittedAt = submittedAt;
@@ -76,18 +76,23 @@ public class LoanApplication
     {
         if (!CanReject)
         {
-            return Result.Failed(Messages.NotRejected);
+            return Result.Failed(LoanApplicationErrors.NotRejected);
+        }
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            return Result.Failed(LoanApplicationErrors.EmptyReasonForRejected);
+        }
+        if (SubmittedAt is null)
+        {
+            return Result.Failed(LoanApplicationErrors.SubmittedAtMissing);
         }
 
         if (rejectedAt < SubmittedAt)
         {
-            return Result.Failed(Messages.RejectedAtInvalid);
+            return Result.Failed(LoanApplicationErrors.RejectedAtInvalid);
         }
 
-        if (string.IsNullOrWhiteSpace(reason))
-        {
-            return Result.Failed(Messages.EmptyReasonForRejected);
-        }
+       
         Status = LoanApplicationStatus.Rejected;
         RejectedAt = rejectedAt;
         RejectionReason = reason;
@@ -98,11 +103,16 @@ public class LoanApplication
     {
         if (!CanApprove)
         {
-            return Result.Failed(Messages.NotApproved);
+            return Result.Failed(LoanApplicationErrors.NotApproved);
+        }
+
+        if (SubmittedAt is null)
+        {
+            return Result.Failed(LoanApplicationErrors.SubmittedAtMissing);
         }
         if (approvedAt < SubmittedAt)
         {
-            return Result.Failed(Messages.ApprovedAtInvalid);
+            return Result.Failed(LoanApplicationErrors.ApprovedAtInvalid);
         }
         Status = LoanApplicationStatus.Approved;
         ApprovedAt = approvedAt;
