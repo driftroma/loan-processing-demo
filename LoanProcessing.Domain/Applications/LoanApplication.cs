@@ -9,11 +9,11 @@ public class LoanApplication
     public Guid  BorrowerId { get;}
     public int TermMonths { get;}
     public decimal RequestedAmount { get; }
-    public DateTime CreatedAt { get; private set; }
+    public DateTime CreatedAt { get; }
     public DateTime? SubmittedAt { get;private set; }
     public DateTime? ApprovedAt { get;private set; }
     public DateTime? RejectedAt { get;private set; } 
-    public string RejectionReason { get;private set; }
+    public string? RejectionReason { get;private set; }
     public LoanApplicationStatus Status { get; private set; }
     public bool CanApprove => Status == LoanApplicationStatus.Submitted;
     public bool CanReject => Status == LoanApplicationStatus.Submitted;
@@ -48,7 +48,6 @@ public class LoanApplication
         RequestedAmount = requestedAmount;
         Status = LoanApplicationStatus.Draft;
         CreatedAt = createdAt;
-        RejectionReason = string.Empty;
     }
     
 
