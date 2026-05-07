@@ -2,6 +2,6 @@ namespace LoanProcessing.Domain.Contracts;
 
 public enum LoanStatus
 {
-    Created,
+    Active,
     Closed
 }

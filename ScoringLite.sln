@@ -12,6 +12,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LoanProcessing.Domain.Tests
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LoanProcessing.Common", "LoanProcessing.Common\LoanProcessing.Common.csproj", "{9E3CAAA1-9441-421C-9364-2ECC0DCF2F5E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LoanContract.Domain.Tests", "LoanContract.Domain.Tests\LoanContract.Domain.Tests.csproj", "{B64284BE-BDDB-4591-BF0C-54E36BAB899E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -34,10 +36,15 @@ Global
 		{9E3CAAA1-9441-421C-9364-2ECC0DCF2F5E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9E3CAAA1-9441-421C-9364-2ECC0DCF2F5E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9E3CAAA1-9441-421C-9364-2ECC0DCF2F5E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B64284BE-BDDB-4591-BF0C-54E36BAB899E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B64284BE-BDDB-4591-BF0C-54E36BAB899E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B64284BE-BDDB-4591-BF0C-54E36BAB899E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B64284BE-BDDB-4591-BF0C-54E36BAB899E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{322E08D8-EA6D-4758-A5D8-6CC64154645D} = {D9E9BD3F-6DBD-4D1C-AFF8-32809867FD9A}
 		{9EB36A25-91B4-4B0E-864C-7530739D5083} = {B0276BC7-03CF-4575-8F85-6969938955A5}
 		{9E3CAAA1-9441-421C-9364-2ECC0DCF2F5E} = {D9E9BD3F-6DBD-4D1C-AFF8-32809867FD9A}
+		{B64284BE-BDDB-4591-BF0C-54E36BAB899E} = {B0276BC7-03CF-4575-8F85-6969938955A5}
 	EndGlobalSection
 EndGlobal
