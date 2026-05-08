@@ -3,15 +3,14 @@ namespace LoanProcessing.Common;
 public class LoanErrors
 {
     public const string LoanApplicationStatusInvalid = "Невалидный статус заявки. Необходим статус Approved";
-    public const string LoanAmountInvalid = "Сумма кредита должна быть положительная";
-    public const string TermMonthInvalid = "Срок кредита должен быть положительным";
-    public const string ScheduleItemCountInvalid = "Количество периодов графика не соответствует количеству периодов в заявке";
-    public const string ScheduleItemAmountInvalid = "Сумма платежей по графику не соответствует сумме заявки на кредит";
-    public const string ScheduleItemLineNumberInvalid = "Порядковый номер платежа невалидный";
-    public const string ScheduleItemPaymentDateEmpty = "Дата платежа графика не может быть пустой";
-    public const string ScheduleAmountInvalid = "Невалидная сумма платежа";
-    public const string ExistDuplicatedRowNumber = "Найдены дубли номеров периодов платежей в графике платежей";
-    public const string CreatedDateEmpty = "Дата создания кредитного договора не должна быть пустой";
     public const string LoanApplicationIdEmpty = "Идентификатор заявки  не должен быть пустой";
+    public const string LoanApplicationApprovedAtMissing = "Не заполнена дата утверждения заявки";
+    
+    public const string AmountInvalid = "Сумма кредита должна быть положительная";
+    public const string TermMonthsInvalid = "Срок кредита должен быть положительным";
+    public const string CreatedDateEmpty = "Дата создания кредитного договора не должна быть пустой";
     public const string BorrowerIdEmpty = "Идентификатор клиента  не должен быть пустой";
+    public const string StartDateEmpty = "Дата начала договора не заполнена";
+    public const string StartDateInvalid = "Дата начала договора меньше даты утверждения заявки";
+    public const string AmountTooSmallForTerm = "Сумма кредита для данного количества периодов слишком мала";
 }

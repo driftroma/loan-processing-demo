@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices.ObjectiveC;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 
@@ -10,30 +9,44 @@ public class LoanContract
     public Guid LoanApplicationId { get; }
     public Guid BorrowerId { get; }
     public decimal Amount { get;}
-    public int TermMonth { get;}
-    public DateTime CreatedAt  { get; }
-    public LoanStatus Status { get; private set; }
-    public decimal TotalScheduledAmount => _scheduleItems.Sum(x => x.Amount);
-    private readonly List<ScheduleItem> _scheduleItems;
-    public IReadOnlyCollection<ScheduleItem> ScheduleItems => _scheduleItems.AsReadOnly();
+    public int TermMonths { get;}
+    public DateTime StartDate  { get; }
+    public LoanContractStatus Status { get; private set; }
+    public decimal TotalScheduledAmount => _scheduleItems.Sum(x => x.AmountDue);
+    private readonly List<PaymentScheduleItem> _scheduleItems;
+    public IReadOnlyCollection<PaymentScheduleItem> ScheduleItems => _scheduleItems.AsReadOnly();
 
-    private LoanContract(List<ScheduleItem> scheduleItems,Guid loanApplicationId, Guid borrowerId,int termMonth, decimal amount,  DateTime createdAt)
+    private LoanContract(List<PaymentScheduleItem> scheduleItems,Guid loanApplicationId, Guid borrowerId,int termMonths, decimal amount,  DateTime startDate)
     {
         _scheduleItems = scheduleItems;
         Id = Guid.NewGuid();
         LoanApplicationId = loanApplicationId;
         BorrowerId = borrowerId;
         Amount = amount;
-        TermMonth = termMonth;
-        CreatedAt = createdAt;
-        Status = LoanStatus.Active;
+        TermMonths = termMonths;
+        StartDate = startDate;
+        Status = LoanContractStatus.Active;
     }
 
-    public static LoanContract CreateFromApprovedApplication(LoanApplication loanApplication)
+    public static LoanContract CreateFromApprovedApplication(LoanApplication loanApplication, DateTime startDate)
     {
         if (!loanApplication.CanCreateContract)
         {
             throw new ArgumentException(LoanErrors.LoanApplicationStatusInvalid);
+        }
+
+        if (startDate == default)
+        {
+            throw new ArgumentException(LoanErrors.StartDateEmpty);
+        }
+        if (loanApplication.ApprovedAt is null)
+        {
+            throw new ArgumentException(LoanErrors.LoanApplicationApprovedAtMissing);
+        }
+        
+        if (startDate < loanApplication.ApprovedAt)
+        {
+            throw new ArgumentException(LoanErrors.StartDateInvalid);
         }
         var createdAt = loanApplication.CreatedAt;
         if (createdAt == default)
@@ -56,89 +69,66 @@ public class LoanContract
         var loanAmount = loanApplication.RequestedAmount;
         if (loanAmount <= 0)
         {
-            throw new ArgumentException(LoanErrors.LoanAmountInvalid);
+            throw new ArgumentException(LoanErrors.AmountInvalid);
         }
 
         var termMonth = loanApplication.TermMonths;
         if (termMonth <= 0)
         {
-            throw  new ArgumentException(LoanErrors.TermMonthInvalid);
+            throw  new ArgumentException(LoanErrors.TermMonthsInvalid);
         }
-        var scheduleItems = BuildSchedule(createdAt,loanAmount,termMonth);
         
-        
-        return new LoanContract(scheduleItems,loanApplictionId, borrowerId, termMonth, loanAmount, createdAt);
+        var scheduleItems = BuildSchedule(startDate,loanApplication.RequestedAmount,loanApplication.TermMonths);
+        if (!scheduleItems.Any())
+        {
+            throw new ArgumentException(PaymentScheduleItemErrors.ScheduleIsEmpty);
+        }
+
+        if (scheduleItems.Sum(x => x.AmountDue) != loanAmount)
+        {
+            throw new ArgumentException(PaymentScheduleItemErrors.AmountInvalid);
+        }
+
+        if (scheduleItems.Count != termMonth)
+        {
+            throw new ArgumentException(PaymentScheduleItemErrors.CountInvalid);
+        }
+        return new LoanContract(
+            scheduleItems,
+            loanApplictionId,
+            borrowerId,
+            termMonth,
+            loanAmount,
+            startDate);
         
     }
 
-    private static List<ScheduleItem> BuildSchedule(DateTime createdAt, decimal loanAmount, int termMonth)
+    private static List<PaymentScheduleItem> BuildSchedule(DateTime BuildSchedule, decimal contractAmount, int termMonth)
     {
-        List<ScheduleItem> scheduleItems = new List<ScheduleItem>();
-        var monthPayment = Math.Round(loanAmount / termMonth, 2, MidpointRounding.AwayFromZero);
+        const decimal minimalInstallment = 0.01m;
+        if (contractAmount < termMonth * minimalInstallment)
+        {
+            throw new ArgumentException(LoanErrors.AmountTooSmallForTerm);
+        }
+        
+        List<PaymentScheduleItem> paymentScheduleItems = new List<PaymentScheduleItem>();
+        var monthPayment = Math.Round(contractAmount / termMonth, 2, MidpointRounding.AwayFromZero);
         var totalPaidBeforeLastMonth = monthPayment * (termMonth - 1);
+       
         for (int rowNumber = 1; rowNumber <= termMonth; rowNumber++)
         {
             // 3. Для последнего месяца просто берем остаток от исходной суммы
             var currentPayment = (rowNumber == termMonth) 
-                ? loanAmount - totalPaidBeforeLastMonth 
+                ? contractAmount - totalPaidBeforeLastMonth 
                 : monthPayment;
-            var scheduleItem = new ScheduleItem(rowNumber, createdAt.AddMonths(rowNumber), currentPayment);
-            scheduleItems.Add(scheduleItem);
+            var paymentScheduleItem = new PaymentScheduleItem(rowNumber, BuildSchedule.AddMonths(rowNumber), currentPayment);
+            paymentScheduleItems.Add(paymentScheduleItem);
         }
         
-        if (scheduleItems.Sum(x => x.Amount) != loanAmount)
+        if (paymentScheduleItems.Sum(x => x.AmountDue) != contractAmount)
         {
-            throw new ArgumentException(LoanErrors.ScheduleItemAmountInvalid);
+            throw new ArgumentException(LoanErrors.AmountInvalid);
         }
-        var rowNumbers = scheduleItems.Select(x => x.RowNumber).ToArray();
-        var checkResult = CheckDoublesInSchedule(rowNumbers) ;
-        if (checkResult.Any())
-        {
-            throw new ArgumentException(LoanErrors.ExistDuplicatedRowNumber + string.Join(",", rowNumbers));
-        }
-        if (scheduleItems.Count != termMonth)
-        {
-            throw new ArgumentException(LoanErrors.ScheduleItemCountInvalid);
-        }
-        
-        return scheduleItems;
+        return paymentScheduleItems;
     }
-
-    private static int[] CheckDoublesInSchedule(int[] numbers)
-    {
-        var duplicates = numbers.GroupBy(x => x)
-            .Where(g => g.Count() > 1)
-            .Select(g => g.Key)
-            .ToArray();
-
-        return duplicates;
-    }
-    
-    public class ScheduleItem
-    {
-        public int RowNumber { get; }
-        public DateTime ScheduleDate  { get; }
-        public decimal Amount  { get; }
-
-        public ScheduleItem(int rowNumber, DateTime scheduleDate, decimal amount)
-        {
-            if (rowNumber <= 0)
-            {
-                throw new ArgumentException(LoanErrors.ScheduleItemLineNumberInvalid);
-            }
-
-            if (scheduleDate == default)
-            {
-                throw new ArgumentException(LoanErrors.ScheduleItemPaymentDateEmpty);
-            }
-            if (amount <= 0)
-            {
-                throw new ArgumentException(LoanErrors.ScheduleAmountInvalid);
-            }
-            RowNumber = rowNumber;
-            ScheduleDate = scheduleDate;
-            Amount = amount;
-        }
-    }
-   
 }
