@@ -11,15 +11,32 @@ public class LoanContract
     public decimal Amount { get;}
     public int TermMonths { get;}
     public DateTime StartDate  { get; }
+    public DateTime CloseDate  { get; private set; }
     public LoanContractStatus Status { get; private set; }
-    public decimal TotalScheduledAmount => ScheduleItems.Sum(x => x.AmountDue);
     private readonly List<PaymentScheduleItem> _scheduleItems;
+    private readonly List<Payment> _payments;
     public IReadOnlyCollection<PaymentScheduleItem> ScheduleItems => _scheduleItems.AsReadOnly();
+    public IReadOnlyCollection<Payment> Payments => _payments.AsReadOnly();
+    public decimal TotalScheduledAmount => ScheduleItems.Sum(x => x.AmountDue);
+    public decimal TotalPaymentsAmount => Payments.Sum(x => x.Amount);
+    public decimal CalculateDebt(DateTime onDate)
+    {
+        if (onDate == default)
+            throw new ArgumentException(PaymentErrors.PaymentDateEmpty);
+        var scheduledAmount  = ScheduleItems.Where(x => x.DueDate <= onDate).Sum(x => x.AmountDue);
+        var paidAmount  = Payments.Where(x => x.PaidAt <= onDate).Sum(x => x.Amount);
+        var debt = Math.Max(0,scheduledAmount  - paidAmount);
+        return debt;
+    }
+    public DateTime LastPaymentDate  => Payments.Max(x=>x.PaidAt);
+    private bool CanClose => TotalScheduledAmount - TotalPaymentsAmount == 0;
+    
 
     private LoanContract(List<PaymentScheduleItem> scheduleItems,Guid loanApplicationId, Guid borrowerId,int termMonths, decimal amount,  DateTime startDate)
     {
         _scheduleItems = scheduleItems;
         Id = Guid.NewGuid();
+        _payments = new();
         LoanApplicationId = loanApplicationId;
         BorrowerId = borrowerId;
         Amount = amount;
@@ -103,6 +120,56 @@ public class LoanContract
         
     }
 
+    public void CloseLoanContract(DateTime closeDate )
+    {
+        if (!CanClose)
+        {
+            throw new ArgumentException(PaymentErrors.ExistNotPaidOffPayment);
+        }
+        Status = LoanContractStatus.Closed;
+        CloseDate = closeDate;
+    }
+
+    public string PrintScheduleItems()
+    {
+        var textViewScheduleItems = ScheduleItems.Select(x => x.ToString()).ToList();
+        return textViewScheduleItems.Aggregate((current, next) => current + Environment.NewLine + next);
+    }
+
+    public Payment RegisterPayment(DateTime paymentDate,decimal amount)
+    {
+        if (Status == LoanContractStatus.Closed)
+        {
+            throw new ArgumentException(LoanErrors.LoanContractIsClosed );
+        }
+        if (CanClose)
+        {
+            throw new ArgumentException(LoanErrors.LoanIsPaidOff);
+        }
+        if (paymentDate == default)
+        {
+            throw new ArgumentException(PaymentErrors.PaymentDateEmpty);
+        }
+        if (paymentDate < StartDate)
+        {
+            throw new ArgumentException(PaymentErrors.PaymentDateEarlierStartDateOfContract);
+        }
+        
+        if (amount <= 0)
+        {
+            throw new ArgumentException(PaymentErrors.PaymentAmountIsNegative);
+        }
+        if (amount > Amount)
+        {
+            throw new ArgumentException(PaymentErrors.PaymentAmountIsAboveThenLoanAmount);
+        }
+        
+        var payment = new Payment(Id, paymentDate, amount);
+        _payments.Add(payment);
+        return payment;
+        
+    }
+
     private static List<PaymentScheduleItem> BuildSchedule(DateTime BuildSchedule, decimal contractAmount, int termMonth)
     {
         const decimal minimalInstallment = 0.01m;
@@ -131,4 +198,6 @@ public class LoanContract
         }
         return paymentScheduleItems;
     }
+    
+    
 }

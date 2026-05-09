@@ -27,4 +27,9 @@ public class PaymentScheduleItem
         DueDate = dueDate;
         AmountDue = amountDue;
     }
+
+    public override string ToString()
+    {
+        return $"{InstallmentNumber} : {DueDate} - {AmountDue}";
+    }
 }
