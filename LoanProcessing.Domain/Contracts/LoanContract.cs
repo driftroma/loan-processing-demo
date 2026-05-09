@@ -12,7 +12,7 @@ public class LoanContract
     public int TermMonths { get;}
     public DateTime StartDate  { get; }
     public LoanContractStatus Status { get; private set; }
-    public decimal TotalScheduledAmount => _scheduleItems.Sum(x => x.AmountDue);
+    public decimal TotalScheduledAmount => ScheduleItems.Sum(x => x.AmountDue);
     private readonly List<PaymentScheduleItem> _scheduleItems;
     public IReadOnlyCollection<PaymentScheduleItem> ScheduleItems => _scheduleItems.AsReadOnly();
 

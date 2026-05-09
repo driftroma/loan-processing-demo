@@ -18,8 +18,4 @@
         <Using Include="Xunit"/>
     </ItemGroup>
 
-    <ItemGroup>
-      <ProjectReference Include="..\LoanProcessing.Domain\LoanProcessing.Domain.csproj" />
-    </ItemGroup>
-
 </Project>

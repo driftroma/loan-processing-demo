@@ -1,7 +1,5 @@
-﻿using System;
-using LoanProcessing.Common;
+﻿using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
-using Xunit;
 
 namespace LoanProcessing.Domain.Tests;
 
