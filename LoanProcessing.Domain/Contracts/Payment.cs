@@ -7,7 +7,7 @@ public class Payment
     public DateTime PaidAt { get;}
     public decimal Amount { get;}
 
-    public Payment(Guid loanContractId, DateTime paidAt, decimal amount)
+    internal Payment(Guid loanContractId, DateTime paidAt, decimal amount)
     {
         Id = Guid.NewGuid();
         LoanContractId = loanContractId;

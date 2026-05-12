@@ -11,7 +11,7 @@ public class LoanContract
     public decimal Amount { get;}
     public int TermMonths { get;}
     public DateTime StartDate  { get; }
-    public DateTime CloseDate  { get; private set; }
+    public DateTime? CloseDate  { get; private set; }
     public LoanContractStatus Status { get; private set; }
     private readonly List<PaymentScheduleItem> _scheduleItems;
     private readonly List<Payment> _payments;
@@ -19,6 +19,9 @@ public class LoanContract
     public IReadOnlyCollection<Payment> Payments => _payments.AsReadOnly();
     public decimal TotalScheduledAmount => ScheduleItems.Sum(x => x.AmountDue);
     public decimal TotalPaymentsAmount => Payments.Sum(x => x.Amount);
+   
+    public decimal RemainingAmount => Math.Max(0, TotalScheduledAmount - TotalPaymentsAmount);
+    private bool IsFullyPaid => RemainingAmount == 0;
     public decimal DebtOn(DateTime onDate)
     {
         if (onDate == default)
@@ -28,8 +31,6 @@ public class LoanContract
         var debt = Math.Max(0,scheduledAmount  - paidAmount);
         return debt;
     }
-    public DateTime LastScheduleDate  => ScheduleItems.Max(x=>x.DueDate);
-    private bool CanClose => DebtOn(LastScheduleDate) == 0;
     
 
     private LoanContract(List<PaymentScheduleItem> scheduleItems,Guid loanApplicationId, Guid borrowerId,int termMonths, decimal amount,  DateTime startDate)
@@ -47,6 +48,44 @@ public class LoanContract
 
     public static LoanContract CreateFromApprovedApplication(LoanApplication loanApplication, DateTime startDate)
     {
+        
+        EnsureCanCreateFrom(loanApplication, startDate);
+        var scheduleItems = BuildSchedule(startDate,loanApplication.RequestedAmount,loanApplication.TermMonths);
+        EnsureScheduleIsValid(
+            scheduleItems,
+            loanApplication.RequestedAmount,
+            loanApplication.TermMonths);
+        
+        return new LoanContract(
+            scheduleItems,
+            loanApplication.Id,
+            loanApplication.BorrowerId,
+            loanApplication.TermMonths,
+            loanApplication.RequestedAmount,
+            startDate);
+        
+    }
+
+    private static void EnsureScheduleIsValid(
+        IReadOnlyCollection<PaymentScheduleItem> scheduleItems,
+        decimal contractAmount,
+        int termMonths)
+    {
+        if (!scheduleItems.Any())
+            throw new ArgumentException(PaymentScheduleItemErrors.ScheduleIsEmpty);
+
+        if (scheduleItems.Count != termMonths)
+            throw new ArgumentException(PaymentScheduleItemErrors.CountInvalid);
+
+        if (scheduleItems.Sum(x => x.AmountDue) != contractAmount)
+            throw new ArgumentException(PaymentScheduleItemErrors.AmountInvalid);
+    }
+
+    private static void EnsureCanCreateFrom(LoanApplication loanApplication, DateTime startDate)
+    {
+        if (loanApplication is null)
+            throw new ArgumentNullException(LoanErrors.LoanApplicationIsNull);
+
         if (!loanApplication.CanCreateContract)
         {
             throw new ArgumentException(LoanErrors.LoanApplicationStatusInvalid);
@@ -61,79 +100,32 @@ public class LoanContract
             throw new ArgumentException(LoanErrors.LoanApplicationApprovedAtMissing);
         }
         
-        if (startDate < loanApplication.ApprovedAt)
+        if (startDate < loanApplication.ApprovedAt.Value)
         {
             throw new ArgumentException(LoanErrors.StartDateInvalid);
         }
-        var createdAt = loanApplication.CreatedAt;
-        if (createdAt == default)
-        {
-            throw new ArgumentException(LoanErrors.CreatedDateEmpty);
-        }
-        
-        var loanApplictionId = loanApplication.Id;
-        if (loanApplictionId == Guid.Empty)
-        {
-            throw new ArgumentException(LoanErrors.LoanApplicationIdEmpty);
-        }
-        
-        var borrowerId = loanApplication.BorrowerId;
-        if (borrowerId == Guid.Empty)
-        {
-            throw new ArgumentException(LoanErrors.BorrowerIdEmpty);
-        }
-        
-        var loanAmount = loanApplication.RequestedAmount;
-        if (loanAmount <= 0)
-        {
-            throw new ArgumentException(LoanErrors.AmountInvalid);
-        }
-
-        var termMonth = loanApplication.TermMonths;
-        if (termMonth <= 0)
-        {
-            throw  new ArgumentException(LoanErrors.TermMonthsInvalid);
-        }
-        
-        var scheduleItems = BuildSchedule(startDate,loanApplication.RequestedAmount,loanApplication.TermMonths);
-        if (!scheduleItems.Any())
-        {
-            throw new ArgumentException(PaymentScheduleItemErrors.ScheduleIsEmpty);
-        }
-
-        if (scheduleItems.Sum(x => x.AmountDue) != loanAmount)
-        {
-            throw new ArgumentException(PaymentScheduleItemErrors.AmountInvalid);
-        }
-
-        if (scheduleItems.Count != termMonth)
-        {
-            throw new ArgumentException(PaymentScheduleItemErrors.CountInvalid);
-        }
-        return new LoanContract(
-            scheduleItems,
-            loanApplictionId,
-            borrowerId,
-            termMonth,
-            loanAmount,
-            startDate);
-        
     }
 
     public void CloseLoanContract(DateTime closeDate )
     {
-        if (!CanClose)
+        if (Status == LoanContractStatus.Closed)
+        {
+            throw new ArgumentException(LoanErrors.LoanContractIsClosed );
+        }
+        if (closeDate == default)
+        {
+            throw new ArgumentException(LoanErrors.LoanContractClosedDateIsEmpty );
+        }
+        if (closeDate < StartDate)
+        {
+            throw new ArgumentException(LoanErrors.LoanContractClosedDateEarlierStartDate );
+        }
+        if (!IsFullyPaid)
         {
             throw new ArgumentException(PaymentErrors.ExistNotPaidOffPayment);
         }
         Status = LoanContractStatus.Closed;
         CloseDate = closeDate;
-    }
-
-    public string PrintScheduleItems()
-    {
-        var textViewScheduleItems = ScheduleItems.Select(x => x.ToString()).ToList();
-        return textViewScheduleItems.Aggregate((current, next) => current + Environment.NewLine + next);
     }
 
     public Payment RegisterPayment(DateTime paymentDate,decimal amount)
@@ -142,7 +134,7 @@ public class LoanContract
         {
             throw new ArgumentException(LoanErrors.LoanContractIsClosed );
         }
-        if (CanClose)
+        if (IsFullyPaid)
         {
             throw new ArgumentException(LoanErrors.LoanIsPaidOff);
         }
@@ -159,7 +151,7 @@ public class LoanContract
         {
             throw new ArgumentException(PaymentErrors.PaymentAmountIsNegative);
         }
-        if (amount > Amount)
+        if (amount > RemainingAmount)
         {
             throw new ArgumentException(PaymentErrors.PaymentAmountIsAboveThenLoanAmount);
         }
@@ -170,7 +162,7 @@ public class LoanContract
         
     }
 
-    private static List<PaymentScheduleItem> BuildSchedule(DateTime BuildSchedule, decimal contractAmount, int termMonth)
+    private static List<PaymentScheduleItem> BuildSchedule(DateTime startDate, decimal contractAmount, int termMonth)
     {
         const decimal minimalInstallment = 0.01m;
         if (contractAmount < termMonth * minimalInstallment)
@@ -178,25 +170,26 @@ public class LoanContract
             throw new ArgumentException(LoanErrors.AmountTooSmallForTerm);
         }
         
-        List<PaymentScheduleItem> paymentScheduleItems = new List<PaymentScheduleItem>();
-        var monthPayment = Math.Round(contractAmount / termMonth, 2, MidpointRounding.AwayFromZero);
-        var totalPaidBeforeLastMonth = monthPayment * (termMonth - 1);
+        List<PaymentScheduleItem> scheduleItems  = new List<PaymentScheduleItem>();
+        var monthlyPayment  = Math.Round(contractAmount / termMonth, 2, MidpointRounding.AwayFromZero);
+        var totalBeforeLastMonth  = monthlyPayment  * (termMonth - 1);
        
-        for (int rowNumber = 1; rowNumber <= termMonth; rowNumber++)
+        for (int installmentNumber  = 1; installmentNumber  <= termMonth; installmentNumber ++)
         {
             // 3. Для последнего месяца просто берем остаток от исходной суммы
-            var currentPayment = (rowNumber == termMonth) 
-                ? contractAmount - totalPaidBeforeLastMonth 
-                : monthPayment;
-            var paymentScheduleItem = new PaymentScheduleItem(rowNumber, BuildSchedule.AddMonths(rowNumber), currentPayment);
-            paymentScheduleItems.Add(paymentScheduleItem);
+            var amountDue  = (installmentNumber  == termMonth) 
+                ? contractAmount - totalBeforeLastMonth  
+                : monthlyPayment ;
+            var dueDate = startDate.AddMonths(installmentNumber);
+            
+            scheduleItems.Add(
+                new PaymentScheduleItem(
+                    installmentNumber,
+                    dueDate,
+                    amountDue));
         }
         
-        if (paymentScheduleItems.Sum(x => x.AmountDue) != contractAmount)
-        {
-            throw new ArgumentException(LoanErrors.AmountInvalid);
-        }
-        return paymentScheduleItems;
+        return scheduleItems ;
     }
     
     
