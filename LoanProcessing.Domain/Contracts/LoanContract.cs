@@ -19,7 +19,7 @@ public class LoanContract
     public IReadOnlyCollection<Payment> Payments => _payments.AsReadOnly();
     public decimal TotalScheduledAmount => ScheduleItems.Sum(x => x.AmountDue);
     public decimal TotalPaymentsAmount => Payments.Sum(x => x.Amount);
-    public decimal CalculateDebt(DateTime onDate)
+    public decimal DebtOn(DateTime onDate)
     {
         if (onDate == default)
             throw new ArgumentException(PaymentErrors.PaymentDateEmpty);
@@ -28,8 +28,8 @@ public class LoanContract
         var debt = Math.Max(0,scheduledAmount  - paidAmount);
         return debt;
     }
-    public DateTime LastPaymentDate  => Payments.Max(x=>x.PaidAt);
-    private bool CanClose => TotalScheduledAmount - TotalPaymentsAmount == 0;
+    public DateTime LastScheduleDate  => ScheduleItems.Max(x=>x.DueDate);
+    private bool CanClose => DebtOn(LastScheduleDate) == 0;
     
 
     private LoanContract(List<PaymentScheduleItem> scheduleItems,Guid loanApplicationId, Guid borrowerId,int termMonths, decimal amount,  DateTime startDate)
