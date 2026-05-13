@@ -269,6 +269,102 @@ public class LoanContractTests
 
     #endregion
 
+    #region DebtOn
+    [Fact]
+    public void DebtOn_ShouldBeZero_BeforeFirstDueDate()
+    {
+        DateTime debtDate = StartDateContract.AddDays(-1);
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        var debtOn = loanContract.DebtOn(debtDate);
+        
+        Assert.Equal(0,debtOn);
+    }
+    
+    [Fact]
+    public void DebtOn_ShouldEqualDueAmount_WhenNoPaymentsAndFirstPaymentIsDue()
+    {
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
+        var debtOn = loanContract.DebtOn(scheduleItem.DueDate);
+        
+        Assert.Equal(scheduleItem.AmountDue,debtOn);
+    }
+    
+    [Fact]
+    public void DebtOn_ShouldDecrease_WhenPaymentRegisteredBeforeDate()
+    {
+        var amount = 1000;
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
+        loanContract.RegisterPayment(scheduleItem.DueDate.AddDays(-10), amount);
+        var debtOn = loanContract.DebtOn(scheduleItem.DueDate);
+        
+        Assert.Equal(scheduleItem.AmountDue - amount,debtOn);
+    }
+    
+    [Fact]
+    public void DebtOn_ShouldIgnorePaymentsAfterGivenDate()
+    {
+        var amount = 1000;
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
+        loanContract.RegisterPayment(scheduleItem.DueDate.AddDays(10), amount);
+        var debtOn = loanContract.DebtOn(scheduleItem.DueDate);
+        
+        Assert.Equal(scheduleItem.AmountDue,debtOn);
+    }
+    
+    [Fact]
+    public void DebtOn_ShouldIgnoreScheduleItemsAfterGivenDate()
+    {
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        var scheduleItemFirst = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
+        var scheduleItemSecond = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 2);
+        
+        var debtOn = loanContract.DebtOn(scheduleItemFirst.DueDate);
+        
+        Assert.Equal(scheduleItemFirst.AmountDue,debtOn);
+        Assert.NotEqual(scheduleItemFirst.AmountDue + scheduleItemSecond.AmountDue,debtOn);
+    }
+    
+    [Fact]
+    public void DebtOn_ShouldNotReturnNegativeDebt_WhenOverpaidIfYouAllowOverpayment()
+    {
+        var amount = 2000;
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
+        var scheduleItemNext = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 2);
+        loanContract.RegisterPayment(scheduleItem.DueDate, amount);
+        var debtOn = loanContract.DebtOn(scheduleItem.DueDate);
+        var debtOnNext = loanContract.DebtOn(scheduleItemNext.DueDate);
+        
+        
+        Assert.Equal(0,debtOn);
+        Assert.Equal(scheduleItemNext.AmountDue - (amount - scheduleItem.AmountDue ),debtOnNext);
+    }
+    
+    
+    
+    [Fact]
+    public void DebtOn_ShouldIncludeAllDueScheduleItems_WhenNoPaymentsWereMade()
+    {
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        var scheduleItemFirst = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
+        var scheduleItemSecond = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 2);
+        var debtOn = loanContract.DebtOn(scheduleItemSecond.DueDate);
+        
+        Assert.Empty(loanContract.Payments);
+        Assert.Equal(scheduleItemFirst.AmountDue + scheduleItemSecond.AmountDue,debtOn);
+    }
+    
+    #endregion
 
     #region Private
     private LoanApplication GenerateSubmittedLoanApplication()
