@@ -4,17 +4,21 @@ using LoanProcessing.Domain.Contracts;
 
 namespace LoanProcessing.Domain.Tests;
 
+
 public class LoanContractTests
 {
     static readonly DateTime StartDateContract = new DateTime(2020, 02, 10);
     static readonly DateTime ApproveDateLoanApplication = new DateTime(2020, 02, 5);
     const int TermMonth = 60;
     const decimal RequestAmount = 100_000m;
-    [Fact]
+    
+    #region CreateContract
+     [Fact]
     public void CreateFromApprovedApplication_Should_CreateActiveContract()
     {
         var loanApplication = GenerateApprovedLoanApplication();
         var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        
         Assert.NotNull(loanContract);
         Assert.Equal(LoanContractStatus.Active, loanContract.Status);
     }
@@ -24,6 +28,7 @@ public class LoanContractTests
     {
         var loanApplication = GenerateDraftLoanApplication();
         var exception = Assert.Throws<ArgumentException>(() => LoanProcessing.Domain.Contracts.LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract));
+        
         Assert.Equal(LoanErrors.LoanApplicationStatusInvalid, exception.Message);
     }
     
@@ -32,6 +37,7 @@ public class LoanContractTests
     {
         var loanApplication = GenerateSubmittedLoanApplication();
         var exception = Assert.Throws<ArgumentException>(() => LoanProcessing.Domain.Contracts.LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract));
+        
         Assert.Equal(LoanErrors.LoanApplicationStatusInvalid, exception.Message);
     }
     
@@ -40,6 +46,7 @@ public class LoanContractTests
     {
         var loanApplication = GenerateRejectedLoanApplication();
         var exception = Assert.Throws<ArgumentException>(() => LoanProcessing.Domain.Contracts.LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract));
+        
         Assert.Equal(LoanErrors.LoanApplicationStatusInvalid, exception.Message);
     }
     
@@ -49,6 +56,7 @@ public class LoanContractTests
         DateTime startDate = default;
         var loanApplication = GenerateApprovedLoanApplication();
         var exception = Assert.Throws<ArgumentException>(() => LoanProcessing.Domain.Contracts.LoanContract.CreateFromApprovedApplication(loanApplication,startDate));
+        
         Assert.Equal(LoanErrors.StartDateEmpty, exception.Message);
     }
     
@@ -57,6 +65,7 @@ public class LoanContractTests
     {
         var loanApplication = GenerateApprovedLoanApplication();
         var exception = Assert.Throws<ArgumentException>(() => LoanProcessing.Domain.Contracts.LoanContract.CreateFromApprovedApplication(loanApplication,ApproveDateLoanApplication.AddDays(-1)));
+        
         Assert.Equal(LoanErrors.StartDateInvalid, exception.Message);
     }
     
@@ -65,6 +74,7 @@ public class LoanContractTests
     {
         var loanApplication = GenerateApprovedLoanApplication();
         var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        
         Assert.NotNull(loanContract);
         Assert.Equal(LoanContractStatus.Active, loanContract.Status);
         Assert.Equal(LoanContractStatus.Active, loanContract.Status);
@@ -113,13 +123,154 @@ public class LoanContractTests
     {
         var loanApplication = GenerateApprovedLoanApplication();
         var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        
         Assert.NotNull(loanContract);
         Assert.Equal(LoanContractStatus.Active, loanContract.Status);
         Assert.Equal(loanContract.Amount, loanContract.TotalScheduledAmount);
 
     }
     
+    [Fact]
+    public void CreateFromApprovedApplication_Should_SetAllRequiredFieleds()
+    {
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        Assert.NotNull(loanContract);
+        Assert.Equal(LoanContractStatus.Active, loanContract.Status);
+        Assert.Equal(loanApplication.Id, loanContract.LoanApplicationId);
+        Assert.Equal(loanApplication.BorrowerId, loanContract.BorrowerId);
+        Assert.Equal(loanApplication.RequestedAmount, loanContract.Amount);
+        Assert.Equal(loanApplication.TermMonths, loanContract.TermMonths);
+        Assert.Equal(StartDateContract, loanContract.StartDate);
+        var firstScheduleItem = loanContract.ScheduleItems.Where(x => x.InstallmentNumber == 1).Select(z => z.DueDate).First();
+        var lastScheduleItem = loanContract.ScheduleItems.Where(x => x.InstallmentNumber == loanContract.ScheduleItems.Count - 1 ).Select(z => z.DueDate).First();
+
+        Assert.Equal(StartDateContract, loanContract.StartDate);
+        Assert.Equal(StartDateContract.AddMonths(1), firstScheduleItem);
+        Assert.Equal(StartDateContract.AddMonths(TermMonth - 1), lastScheduleItem);
+        Assert.Equal(loanContract.Amount, loanContract.TotalScheduledAmount);
+    }
     
+
+
+    #endregion
+   
+    #region RegisterPayment
+    [Fact]
+    public void RegisterPayment_Should_AddPayment()
+    {
+        var amount = 1000;
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        loanContract.RegisterPayment(StartDateContract.AddDays(1), amount);
+        
+        Assert.NotNull(loanContract);
+        Assert.NotEmpty(loanContract.Payments);
+        var payment = loanContract.Payments.Single();
+        Assert.NotNull(payment);
+        Assert.Equal(StartDateContract.AddDays(1),payment.PaidAt);
+        Assert.Equal(amount,payment.Amount);
+        Assert.Equal(loanContract.Id,payment.LoanContractId);
+    }
+    
+    
+    [Fact]
+    public void RegisterPayment_ShouldFail_WhenContractIsClosed()
+    {
+        var amount = 100000;
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        loanContract.RegisterPayment(StartDateContract.AddDays(1), amount);
+        loanContract.CloseLoanContract(StartDateContract.AddDays(1));
+        var resultPayment = loanContract.RegisterPayment(StartDateContract.AddDays(1), amount);
+        
+        Assert.True(resultPayment.IsFailed);
+        Assert.Equal(LoanErrors.LoanContractIsClosed,resultPayment.Message);
+    }
+    
+    [Fact]
+    public void RegisterPayment_ShouldFail_WhenPaymentDateIsDefault()
+    {
+        var amount = 100000;
+        DateTime paymentDate = default;
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
+   
+        Assert.True(resultPayment.IsFailed);
+        Assert.Equal(PaymentErrors.PaymentDateEmpty,resultPayment.Message);
+    }
+    
+    [Fact]
+    public void RegisterPayment_ShouldFail_WhenPaymentDateBeforeStartDate()
+    {
+        var amount = 100000;
+        DateTime paymentDate = StartDateContract.AddDays(-1);
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
+   
+        Assert.True(resultPayment.IsFailed);
+        Assert.Equal(PaymentErrors.PaymentDateEarlierStartDateOfContract,resultPayment.Message);
+    }
+    
+    [Fact]
+    public void RegisterPayment_ShouldFail_WhenAmountIsZero()
+    {
+        var amount = 0;
+        DateTime paymentDate = StartDateContract.AddDays(1);
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
+   
+        Assert.True(resultPayment.IsFailed);
+        Assert.Equal(PaymentErrors.PaymentAmountIsNegative,resultPayment.Message);
+    }
+    
+    [Fact]
+    public void RegisterPayment_ShouldFail_WhenAmountIsNegative()
+    {
+        var amount = -100;
+        DateTime paymentDate = StartDateContract.AddDays(1);
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
+   
+        Assert.True(resultPayment.IsFailed);
+        Assert.Equal(PaymentErrors.PaymentAmountIsNegative,resultPayment.Message);
+    }
+    
+    [Fact]
+    public void RegisterPayment_ShouldFail_WhenAmountGreaterThanRemainingAmount()
+    {
+        var amount = 200000;
+        DateTime paymentDate = StartDateContract.AddDays(1);
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
+   
+        Assert.True(resultPayment.IsFailed);
+        Assert.Equal(PaymentErrors.PaymentAmountIsAboveThenLoanAmount,resultPayment.Message);
+    }
+    
+    [Fact]
+    public void RegisterPayment_ShouldDecreaseRemainingAmount()
+    {
+        var amount = 10000;
+        var remainingAmount  = RequestAmount - 10000;
+        DateTime paymentDate = StartDateContract.AddDays(1);
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
+   
+        Assert.True(resultPayment.IsSuccess);
+        Assert.Equal(remainingAmount,loanContract.RemainingAmount);
+    }
+
+    #endregion
+
+
+    #region Private
     private LoanApplication GenerateSubmittedLoanApplication()
     {
         DateTime submittedDate = new  DateTime(2000, 2, 2);
@@ -159,6 +310,11 @@ public class LoanContractTests
         
         return loanApplication;
     }
+    
+
+    #endregion
+    
+    
     
     
     

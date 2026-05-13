@@ -106,60 +106,61 @@ public class LoanContract
         }
     }
 
-    public void CloseLoanContract(DateTime closeDate )
+    public Result CloseLoanContract(DateTime closeDate )
     {
         if (Status == LoanContractStatus.Closed)
         {
-            throw new ArgumentException(LoanErrors.LoanContractIsClosed );
+            return Result.Failed(LoanErrors.LoanContractIsClosed );
         }
         if (closeDate == default)
         {
-            throw new ArgumentException(LoanErrors.LoanContractClosedDateIsEmpty );
+            return Result.Failed(LoanErrors.LoanContractClosedDateIsEmpty );
         }
         if (closeDate < StartDate)
         {
-            throw new ArgumentException(LoanErrors.LoanContractClosedDateEarlierStartDate );
+            return Result.Failed(LoanErrors.LoanContractClosedDateEarlierStartDate );
         }
         if (!IsFullyPaid)
         {
-            throw new ArgumentException(PaymentErrors.ExistNotPaidOffPayment);
+            return Result.Failed(PaymentErrors.ExistNotPaidOffPayment);
         }
         Status = LoanContractStatus.Closed;
         CloseDate = closeDate;
+        return Result.Success;
     }
 
-    public Payment RegisterPayment(DateTime paymentDate,decimal amount)
+    public Result RegisterPayment(DateTime paymentDate,decimal amount)
     {
         if (Status == LoanContractStatus.Closed)
         {
-            throw new ArgumentException(LoanErrors.LoanContractIsClosed );
+            return  Result.Failed(LoanErrors.LoanContractIsClosed );
         }
         if (IsFullyPaid)
         {
-            throw new ArgumentException(LoanErrors.LoanIsPaidOff);
+            return Result.Failed(LoanErrors.LoanIsPaidOff);
         }
         if (paymentDate == default)
         {
-            throw new ArgumentException(PaymentErrors.PaymentDateEmpty);
+            return Result.Failed(PaymentErrors.PaymentDateEmpty);
         }
         if (paymentDate < StartDate)
         {
-            throw new ArgumentException(PaymentErrors.PaymentDateEarlierStartDateOfContract);
+            return Result.Failed(PaymentErrors.PaymentDateEarlierStartDateOfContract);
         }
         
         if (amount <= 0)
         {
-            throw new ArgumentException(PaymentErrors.PaymentAmountIsNegative);
+            return Result.Failed(PaymentErrors.PaymentAmountIsNegative);
         }
         if (amount > RemainingAmount)
         {
-            throw new ArgumentException(PaymentErrors.PaymentAmountIsAboveThenLoanAmount);
+            return Result.Failed(PaymentErrors.PaymentAmountIsAboveThenLoanAmount);
         }
         
         var payment = new Payment(Id, paymentDate, amount);
         _payments.Add(payment);
-        return payment;
-        
+        return Result.Success;
+
     }
 
     private static List<PaymentScheduleItem> BuildSchedule(DateTime startDate, decimal contractAmount, int termMonth)
