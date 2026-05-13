@@ -366,6 +366,93 @@ public class LoanContractTests
     
     #endregion
 
+    #region CloseContract
+    
+    [Fact]
+    public void CloseLoanContract_ShouldFail_WhenContractHasRemainingAmount()
+    {
+        var amount = 10000;
+        DateTime paymentDate = StartDateContract.AddDays(1);
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        loanContract.RegisterPayment(paymentDate, amount);
+        var resultCloseContract = loanContract.CloseLoanContract(paymentDate);
+   
+        Assert.True(resultCloseContract.IsFailed);
+        Assert.Equal(PaymentErrors.ExistNotPaidOffPayment,resultCloseContract.Message);
+        Assert.Equal(LoanContractStatus.Active,loanContract.Status);
+        Assert.Null(loanContract.CloseDate);
+    }
+    
+    [Fact]
+    public void CloseLoanContract_ShouldClose_WhenFullyPaid()
+    {
+        var amount = 100000;
+        DateTime paymentDate = StartDateContract.AddDays(1);
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        loanContract.RegisterPayment(paymentDate, amount);
+        var resultCloseContract = loanContract.CloseLoanContract(paymentDate);
+   
+        Assert.True(resultCloseContract.IsSuccess);
+        Assert.Equal(LoanContractStatus.Closed,loanContract.Status);
+        Assert.Equal(paymentDate,loanContract.CloseDate);
+    }
+    
+    [Fact]
+    public void CloseLoanContract_ShouldFail_WhenAlreadyClosed()
+    {
+        var amount = 100000;
+        DateTime paymentDate = StartDateContract.AddDays(1);
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        loanContract.RegisterPayment(paymentDate, amount);
+        var againTryCloseContract = loanContract.CloseLoanContract(paymentDate.AddDays(1));
+   
+        Assert.True(againTryCloseContract.IsFailed);
+        Assert.Equal(LoanErrors.LoanContractIsClosed ,againTryCloseContract.Message);
+        Assert.Equal(LoanContractStatus.Closed,loanContract.Status);
+        Assert.Equal(paymentDate,loanContract.CloseDate);
+    }
+    
+    [Fact]
+    public void CloseLoanContract_ShouldFail_WhenCloseDateBeforeStartDate()
+    {
+        var amount = 100000;
+        DateTime paymentDate = StartDateContract.AddDays(1);
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        loanContract.RegisterPayment(paymentDate, amount);
+        var resultCloseContract = loanContract.CloseLoanContract(StartDateContract.AddDays(-1));
+   
+        Assert.True(resultCloseContract.IsFailed);
+        Assert.Equal(LoanErrors.LoanContractClosedDateEarlierStartDate  ,resultCloseContract.Message);
+        Assert.Equal(LoanContractStatus.Active,loanContract.Status);
+        Assert.Null(loanContract.CloseDate);
+
+    }
+    
+    [Fact]
+    public void CloseLoanContract_ShouldFail_WhenCloseDateIsDefault()
+    {
+        var amount = 100000;
+        DateTime paymentDate = StartDateContract.AddDays(1);
+        DateTime closedDate = default;
+        var loanApplication = GenerateApprovedLoanApplication();
+        var loanContract = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
+        loanContract.RegisterPayment(paymentDate, amount);
+        var resultCloseContract = loanContract.CloseLoanContract(closedDate);
+   
+        Assert.True(resultCloseContract.IsFailed);
+        Assert.Equal(LoanErrors.LoanContractClosedDateIsEmpty  ,resultCloseContract.Message);
+        Assert.Equal(LoanContractStatus.Active,loanContract.Status);
+        Assert.Null(loanContract.CloseDate);
+
+    }
+    
+
+    #endregion
+
     #region Private
     private LoanApplication GenerateSubmittedLoanApplication()
     {
@@ -409,9 +496,5 @@ public class LoanContractTests
     
 
     #endregion
-    
-    
-    
-    
     
 }
