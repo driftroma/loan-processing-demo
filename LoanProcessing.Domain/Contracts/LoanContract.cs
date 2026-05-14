@@ -19,7 +19,6 @@ public class LoanContract
     public IReadOnlyCollection<Payment> Payments => _payments.AsReadOnly();
     public decimal TotalScheduledAmount => ScheduleItems.Sum(x => x.AmountDue);
     public decimal TotalPaymentsAmount => Payments.Sum(x => x.Amount);
-   
     public decimal RemainingAmount => Math.Max(0, TotalScheduledAmount - TotalPaymentsAmount);
     private bool IsFullyPaid => RemainingAmount == 0;
     public decimal DebtOn(DateTime onDate)
@@ -46,17 +45,22 @@ public class LoanContract
         Status = LoanContractStatus.Active;
     }
 
-    public static LoanContract CreateFromApprovedApplication(LoanApplication loanApplication, DateTime startDate)
+    public static Result<LoanContract> CreateFromApprovedApplication(LoanApplication loanApplication, DateTime startDate)
     {
         
-        EnsureCanCreateFrom(loanApplication, startDate);
+        var canCreateResult = EnsureCanCreateFrom(loanApplication, startDate);
+        if (canCreateResult.IsFailed)
+            return Result<LoanContract>.Failed(canCreateResult.Message);
+        
         var scheduleItems = BuildSchedule(startDate,loanApplication.RequestedAmount,loanApplication.TermMonths);
-        EnsureScheduleIsValid(
+        var scheduleValidationResult = EnsureScheduleIsValid(
             scheduleItems,
             loanApplication.RequestedAmount,
             loanApplication.TermMonths);
+        if (scheduleValidationResult.IsFailed)
+            return Result<LoanContract>.Failed(scheduleValidationResult.Message);
         
-        return new LoanContract(
+        var contract =  new LoanContract(
             scheduleItems,
             loanApplication.Id,
             loanApplication.BorrowerId,
@@ -64,46 +68,51 @@ public class LoanContract
             loanApplication.RequestedAmount,
             startDate);
         
+        return Result<LoanContract>.Success(contract);
+        
     }
 
-    private static void EnsureScheduleIsValid(
+    private static Result EnsureScheduleIsValid(
         IReadOnlyCollection<PaymentScheduleItem> scheduleItems,
         decimal contractAmount,
         int termMonths)
     {
         if (!scheduleItems.Any())
-            throw new ArgumentException(PaymentScheduleItemErrors.ScheduleIsEmpty);
+            return Result.Failed(PaymentScheduleItemErrors.ScheduleIsEmpty);
 
         if (scheduleItems.Count != termMonths)
-            throw new ArgumentException(PaymentScheduleItemErrors.CountInvalid);
+            return Result.Failed(PaymentScheduleItemErrors.CountInvalid);
 
         if (scheduleItems.Sum(x => x.AmountDue) != contractAmount)
-            throw new ArgumentException(PaymentScheduleItemErrors.AmountInvalid);
+            return Result.Failed(PaymentScheduleItemErrors.AmountInvalid);
+        return Result.Success;
     }
 
-    private static void EnsureCanCreateFrom(LoanApplication loanApplication, DateTime startDate)
+    private static Result EnsureCanCreateFrom(LoanApplication loanApplication, DateTime startDate)
     {
         if (loanApplication is null)
-            throw new ArgumentNullException(LoanErrors.LoanApplicationIsNull);
+            return Result.Failed(LoanErrors.LoanApplicationIsNull);
 
         if (!loanApplication.CanCreateContract)
         {
-            throw new ArgumentException(LoanErrors.LoanApplicationStatusInvalid);
+            return Result.Failed(LoanErrors.LoanApplicationStatusInvalid);
         }
 
         if (startDate == default)
         {
-            throw new ArgumentException(LoanErrors.StartDateEmpty);
+            return Result.Failed(LoanErrors.StartDateEmpty);
         }
         if (loanApplication.ApprovedAt is null)
         {
-            throw new ArgumentException(LoanErrors.LoanApplicationApprovedAtMissing);
+            return Result.Failed(LoanErrors.LoanApplicationApprovedAtMissing);
         }
         
         if (startDate < loanApplication.ApprovedAt.Value)
         {
-            throw new ArgumentException(LoanErrors.StartDateInvalid);
+            return Result.Failed(LoanErrors.StartDateInvalid);
         }
+
+        return Result.Success;
     }
 
     public Result CloseLoanContract(DateTime closeDate )
