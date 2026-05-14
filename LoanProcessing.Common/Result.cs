@@ -22,7 +22,7 @@ public class Result
         }
     }
     
-    public static Result Success => new (true, string.Empty);
+    public static Result Success() => new (true, string.Empty);
     public static Result Failed(string message) => new (false, message);
 }
 
@@ -31,7 +31,7 @@ public class Result<T>
     public bool IsSuccess { get; }
     public string Message { get; }
     public bool IsFailed => !IsSuccess;
-    public T Value { get; }
+    public T? Value { get; }
    
 
     private Result(bool success,T value, string message)

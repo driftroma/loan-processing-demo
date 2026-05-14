@@ -5,7 +5,6 @@ public class LoanErrors
     public const string LoanApplicationStatusInvalid = "Невалидный статус заявки. Необходим статус Approved";
     public const string LoanApplicationIsNull = "Заявка не заполнена";
     public const string LoanApplicationApprovedAtMissing = "Не заполнена дата утверждения заявки";
-    public const string AmountInvalid = "Сумма кредита должна быть положительная";
     public const string StartDateEmpty = "Дата начала договора не заполнена";
     public const string StartDateInvalid = "Дата начала договора меньше даты утверждения заявки";
     public const string AmountTooSmallForTerm = "Сумма кредита для данного количества периодов слишком мала";

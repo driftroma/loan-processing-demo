@@ -12,7 +12,7 @@ public class Payment
     internal Payment(Guid loanContractId, DateTime paidAt, decimal amount)
     {
         if (loanContractId == Guid.Empty)
-            throw new ArgumentException("Loan contract id is empty.");
+            throw new ArgumentException(PaymentErrors.LoanContractIdEmpty);
 
         if (paidAt == default)
             throw new ArgumentException(PaymentErrors.PaymentDateEmpty);

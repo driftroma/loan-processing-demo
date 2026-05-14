@@ -69,7 +69,7 @@ public class LoanApplication
         }
         Status = LoanApplicationStatus.Submitted;
         SubmittedAt = submittedAt;
-        return Result.Success;
+        return Result.Success();
     }
     
     public Result Reject(DateTime rejectedAt,string reason)
@@ -96,7 +96,7 @@ public class LoanApplication
         Status = LoanApplicationStatus.Rejected;
         RejectedAt = rejectedAt;
         RejectionReason = reason;
-        return Result.Success;
+        return Result.Success();
     }
     
     public Result Approve(DateTime approvedAt)
@@ -116,6 +116,6 @@ public class LoanApplication
         }
         Status = LoanApplicationStatus.Approved;
         ApprovedAt = approvedAt;
-        return Result.Success;
+        return Result.Success();
     }
 }

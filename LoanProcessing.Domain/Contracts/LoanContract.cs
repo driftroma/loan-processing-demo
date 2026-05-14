@@ -30,14 +30,14 @@ public class LoanContract
     /// <param name="onDate"></param>
     /// <returns></returns>
     /// <exception cref="ArgumentException"></exception>
-    public decimal DebtOn(DateTime onDate)
+    public Result<decimal> DebtOn(DateTime onDate)
     {
         if (onDate == default)
-            throw new ArgumentException(PaymentErrors.PaymentDateEmpty);
+            return Result<decimal>.Failed(PaymentErrors.PaymentDateEmpty);
         var scheduledAmount  = ScheduleItems.Where(x => x.DueDate <= onDate).Sum(x => x.AmountDue);
         var paidAmount  = Payments.Where(x => x.PaidAt <= onDate).Sum(x => x.Amount);
         var debt = Math.Max(0,scheduledAmount  - paidAmount);
-        return debt;
+        return Result<decimal>.Success(debt);
     }
     
 
@@ -61,6 +61,12 @@ public class LoanContract
         if (canCreateResult.IsFailed)
             return Result<LoanContract>.Failed(canCreateResult.Message);
         
+        var scheduleCanBeBuiltResult = EnsureScheduleCanBeBuilt(
+            loanApplication.RequestedAmount,
+            loanApplication.TermMonths);
+
+        if (scheduleCanBeBuiltResult.IsFailed)
+            return Result<LoanContract>.Failed(scheduleCanBeBuiltResult.Message);
         var scheduleItems = BuildSchedule(startDate,loanApplication.RequestedAmount,loanApplication.TermMonths);
         var scheduleValidationResult = EnsureScheduleIsValid(
             scheduleItems,
@@ -94,7 +100,7 @@ public class LoanContract
 
         if (scheduleItems.Sum(x => x.AmountDue) != contractAmount)
             return Result.Failed(PaymentScheduleItemErrors.AmountInvalid);
-        return Result.Success;
+        return Result.Success();
     }
 
     private static Result EnsureCanCreateFrom(LoanApplication loanApplication, DateTime startDate)
@@ -121,7 +127,7 @@ public class LoanContract
             return Result.Failed(LoanErrors.StartDateInvalid);
         }
 
-        return Result.Success;
+        return Result.Success();
     }
 
     public Result CloseLoanContract(DateTime closeDate )
@@ -144,7 +150,7 @@ public class LoanContract
         }
         Status = LoanContractStatus.Closed;
         CloseDate = closeDate;
-        return Result.Success;
+        return Result.Success();
     }
 
     public Result RegisterPayment(DateTime paymentDate,decimal amount)
@@ -177,18 +183,12 @@ public class LoanContract
         
         var payment = new Payment(Id, paymentDate, amount);
         _payments.Add(payment);
-        return Result.Success;
+        return Result.Success();
 
     }
 
     private static List<PaymentScheduleItem> BuildSchedule(DateTime startDate, decimal contractAmount, int termMonth)
     {
-        const decimal minimalInstallment = 0.01m;
-        if (contractAmount < termMonth * minimalInstallment)
-        {
-            throw new ArgumentException(LoanErrors.AmountTooSmallForTerm);
-        }
-        
         List<PaymentScheduleItem> scheduleItems  = new List<PaymentScheduleItem>();
         var monthlyPayment  = Math.Round(contractAmount / termMonth, 2, MidpointRounding.AwayFromZero);
         var totalBeforeLastMonth  = monthlyPayment  * (termMonth - 1);
@@ -209,6 +209,18 @@ public class LoanContract
         }
         
         return scheduleItems ;
+    }
+    
+    private static Result EnsureScheduleCanBeBuilt(
+        decimal contractAmount,
+        int termMonths)
+    {
+        const decimal minimalInstallment = 0.01m;
+
+        if (contractAmount < termMonths * minimalInstallment)
+            return Result.Failed(LoanErrors.AmountTooSmallForTerm);
+
+        return Result.Success();
     }
     
     

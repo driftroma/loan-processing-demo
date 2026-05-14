@@ -166,6 +166,18 @@ public class LoanContractTests
         Assert.Equal(loanContract.Amount, loanContract.TotalScheduledAmount);
     }
     
+    [Fact]
+    public void CreateFromApprovedApplication_ShouldFail_WhenAmountTooSmallForTerm()
+    {
+        var loanApplication = GenerateValidLoanApplicationWithTooSmallTerm();
+        var result = LoanContract.CreateFromApprovedApplication(
+            loanApplication,
+            StartDateContract);
+
+        Assert.True(result.IsFailed);
+        Assert.Equal(LoanErrors.AmountTooSmallForTerm, result.Message);
+    }
+    
     
     #endregion
    
@@ -174,7 +186,7 @@ public class LoanContractTests
     public void RegisterPayment_Should_AddPayment()
     {
         var amount = 1000;
-        GenerateValidLoanContract();
+        
         var loanContract = GenerateValidLoanContract();
         loanContract.RegisterPayment(StartDateContract.AddDays(1), amount);
         
@@ -192,7 +204,6 @@ public class LoanContractTests
     public void RegisterPayment_ShouldFail_WhenContractIsClosed()
     {
         var amount = 100000;
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         loanContract.RegisterPayment(StartDateContract.AddDays(1), amount);
         loanContract.CloseLoanContract(StartDateContract.AddDays(1));
@@ -207,7 +218,6 @@ public class LoanContractTests
     {
         var amount = 100000;
         DateTime paymentDate = default;
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
    
@@ -220,7 +230,6 @@ public class LoanContractTests
     {
         var amount = 100000;
         DateTime paymentDate = StartDateContract.AddDays(-1);
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
    
@@ -233,7 +242,6 @@ public class LoanContractTests
     {
         var amount = 0;
         DateTime paymentDate = StartDateContract.AddDays(1);
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
    
@@ -246,7 +254,6 @@ public class LoanContractTests
     {
         var amount = -100;
         DateTime paymentDate = StartDateContract.AddDays(1);
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
    
@@ -259,7 +266,6 @@ public class LoanContractTests
     {
         var amount = 200000;
         DateTime paymentDate = StartDateContract.AddDays(1);
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
    
@@ -273,7 +279,6 @@ public class LoanContractTests
         var amount = 10000;
         var remainingAmount  = RequestAmount - 10000;
         DateTime paymentDate = StartDateContract.AddDays(1);
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
    
@@ -302,21 +307,21 @@ public class LoanContractTests
     public void DebtOn_ShouldBeZero_BeforeFirstDueDate()
     {
         DateTime debtDate = StartDateContract.AddDays(-1);
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
-        var debtOn = loanContract.DebtOn(debtDate);
-        
+        var result = loanContract.DebtOn(debtDate);
+        Assert.True(result.IsSuccess);
+        var debtOn = result.Value;
         Assert.Equal(0,debtOn);
     }
     
     [Fact]
     public void DebtOn_ShouldEqualDueAmount_WhenNoPaymentsAndFirstPaymentIsDue()
     {
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
-        var debtOn = loanContract.DebtOn(scheduleItem.DueDate);
-        
+        var result = loanContract.DebtOn(scheduleItem.DueDate);
+        Assert.True(result.IsSuccess);
+        var debtOn = result.Value;
         Assert.Equal(scheduleItem.AmountDue,debtOn);
     }
     
@@ -324,12 +329,12 @@ public class LoanContractTests
     public void DebtOn_ShouldDecrease_WhenPaymentRegisteredBeforeDate()
     {
         var amount = 1000;
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         loanContract.RegisterPayment(scheduleItem.DueDate.AddDays(-10), amount);
-        var debtOn = loanContract.DebtOn(scheduleItem.DueDate);
-        
+        var result = loanContract.DebtOn(scheduleItem.DueDate);
+        Assert.True(result.IsSuccess);
+        var debtOn = result.Value;
         Assert.Equal(scheduleItem.AmountDue - amount,debtOn);
     }
     
@@ -337,24 +342,24 @@ public class LoanContractTests
     public void DebtOn_ShouldIgnorePaymentsAfterGivenDate()
     {
         var amount = 1000;
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         loanContract.RegisterPayment(scheduleItem.DueDate.AddDays(10), amount);
-        var debtOn = loanContract.DebtOn(scheduleItem.DueDate);
-        
+        var result = loanContract.DebtOn(scheduleItem.DueDate);
+        Assert.True(result.IsSuccess);
+        var debtOn = result.Value;
         Assert.Equal(scheduleItem.AmountDue,debtOn);
     }
     
     [Fact]
     public void DebtOn_ShouldIgnoreScheduleItemsAfterGivenDate()
     {
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         var scheduleItemFirst = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         var scheduleItemSecond = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 2);
-        var debtOn = loanContract.DebtOn(scheduleItemFirst.DueDate);
-        
+        var result = loanContract.DebtOn(scheduleItemFirst.DueDate);
+        Assert.True(result.IsSuccess);
+        var debtOn = result.Value;
         Assert.Equal(scheduleItemFirst.AmountDue,debtOn);
         Assert.NotEqual(scheduleItemFirst.AmountDue + scheduleItemSecond.AmountDue,debtOn);
     }
@@ -363,15 +368,18 @@ public class LoanContractTests
     public void DebtOn_ShouldCarryAdvancePaymentToNextDueDate()
     {
         var amount = 2000;
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         var scheduleItemNext = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 2);
         loanContract.RegisterPayment(scheduleItem.DueDate, amount);
-        var debtOn = loanContract.DebtOn(scheduleItem.DueDate);
-        var debtOnNext = loanContract.DebtOn(scheduleItemNext.DueDate);
-        
+        var resultFirst = loanContract.DebtOn(scheduleItem.DueDate);
+        Assert.True(resultFirst.IsSuccess);
+        var debtOn = resultFirst.Value;
         Assert.Equal(0,debtOn);
+        
+        var resultNext = loanContract.DebtOn(scheduleItemNext.DueDate);
+        Assert.True(resultNext.IsSuccess);
+        var debtOnNext = resultNext.Value;
         Assert.Equal(scheduleItemNext.AmountDue - (amount - scheduleItem.AmountDue ),debtOnNext);
     }
     
@@ -380,12 +388,12 @@ public class LoanContractTests
     [Fact]
     public void DebtOn_ShouldIncludeAllDueScheduleItems_WhenNoPaymentsWereMade()
     {
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         var scheduleItemFirst = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         var scheduleItemSecond = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 2);
-        var debtOn = loanContract.DebtOn(scheduleItemSecond.DueDate);
-        
+        var result = loanContract.DebtOn(scheduleItemSecond.DueDate);
+        Assert.True(result.IsSuccess);
+        var debtOn = result.Value;
         Assert.Empty(loanContract.Payments);
         Assert.Equal(scheduleItemFirst.AmountDue + scheduleItemSecond.AmountDue,debtOn);
     }
@@ -399,7 +407,6 @@ public class LoanContractTests
     {
         var amount = 10000;
         DateTime paymentDate = StartDateContract.AddDays(1);
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         loanContract.RegisterPayment(paymentDate, amount);
         var resultCloseContract = loanContract.CloseLoanContract(paymentDate);
@@ -415,7 +422,6 @@ public class LoanContractTests
     {
         var amount = 100000;
         DateTime paymentDate = StartDateContract.AddDays(1);
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         loanContract.RegisterPayment(paymentDate, amount);
         var resultCloseContract = loanContract.CloseLoanContract(paymentDate);
@@ -430,7 +436,6 @@ public class LoanContractTests
     {
         var amount = 100000;
         DateTime paymentDate = StartDateContract.AddDays(1);
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         loanContract.RegisterPayment(paymentDate, amount);
         loanContract.CloseLoanContract(paymentDate);
@@ -447,7 +452,6 @@ public class LoanContractTests
     {
         var amount = 100000;
         DateTime paymentDate = StartDateContract.AddDays(1);
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         loanContract.RegisterPayment(paymentDate, amount);
         var resultCloseContract = loanContract.CloseLoanContract(StartDateContract.AddDays(-1));
@@ -465,7 +469,6 @@ public class LoanContractTests
         var amount = 100000;
         DateTime paymentDate = StartDateContract.AddDays(1);
         DateTime closedDate = default;
-        GenerateValidLoanContract();
         var loanContract = GenerateValidLoanContract();
         loanContract.RegisterPayment(paymentDate, amount);
         var resultCloseContract = loanContract.CloseLoanContract(closedDate);
@@ -514,9 +517,24 @@ public class LoanContractTests
     private LoanApplication GenerateDraftLoanApplication()
     {
         Guid borrowerId = new Guid("26266E77-4955-4F8C-8CE5-E78CD06BEA62");
-        
         DateTime createdDate = new  DateTime(2000, 2, 1);
         var loanApplication =   LoanApplication.Create(borrowerId,TermMonth,RequestAmount,createdDate);
+        
+        return loanApplication;
+    }
+    private LoanApplication GenerateValidLoanApplicationWithTooSmallTerm()
+    {
+        Guid borrowerId = new Guid("26266E77-4955-4F8C-8CE5-E78CD06BEA62");
+        DateTime createdDate = new  DateTime(2000, 2, 1);
+        var loanApplication = LoanApplication.Create(
+            borrowerId,
+            60,
+            0.50m,
+            createdDate);
+
+        loanApplication.Submit(createdDate.AddDays(1));
+        loanApplication.Approve(createdDate.AddDays(2));
+
         
         return loanApplication;
     }
@@ -524,7 +542,6 @@ public class LoanContractTests
     private LoanContract GenerateValidLoanContract()
     {
         var loanApplication = GenerateApprovedLoanApplication();
-
         var result = LoanContract.CreateFromApprovedApplication(
             loanApplication,
             StartDateContract);
