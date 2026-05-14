@@ -155,12 +155,14 @@ public class LoanContractTests
         Assert.Equal(loanApplication.RequestedAmount, loanContract.Amount);
         Assert.Equal(loanApplication.TermMonths, loanContract.TermMonths);
         Assert.Equal(StartDateContract, loanContract.StartDate);
-        var firstScheduleItem = loanContract.ScheduleItems.Where(x => x.InstallmentNumber == 1).Select(z => z.DueDate).First();
-        var lastScheduleItem = loanContract.ScheduleItems.Where(x => x.InstallmentNumber == loanContract.ScheduleItems.Count - 1 ).Select(z => z.DueDate).First();
+        var firstScheduleItem = loanContract.ScheduleItems.Where(x => x.InstallmentNumber == 1)
+            .Select(z => z.DueDate).First();
+        var lastScheduleItem = loanContract.ScheduleItems
+            .Single(x => x.InstallmentNumber == loanContract.ScheduleItems.Count);
 
         Assert.Equal(StartDateContract, loanContract.StartDate);
         Assert.Equal(StartDateContract.AddMonths(1), firstScheduleItem);
-        Assert.Equal(StartDateContract.AddMonths(TermMonth - 1), lastScheduleItem);
+        Assert.Equal(StartDateContract.AddMonths(TermMonth), lastScheduleItem.DueDate);
         Assert.Equal(loanContract.Amount, loanContract.TotalScheduledAmount);
     }
     
@@ -278,6 +280,20 @@ public class LoanContractTests
         Assert.True(resultPayment.IsSuccess);
         Assert.Equal(remainingAmount,loanContract.RemainingAmount);
     }
+    
+    [Fact]
+    public void RegisterPayment_ShouldFail_WhenLoanIsFullyPaidButNotClosed()
+    {
+        DateTime paymentDate = StartDateContract.AddDays(1);
+        var loanContract = GenerateValidLoanContract();
+        loanContract.RegisterPayment(paymentDate, RequestAmount);
+        var result = loanContract.RegisterPayment(paymentDate.AddDays(1), 1);
+
+        Assert.True(result.IsFailed);
+        Assert.Equal(LoanErrors.LoanIsPaidOff, result.Message);
+    }
+    
+    
 
     #endregion
 
@@ -344,7 +360,7 @@ public class LoanContractTests
     }
     
     [Fact]
-    public void DebtOn_ShouldNotReturnNegativeDebt_WhenOverpaidIfYouAllowOverpayment()
+    public void DebtOn_ShouldCarryAdvancePaymentToNextDueDate()
     {
         var amount = 2000;
         GenerateValidLoanContract();

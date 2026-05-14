@@ -1,3 +1,5 @@
+using LoanProcessing.Common;
+
 namespace LoanProcessing.Domain.Contracts;
 
 public class Payment
@@ -9,7 +11,16 @@ public class Payment
 
     internal Payment(Guid loanContractId, DateTime paidAt, decimal amount)
     {
+        if (loanContractId == Guid.Empty)
+            throw new ArgumentException("Loan contract id is empty.");
+
+        if (paidAt == default)
+            throw new ArgumentException(PaymentErrors.PaymentDateEmpty);
+
+        if (amount <= 0)
+            throw new ArgumentException(PaymentErrors.PaymentAmountIsNegative);
         Id = Guid.NewGuid();
+        
         LoanContractId = loanContractId;
         PaidAt = paidAt;
         Amount = amount;

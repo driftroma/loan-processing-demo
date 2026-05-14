@@ -19,8 +19,17 @@ public class LoanContract
     public IReadOnlyCollection<Payment> Payments => _payments.AsReadOnly();
     public decimal TotalScheduledAmount => ScheduleItems.Sum(x => x.AmountDue);
     public decimal TotalPaymentsAmount => Payments.Sum(x => x.Amount);
+    /// <summary>
+    /// Сколько осталось выплатить по договору всего.
+    /// </summary>
     public decimal RemainingAmount => Math.Max(0, TotalScheduledAmount - TotalPaymentsAmount);
     private bool IsFullyPaid => RemainingAmount == 0;
+    /// <summary>
+    /// Задолженность на конкретную дату. 
+    /// </summary>
+    /// <param name="onDate"></param>
+    /// <returns></returns>
+    /// <exception cref="ArgumentException"></exception>
     public decimal DebtOn(DateTime onDate)
     {
         if (onDate == default)
