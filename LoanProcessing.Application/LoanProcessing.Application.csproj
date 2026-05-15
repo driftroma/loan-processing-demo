@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\LoanProcessing.Common\LoanProcessing.Common.csproj" />
+      <ProjectReference Include="..\LoanProcessing.Domain\LoanProcessing.Domain.csproj" />
+    </ItemGroup>
+
+</Project>
