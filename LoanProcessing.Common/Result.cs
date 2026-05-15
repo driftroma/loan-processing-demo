@@ -34,7 +34,7 @@ public class Result<T>
     public T? Value { get; }
    
 
-    private Result(bool success,T value, string message)
+    private Result(bool success,T? value, string message)
     {
         switch (success)
         {

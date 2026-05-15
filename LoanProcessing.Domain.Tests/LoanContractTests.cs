@@ -99,13 +99,10 @@ public class LoanContractTests
         var loanContract = result.Value!;
         Assert.Equal(LoanContractStatus.Active, loanContract.Status);
         Assert.Equal(TermMonth, loanContract.ScheduleItems.Count);
-        int[] installmentNumbers = loanContract.ScheduleItems.Select(x => x.InstallmentNumber).ToArray();
-        for (int i = 1; i < TermMonth; i++)
-        {
-            // Сравниваем текущий элемент с предыдущим
-            Assert.True(installmentNumbers[i] - installmentNumbers[i - 1] == 1, 
-                $"Ошибка на индексе {i}: элемент {installmentNumbers[i]} не больше предыдущего {installmentNumbers[i - 1]} на 1.");
-        }
+        var installmentNumbers = loanContract.ScheduleItems.Select(x => x.InstallmentNumber).ToArray();
+        Assert.Equal(
+            Enumerable.Range(1, TermMonth),
+            installmentNumbers);
     }
     
     [Fact]
@@ -142,7 +139,7 @@ public class LoanContractTests
     }
     
     [Fact]
-    public void CreateFromApprovedApplication_Should_SetAllRequiredFieleds()
+    public void CreateFromApprovedApplication_Should_SetAllRequiredFields()
     {
         var loanApplication = GenerateApprovedLoanApplication();
         var result = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
@@ -223,6 +220,7 @@ public class LoanContractTests
    
         Assert.True(resultPayment.IsFailed);
         Assert.Equal(PaymentErrors.PaymentDateEmpty,resultPayment.Message);
+        Assert.Empty(loanContract.Payments);
     }
     
     [Fact]
@@ -235,6 +233,7 @@ public class LoanContractTests
    
         Assert.True(resultPayment.IsFailed);
         Assert.Equal(PaymentErrors.PaymentDateEarlierStartDateOfContract,resultPayment.Message);
+        Assert.Empty(loanContract.Payments);
     }
     
     [Fact]
@@ -247,6 +246,7 @@ public class LoanContractTests
    
         Assert.True(resultPayment.IsFailed);
         Assert.Equal(PaymentErrors.PaymentAmountIsNegative,resultPayment.Message);
+        Assert.Empty(loanContract.Payments);
     }
     
     [Fact]
@@ -259,6 +259,7 @@ public class LoanContractTests
    
         Assert.True(resultPayment.IsFailed);
         Assert.Equal(PaymentErrors.PaymentAmountIsNegative,resultPayment.Message);
+        Assert.Empty(loanContract.Payments);
     }
     
     [Fact]
@@ -270,7 +271,8 @@ public class LoanContractTests
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
    
         Assert.True(resultPayment.IsFailed);
-        Assert.Equal(PaymentErrors.PaymentAmountIsAboveThenLoanAmount,resultPayment.Message);
+        Assert.Equal(PaymentErrors.PaymentAmountIsGreaterThanRemainingAmount,resultPayment.Message);
+        Assert.Empty(loanContract.Payments);
     }
     
     [Fact]
@@ -383,6 +385,17 @@ public class LoanContractTests
         Assert.Equal(scheduleItemNext.AmountDue - (amount - scheduleItem.AmountDue ),debtOnNext);
     }
     
+    [Fact]
+    public void DebtOn_ShouldFail_WhenDateIsDefault()
+    {
+        var loanContract = GenerateValidLoanContract();
+
+        var result = loanContract.DebtOn(default);
+
+        Assert.True(result.IsFailed);
+        Assert.Equal(PaymentErrors.PaymentDateEmpty, result.Message);
+    }
+    
     
     
     [Fact]
@@ -478,6 +491,27 @@ public class LoanContractTests
         Assert.Equal(LoanContractStatus.Active,loanContract.Status);
         Assert.Null(loanContract.CloseDate);
 
+    }
+    
+    [Fact]
+    public void CloseLoanContract_ShouldFail_WhenCloseDateBeforeLastPaymentDate()
+    {
+        var loanContract = GenerateValidLoanContract();
+
+        var paymentDate = StartDateContract.AddMonths(2);
+        var closeDate = StartDateContract.AddDays(1);
+
+        loanContract.RegisterPayment(paymentDate, RequestAmount);
+
+        var result = loanContract.CloseLoanContract(closeDate);
+
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            LoanErrors.LoanContractClosedDateEarlierLastPaymentDate,
+            result.Message);
+
+        Assert.Equal(LoanContractStatus.Active, loanContract.Status);
+        Assert.Null(loanContract.CloseDate);
     }
     
 

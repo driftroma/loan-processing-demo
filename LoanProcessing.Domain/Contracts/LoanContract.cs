@@ -15,21 +15,23 @@ public class LoanContract
     public LoanContractStatus Status { get; private set; }
     private readonly List<PaymentScheduleItem> _scheduleItems;
     private readonly List<Payment> _payments;
+    private DateTime? LastPaymentDate =>
+        Payments.Any()
+            ? Payments.Max(x => x.PaidAt)
+            : null;
     public IReadOnlyCollection<PaymentScheduleItem> ScheduleItems => _scheduleItems.AsReadOnly();
     public IReadOnlyCollection<Payment> Payments => _payments.AsReadOnly();
     public decimal TotalScheduledAmount => ScheduleItems.Sum(x => x.AmountDue);
     public decimal TotalPaymentsAmount => Payments.Sum(x => x.Amount);
     /// <summary>
-    /// Сколько осталось выплатить по договору всего.
+    /// Возвращает сумму, которую осталось выплатить по договору всего.
     /// </summary>
     public decimal RemainingAmount => Math.Max(0, TotalScheduledAmount - TotalPaymentsAmount);
     private bool IsFullyPaid => RemainingAmount == 0;
     /// <summary>
-    /// Задолженность на конкретную дату. 
+    /// Возвращает задолженность на конкретную дату.
+    /// Учитывает только платежи и строки графика с датой меньше или равной onDate.
     /// </summary>
-    /// <param name="onDate"></param>
-    /// <returns></returns>
-    /// <exception cref="ArgumentException"></exception>
     public Result<decimal> DebtOn(DateTime onDate)
     {
         if (onDate == default)
@@ -132,6 +134,7 @@ public class LoanContract
 
     public Result CloseLoanContract(DateTime closeDate )
     {
+        
         if (Status == LoanContractStatus.Closed)
         {
             return Result.Failed(LoanErrors.LoanContractIsClosed );
@@ -147,6 +150,10 @@ public class LoanContract
         if (!IsFullyPaid)
         {
             return Result.Failed(PaymentErrors.ExistNotPaidOffPayment);
+        }
+        if (LastPaymentDate is not null && closeDate < LastPaymentDate.Value)
+        {
+            return Result.Failed(LoanErrors.LoanContractClosedDateEarlierLastPaymentDate);
         }
         Status = LoanContractStatus.Closed;
         CloseDate = closeDate;
@@ -178,7 +185,7 @@ public class LoanContract
         }
         if (amount > RemainingAmount)
         {
-            return Result.Failed(PaymentErrors.PaymentAmountIsAboveThenLoanAmount);
+            return Result.Failed(PaymentErrors.PaymentAmountIsGreaterThanRemainingAmount);
         }
         
         var payment = new Payment(Id, paymentDate, amount);

@@ -12,5 +12,7 @@ public class LoanErrors
     public const string LoanContractIsClosed = "Кредитный договор закрыт";
     public const string LoanContractClosedDateIsEmpty = "Дата закрытия кредитного договора пустая";
     public const string LoanContractClosedDateEarlierStartDate = "Дата закрытия кредитного ранее даты начала договора";
+    public const string LoanContractClosedDateEarlierLastPaymentDate =
+        "Дата закрытия договора не может быть раньше даты последнего платежа";
  
 }
