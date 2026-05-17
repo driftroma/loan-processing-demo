@@ -1,6 +1,6 @@
 ﻿namespace LoanProcessing.Common;
 
-public class LoanApplicationErrors
+public static class LoanApplicationErrors
 {
     public const string NotApproved = "Невалидный статус заявки. Необходим статус Submitted";
     public const string NotSubmitted = "Невалидный статус заявки. Необходим статус Draft";

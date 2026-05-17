@@ -4,6 +4,6 @@ namespace LoanProcessing.Application.Abstractions;
 
 public interface ILoanApplicationRepository
 {
-    public Task<LoanApplication> GetById(Guid id);
+    public Task<LoanApplication?> GetByIdAsync(Guid id);
     Task AddAsync(LoanApplication application);
 }

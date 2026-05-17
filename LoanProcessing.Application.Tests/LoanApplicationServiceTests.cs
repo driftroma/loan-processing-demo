@@ -1,0 +1,194 @@
+﻿using LoanProcessing.Application.Applications;
+using LoanProcessing.Application.Common;
+using LoanProcessing.Application.Tests.Fake;
+using LoanProcessing.Common;
+using LoanProcessing.Domain.Applications;
+
+namespace LoanProcessing.Application.Tests;
+
+public class LoanApplicationServiceTests
+{
+    private static readonly DateTime CreateApplicationDate = new (2026, 1, 1);
+    const string TestReason = "testReason";
+    [Fact]
+    public async Task CreateAsync_ShouldCreateLoanApplication()
+    {
+        //arrange
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+
+        var service = new LoanApplicationService(repository, unitOfWork);
+
+        var command = new CreateLoanApplicationCommand(
+            BorrowerId: Guid.NewGuid(),
+            TermMonths: 12,
+            RequestedAmount: 100_000m,
+            CreatedAt: CreateApplicationDate);
+        //act
+        var result = await service.CreateAsync(command);
+        
+        Assert.True(result.IsSuccess);
+        Assert.NotEqual(Guid.Empty, result.Value);
+
+        var application = repository.Items.Single();
+        //assert
+        Assert.Equal(command.BorrowerId, application.BorrowerId);
+        Assert.Equal(command.TermMonths, application.TermMonths);
+        Assert.Equal(command.RequestedAmount, application.RequestedAmount);
+        Assert.Equal(command.CreatedAt, application.CreatedAt);
+        Assert.Equal(LoanApplicationStatus.Draft, application.Status);
+        Assert.True(unitOfWork.SaveChangesCalled);
+    }
+    
+    [Fact]
+    public async Task SubmitAsync_ShouldSubmitExistingApplication()
+    {
+        //arrange
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LoanApplicationService(repository, unitOfWork);
+
+        var loanApplication = LoanApplication.Create(
+            Guid.NewGuid(),
+            12,
+            100_000m,
+            CreateApplicationDate);
+        //act
+        await repository.AddAsync(loanApplication);
+        var submittedDate = CreateApplicationDate.AddDays(1);
+        
+        var submitCommand = new SubmitLoanApplicationCommand(
+            LoanApplicationId: loanApplication.Id,
+            SubmittedAt: submittedDate);
+        
+        var submitResult = await service.SubmitAsync(submitCommand);
+        var storedApplication  = repository.Items.Single();
+        //assert
+        Assert.True(submitResult.IsSuccess);
+        Assert.Equal(submittedDate, storedApplication.SubmittedAt);
+        Assert.Equal(LoanApplicationStatus.Submitted, storedApplication.Status);
+        Assert.True(unitOfWork.SaveChangesCalled);
+    }
+    
+    [Fact]
+    public async Task SubmitAsync_ShouldFail_WhenApplicationNotFound()
+    {
+        //arrange
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LoanApplicationService(repository, unitOfWork);
+        var submittedDate = CreateApplicationDate.AddDays(1);
+        
+        var submitCommand = new SubmitLoanApplicationCommand(
+            LoanApplicationId: Guid.Empty,
+            SubmittedAt: submittedDate);
+        //act
+        var submitResult = await service.SubmitAsync(submitCommand);
+        var applications = repository.Items;
+        //assert
+        Assert.True(submitResult.IsFailed);
+        Assert.Equal(NotFoundErrors.LoanApplicationNotFound, submitResult.Message);
+        Assert.Empty(applications);
+        Assert.False(unitOfWork.SaveChangesCalled);
+    }
+    
+    [Fact]
+    public async Task ApproveAsync_ShouldApproveSubmittedApplication()
+    {
+        //arrange
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LoanApplicationService(repository, unitOfWork);
+
+        var loanApplication = LoanApplication.Create(
+            Guid.NewGuid(),
+            12,
+            100_000m,
+            CreateApplicationDate);
+
+        await repository.AddAsync(loanApplication);
+        var submittedDate = CreateApplicationDate.AddDays(1);
+        var approvedDate = CreateApplicationDate.AddDays(2);
+        loanApplication.Submit(submittedDate);
+        await repository.AddAsync(loanApplication);
+        var approvedCommand = new ApproveLoanApplicationCommand(
+            LoanApplicationId: loanApplication.Id,
+            ApprovedAt: approvedDate);
+        //act
+        var approvedResult = await service.ApproveAsync(approvedCommand);
+        var storedApplication  = repository.Items.Single();
+        //assert
+        Assert.True(approvedResult.IsSuccess);
+        Assert.Equal(approvedDate, storedApplication.ApprovedAt);
+        Assert.Equal(LoanApplicationStatus.Approved, storedApplication.Status);
+        Assert.Null(storedApplication.RejectedAt);
+        Assert.True(unitOfWork.SaveChangesCalled);
+    }
+    
+    [Fact]
+    public async Task ApproveAsync_ShouldReturnDomainError_WhenApplicationIsDraft()
+    {
+        //arrange
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LoanApplicationService(repository, unitOfWork);
+
+        var loanApplication = LoanApplication.Create(
+            Guid.NewGuid(),
+            12,
+            100_000m,
+            CreateApplicationDate);
+
+        await repository.AddAsync(loanApplication);
+        var approvedDate = CreateApplicationDate.AddDays(2);
+        await repository.AddAsync(loanApplication);
+        var approvedCommand = new ApproveLoanApplicationCommand(
+            LoanApplicationId: loanApplication.Id,
+            ApprovedAt: approvedDate);
+        //act
+        var approvedResult = await service.ApproveAsync(approvedCommand);
+        var storedApplication  = repository.Items.Single();
+        //assert
+        Assert.True(approvedResult.IsFailed);
+        Assert.Equal(LoanApplicationErrors.NotApproved, approvedResult.Message);
+        Assert.Null(storedApplication.ApprovedAt);
+        Assert.Equal(LoanApplicationStatus.Draft, storedApplication.Status);
+        Assert.False(unitOfWork.SaveChangesCalled);
+    }
+    
+    [Fact]
+    public async Task RejectAsync_ShouldRejectSubmittedApplication()
+    {
+        //arrange
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LoanApplicationService(repository, unitOfWork);
+
+        var loanApplication = LoanApplication.Create(
+            Guid.NewGuid(),
+            12,
+            100_000m,
+            CreateApplicationDate);
+
+        await repository.AddAsync(loanApplication);
+        var submittedDate = CreateApplicationDate.AddDays(1);
+        var rejectedDate = CreateApplicationDate.AddDays(2);
+        
+        loanApplication.Submit(submittedDate);
+        await repository.AddAsync(loanApplication);
+        var rejectCommand = new RejectLoanApplicationCommand(
+            RejectedAt:rejectedDate,
+            Reason:TestReason,
+            LoanApplicationId: loanApplication.Id);
+        //act
+        var rejectedResult = await service.RejectAsync(rejectCommand);
+        var storedApplication  = repository.Items.Single();
+        //assert
+        Assert.True(rejectedResult.IsSuccess);
+        Assert.Equal(LoanApplicationStatus.Rejected, storedApplication.Status);
+        Assert.Equal(rejectedDate, storedApplication.RejectedAt);
+        Assert.Null(storedApplication.ApprovedAt);
+        Assert.Equal(TestReason, storedApplication.RejectionReason);
+        Assert.True(unitOfWork.SaveChangesCalled);
+    }
+}

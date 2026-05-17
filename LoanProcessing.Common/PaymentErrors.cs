@@ -1,6 +1,6 @@
 namespace LoanProcessing.Common;
 
-public class PaymentErrors
+public static class PaymentErrors
 {
     public const string PaymentDateEmpty = "Дата платежа не заполнена";
     public const string LoanContractIdEmpty = ("Loan contract id is empty.");

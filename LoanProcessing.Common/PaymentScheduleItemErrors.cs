@@ -1,6 +1,6 @@
 namespace LoanProcessing.Common;
 
-public class PaymentScheduleItemErrors
+public static class PaymentScheduleItemErrors
 {
     public const string CountInvalid = "Количество периодов графика не соответствует количеству периодов в заявке";
     public const string AmountInvalid = "Сумма платежей по графику не соответствует сумме заявки на кредит";

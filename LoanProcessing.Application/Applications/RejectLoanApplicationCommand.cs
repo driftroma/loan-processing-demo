@@ -1,3 +1,3 @@
 namespace LoanProcessing.Application.Applications;
 
-public record RejectLoanApplicationCommand();
+public record RejectLoanApplicationCommand(DateTime RejectedAt,string Reason,Guid LoanApplicationId);

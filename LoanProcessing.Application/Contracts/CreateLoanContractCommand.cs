@@ -1,3 +1,3 @@
 namespace LoanProcessing.Application.Contracts;
 
-public record CreateLoanContractCommand();
+public record CreateLoanContractCommand(Guid LoanApplicationId, DateTime StartDate);

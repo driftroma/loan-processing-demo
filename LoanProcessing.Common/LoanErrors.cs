@@ -1,6 +1,6 @@
 namespace LoanProcessing.Common;
 
-public class LoanErrors
+public static class LoanErrors
 {
     public const string LoanApplicationStatusInvalid = "Невалидный статус заявки. Необходим статус Approved";
     public const string LoanApplicationIsNull = "Заявка не заполнена";
