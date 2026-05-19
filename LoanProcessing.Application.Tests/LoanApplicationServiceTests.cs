@@ -42,6 +42,27 @@ public class LoanApplicationServiceTests
         Assert.True(unitOfWork.SaveChangesCalled);
     }
     
+    [Fact]
+    public async Task CreateAsync_ShouldReturnDomainError_WhenInputInvalid()
+    {
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LoanApplicationService(repository, unitOfWork);
+
+        var command = new CreateLoanApplicationCommand(
+            BorrowerId: Guid.Empty,
+            TermMonths: 12,
+            RequestedAmount: 100_000m,
+            CreatedAt: CreateApplicationDate);
+
+        var result = await service.CreateAsync(command);
+
+        Assert.True(result.IsFailed);
+        Assert.Equal(LoanApplicationErrors.BorrowerIdInvalid, result.Message);
+        Assert.Empty(repository.Items);
+        Assert.False(unitOfWork.SaveChangesCalled);
+    }
+    
     #endregion
 
     #region Submit
@@ -52,16 +73,13 @@ public class LoanApplicationServiceTests
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
         var service = new LoanApplicationService(repository, unitOfWork);
-
         var loanApplication = CreateValidLoanApplication();
-        //act
         await repository.AddAsync(loanApplication);
         var submittedDate = CreateApplicationDate.AddDays(1);
-        
         var submitCommand = new SubmitLoanApplicationCommand(
             LoanApplicationId: loanApplication.Id,
             SubmittedAt: submittedDate);
-        
+        //act
         var submitResult = await service.SubmitAsync(submitCommand);
         var storedApplication  = repository.Items.Single();
         //assert
@@ -103,10 +121,7 @@ public class LoanApplicationServiceTests
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
         var service = new LoanApplicationService(repository, unitOfWork);
-
         var loanApplication = CreateValidLoanApplication();
-
-        await repository.AddAsync(loanApplication);
         var submittedDate = CreateApplicationDate.AddDays(1);
         var approvedDate = CreateApplicationDate.AddDays(2);
         loanApplication.Submit(submittedDate);
@@ -132,9 +147,7 @@ public class LoanApplicationServiceTests
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
         var service = new LoanApplicationService(repository, unitOfWork);
-
         var loanApplication = CreateValidLoanApplication();
-
         await repository.AddAsync(loanApplication);
         var approvedDate = CreateApplicationDate.AddDays(2);
         await repository.AddAsync(loanApplication);
@@ -162,13 +175,9 @@ public class LoanApplicationServiceTests
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
         var service = new LoanApplicationService(repository, unitOfWork);
-
         var loanApplication = CreateValidLoanApplication();
-
-        await repository.AddAsync(loanApplication);
         var submittedDate = CreateApplicationDate.AddDays(1);
         var rejectedDate = CreateApplicationDate.AddDays(2);
-        
         loanApplication.Submit(submittedDate);
         await repository.AddAsync(loanApplication);
         var rejectCommand = new RejectLoanApplicationCommand(

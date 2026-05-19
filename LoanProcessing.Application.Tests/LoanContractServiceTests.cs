@@ -10,7 +10,6 @@ namespace LoanProcessing.Application.Tests;
 public class LoanContractServiceTests
 {
     private static readonly DateTime CreateApplicationDate = new (2026, 1, 1);
-    const string TestReason = "testReason";
 
     #region CreateContract
      [Fact]
@@ -22,13 +21,8 @@ public class LoanContractServiceTests
         var unitOfWork = new FakeUnitOfWork();
         var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
 
-        var loanApplication = CreateValidLoanApplication();
-        
-        var submittedDate = CreateApplicationDate.AddDays(1);
-        var approvedDate = CreateApplicationDate.AddDays(2);
+        var loanApplication = CreateApprovedLoanApplication();
         var startDate = CreateApplicationDate.AddDays(3);
-        loanApplication.Submit(submittedDate);
-        loanApplication.Approve(approvedDate);
         await loanApplicationRepository.AddAsync(loanApplication);
         var createContractCommand = new CreateLoanContractCommand(
             LoanApplicationId: loanApplication.Id,
@@ -57,8 +51,6 @@ public class LoanContractServiceTests
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
         var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
-        
-  
         var createContractCommand = new CreateLoanContractCommand(
             LoanApplicationId: Guid.NewGuid(),
             StartDate: CreateApplicationDate);
@@ -79,9 +71,7 @@ public class LoanContractServiceTests
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
         var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
-
         var loanApplication = CreateValidLoanApplication();
-        
         var submittedDate = CreateApplicationDate.AddDays(1);
         var startDate = CreateApplicationDate.AddDays(3);
         loanApplication.Submit(submittedDate);
@@ -112,16 +102,10 @@ public class LoanContractServiceTests
         var unitOfWork = new FakeUnitOfWork();
         var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
         const decimal amount = 50_000m;
-        var loanApplication = CreateValidLoanApplication();
-        var submittedDate = CreateApplicationDate.AddDays(1);
-        var approvedDate = CreateApplicationDate.AddDays(2);
-        var startDate = CreateApplicationDate.AddDays(3);
+        var loanApplication = CreateApprovedLoanApplication();
         var paymentDate =  CreateApplicationDate.AddDays(4);
-        loanApplication.Submit(submittedDate);
-        loanApplication.Approve(approvedDate);
         await loanApplicationRepository.AddAsync(loanApplication);
-        var loanContractResult =  LoanContract.CreateFromApprovedApplication(loanApplication, startDate);
-        var loanContract = loanContractResult.Value;
+        var loanContract = CreateValidLoanContract();
         var registerPaymentCommand = new RegisterPaymentCommand(
             LoanContractId: loanContract!.Id,
             PaymentDate:paymentDate,
@@ -137,12 +121,10 @@ public class LoanContractServiceTests
         Assert.NotNull(payment);
         Assert.Equal(paymentDate, payment.PaidAt);
         Assert.Equal(storedContract.Id, payment.LoanContractId);
-        Assert.NotEmpty(storedContract.Payments);
         Assert.NotEqual(Guid.Empty,payment.Id);
         Assert.Single(storedContract.Payments);
         Assert.Equal(amount, payment.Amount);
         Assert.Equal(storedContract.Amount - payment.Amount,storedContract.RemainingAmount);
-        Assert.NotEqual(Guid.Empty,payment.Id);
         Assert.True(unitOfWork.SaveChangesCalled);
     }
     
@@ -177,16 +159,10 @@ public class LoanContractServiceTests
         var unitOfWork = new FakeUnitOfWork();
         var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
         const decimal paymentAmount = -1000;
-        var loanApplication = CreateValidLoanApplication();
-        var submittedDate = CreateApplicationDate.AddDays(1);
-        var approvedDate = CreateApplicationDate.AddDays(2);
-        var startDate = CreateApplicationDate.AddDays(3);
+        var loanApplication = CreateApprovedLoanApplication();
         var paymentDate =  CreateApplicationDate.AddDays(4);
-        loanApplication.Submit(submittedDate);
-        loanApplication.Approve(approvedDate);
         await loanApplicationRepository.AddAsync(loanApplication);
-        var loanContractResult =  LoanContract.CreateFromApprovedApplication(loanApplication, startDate);
-        var loanContract = loanContractResult.Value;
+        var loanContract = CreateValidLoanContract();
         var registerPaymentCommand = new RegisterPaymentCommand(
             LoanContractId: loanContract!.Id,
             PaymentDate:paymentDate,
@@ -214,16 +190,9 @@ public class LoanContractServiceTests
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
         var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
-        const decimal loanAmount = 100_000m;
-        var loanApplication = CreateValidLoanApplication();
-        var submittedDate = CreateApplicationDate.AddDays(1);
-        var approvedDate = CreateApplicationDate.AddDays(2);
-        var startDate = CreateApplicationDate.AddDays(3);
-        loanApplication.Submit(submittedDate);
-        loanApplication.Approve(approvedDate);
+        var loanApplication = CreateApprovedLoanApplication();
         await loanApplicationRepository.AddAsync(loanApplication);
-        var loanContractResult =  LoanContract.CreateFromApprovedApplication(loanApplication, startDate);
-        var loanContract = loanContractResult.Value;
+        var loanContract = CreateValidLoanContract();
         var firstScheduleItem = loanContract!.ScheduleItems.First();
         await loanContractRepository.AddAsync(loanContract!);
         var getDebtQuery = new GetDebtQuery(
@@ -234,7 +203,7 @@ public class LoanContractServiceTests
         var debt = debtResult.Value;
         //assert
         Assert.True(debtResult.IsSuccess);
-        Assert.Equal(debt,firstScheduleItem.AmountDue);
+        Assert.Equal(firstScheduleItem.AmountDue,debt);
         Assert.False(unitOfWork.SaveChangesCalled);
     }
     
@@ -254,6 +223,33 @@ public class LoanContractServiceTests
         //assert
         Assert.True(debtResult.IsFailed);
         Assert.Equal(NotFoundErrors.LoanContractNotFound,debtResult.Message);
+        Assert.False(unitOfWork.SaveChangesCalled);
+    }
+    
+    [Fact]
+    public async Task GetDebtAsync_ShouldReturnDomainError_WhenDateIsDefault()
+    {
+        var contractRepository = new FakeLoanContractRepository();
+        var applicationRepository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+
+        var service = new LoanContractService(
+            contractRepository,
+            applicationRepository,
+            unitOfWork);
+
+        var loanContract = CreateValidLoanContract();
+        await contractRepository.AddAsync(loanContract);
+
+        var query = new GetDebtQuery(
+            LoanContractId: loanContract.Id,
+            OnDate: default);
+
+        var result = await service.GetDebtAsync(query);
+
+        Assert.True(result.IsFailed);
+        Assert.Equal(PaymentErrors.PaymentDateEmpty, result.Message);
+        Assert.False(unitOfWork.SaveChangesCalled);
     }
     
 
@@ -270,20 +266,13 @@ public class LoanContractServiceTests
         var unitOfWork = new FakeUnitOfWork();
         var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
         const decimal paymentAmount = 100_000m;
-        var loanApplication = CreateValidLoanApplication();
-        var submittedDate = CreateApplicationDate.AddDays(1);
-        var approvedDate = CreateApplicationDate.AddDays(2);
-        var startDate = CreateApplicationDate.AddDays(3);
+        var loanApplication = CreateApprovedLoanApplication();
         var paymentDate =  CreateApplicationDate.AddDays(4);
-        loanApplication.Submit(submittedDate);
-        loanApplication.Approve(approvedDate);
         await loanApplicationRepository.AddAsync(loanApplication);
-        var loanContractResult =  LoanContract.CreateFromApprovedApplication(loanApplication, startDate);
-        var loanContract = loanContractResult.Value;
+        var loanContract = CreateValidLoanContract();
         loanContract!.RegisterPayment(paymentDate,paymentAmount);
         var closeContractCommand = new CloseLoanContractCommand(
-            LoanContractId: loanContract!.Id,CloseDate:paymentDate
-            );
+            LoanContractId: loanContract!.Id,CloseDate:paymentDate);
         await loanContractRepository.AddAsync(loanContract);
         //act
         var closeContractResult = await loanContractService.CloseContractAsync(closeContractCommand);
@@ -304,20 +293,12 @@ public class LoanContractServiceTests
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
         var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
-        var loanApplication = CreateValidLoanApplication();
-        var submittedDate = CreateApplicationDate.AddDays(1);
-        var approvedDate = CreateApplicationDate.AddDays(2);
+        var loanApplication = CreateApprovedLoanApplication();
         var closeDate = CreateApplicationDate.AddDays(5);
-        var startDate = CreateApplicationDate.AddDays(3);
-      
-        loanApplication.Submit(submittedDate);
-        loanApplication.Approve(approvedDate);
         await loanApplicationRepository.AddAsync(loanApplication);
-        var loanContractResult =  LoanContract.CreateFromApprovedApplication(loanApplication, startDate);
-        var loanContract = loanContractResult.Value;
+        var loanContract = CreateValidLoanContract();
         var closeContractCommand = new CloseLoanContractCommand(
-            LoanContractId: loanContract!.Id,CloseDate:closeDate
-        );
+            LoanContractId: loanContract!.Id,CloseDate:closeDate);
         await loanContractRepository.AddAsync(loanContract);
         var storedContract  = loanContractRepository.Items.Single();
         //act
@@ -339,6 +320,29 @@ public class LoanContractServiceTests
             12,
             100_000m,
             CreateApplicationDate);
+
+        Assert.True(result.IsSuccess);
+
+        return result.Value!;
+    }
+    
+    private static LoanApplication CreateApprovedLoanApplication()
+    {
+        var application = CreateValidLoanApplication();
+
+        application.Submit(CreateApplicationDate.AddDays(1));
+        application.Approve(CreateApplicationDate.AddDays(2));
+
+        return application;
+    }
+    
+    private static LoanContract CreateValidLoanContract()
+    {
+        var application = CreateApprovedLoanApplication();
+
+        var result = LoanContract.CreateFromApprovedApplication(
+            application,
+            CreateApplicationDate.AddDays(3));
 
         Assert.True(result.IsSuccess);
 
