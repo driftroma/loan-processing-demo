@@ -10,7 +10,9 @@ public class LoanApplicationService : ILoanApplicationService
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public LoanApplicationService(ILoanApplicationRepository loanApplicationRepository, IUnitOfWork unitOfWork)
+    public LoanApplicationService(
+        ILoanApplicationRepository loanApplicationRepository,
+        IUnitOfWork unitOfWork)
     {
         _loanApplicationRepository = loanApplicationRepository;
         _unitOfWork = unitOfWork;
