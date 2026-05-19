@@ -3,7 +3,7 @@ using LoanProcessing.Application.Common;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 
-namespace LoanProcessing.Application.Applications;
+namespace LoanProcessing.Application.LoanApplications;
 
 public class LoanApplicationService : ILoanApplicationService
 {
@@ -18,8 +18,14 @@ public class LoanApplicationService : ILoanApplicationService
 
     public async Task<Result<Guid>> CreateAsync(CreateLoanApplicationCommand command)
     {
-        var loanApplication = LoanApplication.Create(command.BorrowerId,
+        var createResult = LoanApplication.Create(command.BorrowerId,
             command.TermMonths, command.RequestedAmount, command.CreatedAt);
+        if (createResult.IsFailed)
+        {
+            return Result<Guid>.Failed(createResult.Message);
+        }
+
+        var loanApplication = createResult.Value!;
         await _loanApplicationRepository.AddAsync(loanApplication);
         await  _unitOfWork.SaveChangesAsync();
         return Result<Guid>.Success(loanApplication.Id);

@@ -26,73 +26,79 @@ public class LoanApplicationTests
     }
 
     [Fact]
-    public void Create_ShouldThrow_When_borrowerIdIsEmpty()
+    public void Create_ShouldFail_When_borrowerIdIsEmpty()
     {
         // 1. Arrange
         var borrowerId = Guid.Empty;
         
         // 3. Act & Assert
-        var exception = Assert.Throws<ArgumentException>(()=> LoanApplication.Create(borrowerId,TermMonth,RequestAmount,CreatedDate));
-        Assert.Equal(LoanApplicationErrors.BorrowerIdInvalid, exception.Message);
+        var createApplicationResult =  LoanApplication.Create(borrowerId,TermMonth,RequestAmount,CreatedDate);
+        Assert.True(createApplicationResult.IsFailed);
+        Assert.Equal(LoanApplicationErrors.BorrowerIdInvalid, createApplicationResult.Message);
         
     }
     
     [Fact]
-    public void Create_ShouldThrow_WhenRequestedAmountIsZero()
+    public void Create_ShouldFail_WhenRequestedAmountIsZero()
     {
         // 1. Arrange
         var requestAmount = 0;
         
         // 3. Act & Assert
-        var exception = Assert.Throws<ArgumentException>(()=> LoanApplication.Create(BorrowerId,TermMonth,requestAmount,CreatedDate));
-        Assert.Equal(LoanApplicationErrors.RequestedAmountInvalid, exception.Message);
+        var createApplicationResult = LoanApplication.Create(BorrowerId,TermMonth,requestAmount,CreatedDate);
+        Assert.True(createApplicationResult.IsFailed);
+        Assert.Equal(LoanApplicationErrors.RequestedAmountInvalid, createApplicationResult.Message);
     }
     
     [Fact]
-    public void Create_ShouldThrow_WhenRequestedAmountIsNegative()
+    public void Create_ShouldFail_WhenRequestedAmountIsNegative()
     {
         // 1. Arrange
         
         var requestAmount = -100;
         
         // 3. Act & Assert
-        var exception = Assert.Throws<ArgumentException>(()=> LoanApplication.Create(BorrowerId,TermMonth,requestAmount,CreatedDate));
-        Assert.Equal(LoanApplicationErrors.RequestedAmountInvalid, exception.Message);
+        var createApplicationResult = LoanApplication.Create(BorrowerId,TermMonth,requestAmount,CreatedDate);
+        Assert.True(createApplicationResult.IsFailed);
+        Assert.Equal(LoanApplicationErrors.RequestedAmountInvalid, createApplicationResult.Message);
     }
     
     [Fact]
-    public void Create_ShouldThrow_WhenCreatedDateIsDefault()
+    public void Create_ShouldFail_WhenCreatedDateIsDefault()
     {
         // 1. Arrange
         DateTime createdDate = default;
         
         // 3. Act & Assert
-        var exception = Assert.Throws<ArgumentException>(()=> LoanApplication.Create(BorrowerId,TermMonth,RequestAmount,createdDate));
-        Assert.Equal(LoanApplicationErrors.CreatedAtEmpty, exception.Message);
+        var createApplicationResult = LoanApplication.Create(BorrowerId,TermMonth,RequestAmount,createdDate);
+        Assert.True(createApplicationResult.IsFailed);
+        Assert.Equal(LoanApplicationErrors.CreatedAtEmpty, createApplicationResult.Message);
     }
     
     [Fact]
-    public void Create_ShouldThrow_WhenTermMonthIsZero()
+    public void Create_ShouldFail_WhenTermMonthIsZero()
     {
         // 1. Arrange
         var termMonth = 0;
         
         
         // 3. Act & Assert
-        var exception = Assert.Throws<ArgumentException>(()=> LoanApplication.Create(BorrowerId,termMonth,RequestAmount,CreatedDate));
-        Assert.Equal(LoanApplicationErrors.TermMonthInvalid, exception.Message);
+        var createApplicationResult = LoanApplication.Create(BorrowerId,termMonth,RequestAmount,CreatedDate);
+        Assert.True(createApplicationResult.IsFailed);
+        Assert.Equal(LoanApplicationErrors.TermMonthInvalid, createApplicationResult.Message);
     }
     
     [Fact]
-    public void Create_ShouldThrow_WhenTermMonthIsNegative()
+    public void Create_ShouldFail_WhenTermMonthIsNegative()
     {
         // 1. Arrange
         var termMonth = -1;
         
         
         // 3. Act & Assert
-        var exception = Assert.Throws<ArgumentException>(()=> LoanApplication.Create(BorrowerId,termMonth,RequestAmount,CreatedDate));
-        Assert.Equal(LoanApplicationErrors.TermMonthInvalid, exception.Message);
+        var createApplicationResult = LoanApplication.Create(BorrowerId,termMonth,RequestAmount,CreatedDate);
+        Assert.True(createApplicationResult.IsFailed);
+        Assert.Equal(LoanApplicationErrors.TermMonthInvalid, createApplicationResult.Message);
     }
     
     [Fact]
@@ -373,7 +379,8 @@ public class LoanApplicationTests
     
     private LoanApplication GenerateValidLoanApplication()
     {
-        return LoanApplication.Create(BorrowerId,TermMonth,RequestAmount,CreatedDate);
+        var result = LoanApplication.Create(BorrowerId,TermMonth,RequestAmount,CreatedDate);
+        Assert.True(result.IsSuccess);
+        return result.Value!;
     }
-    
 }

@@ -1,4 +1,4 @@
-namespace LoanProcessing.Application.Applications;
+namespace LoanProcessing.Application.LoanApplications;
 
 public record CreateLoanApplicationCommand(
     Guid BorrowerId,

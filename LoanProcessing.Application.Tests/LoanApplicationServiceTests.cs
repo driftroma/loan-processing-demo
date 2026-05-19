@@ -1,5 +1,5 @@
-﻿using LoanProcessing.Application.Applications;
-using LoanProcessing.Application.Common;
+﻿using LoanProcessing.Application.Common;
+using LoanProcessing.Application.LoanApplications;
 using LoanProcessing.Application.Tests.Fake;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
@@ -10,6 +10,8 @@ public class LoanApplicationServiceTests
 {
     private static readonly DateTime CreateApplicationDate = new (2026, 1, 1);
     const string TestReason = "testReason";
+
+    #region Create
     [Fact]
     public async Task CreateAsync_ShouldCreateLoanApplication()
     {
@@ -40,7 +42,10 @@ public class LoanApplicationServiceTests
         Assert.True(unitOfWork.SaveChangesCalled);
     }
     
-    [Fact]
+    #endregion
+
+    #region Submit
+     [Fact]
     public async Task SubmitAsync_ShouldSubmitExistingApplication()
     {
         //arrange
@@ -48,11 +53,7 @@ public class LoanApplicationServiceTests
         var unitOfWork = new FakeUnitOfWork();
         var service = new LoanApplicationService(repository, unitOfWork);
 
-        var loanApplication = LoanApplication.Create(
-            Guid.NewGuid(),
-            12,
-            100_000m,
-            CreateApplicationDate);
+        var loanApplication = CreateValidLoanApplication();
         //act
         await repository.AddAsync(loanApplication);
         var submittedDate = CreateApplicationDate.AddDays(1);
@@ -92,6 +93,9 @@ public class LoanApplicationServiceTests
         Assert.False(unitOfWork.SaveChangesCalled);
     }
     
+    #endregion
+
+    #region Approve
     [Fact]
     public async Task ApproveAsync_ShouldApproveSubmittedApplication()
     {
@@ -100,11 +104,7 @@ public class LoanApplicationServiceTests
         var unitOfWork = new FakeUnitOfWork();
         var service = new LoanApplicationService(repository, unitOfWork);
 
-        var loanApplication = LoanApplication.Create(
-            Guid.NewGuid(),
-            12,
-            100_000m,
-            CreateApplicationDate);
+        var loanApplication = CreateValidLoanApplication();
 
         await repository.AddAsync(loanApplication);
         var submittedDate = CreateApplicationDate.AddDays(1);
@@ -133,11 +133,7 @@ public class LoanApplicationServiceTests
         var unitOfWork = new FakeUnitOfWork();
         var service = new LoanApplicationService(repository, unitOfWork);
 
-        var loanApplication = LoanApplication.Create(
-            Guid.NewGuid(),
-            12,
-            100_000m,
-            CreateApplicationDate);
+        var loanApplication = CreateValidLoanApplication();
 
         await repository.AddAsync(loanApplication);
         var approvedDate = CreateApplicationDate.AddDays(2);
@@ -156,6 +152,9 @@ public class LoanApplicationServiceTests
         Assert.False(unitOfWork.SaveChangesCalled);
     }
     
+    #endregion
+
+    #region Reject
     [Fact]
     public async Task RejectAsync_ShouldRejectSubmittedApplication()
     {
@@ -164,11 +163,7 @@ public class LoanApplicationServiceTests
         var unitOfWork = new FakeUnitOfWork();
         var service = new LoanApplicationService(repository, unitOfWork);
 
-        var loanApplication = LoanApplication.Create(
-            Guid.NewGuid(),
-            12,
-            100_000m,
-            CreateApplicationDate);
+        var loanApplication = CreateValidLoanApplication();
 
         await repository.AddAsync(loanApplication);
         var submittedDate = CreateApplicationDate.AddDays(1);
@@ -190,5 +185,20 @@ public class LoanApplicationServiceTests
         Assert.Null(storedApplication.ApprovedAt);
         Assert.Equal(TestReason, storedApplication.RejectionReason);
         Assert.True(unitOfWork.SaveChangesCalled);
+    }
+    
+    #endregion
+    
+    private static LoanApplication CreateValidLoanApplication()
+    {
+        var result = LoanApplication.Create(
+            Guid.NewGuid(),
+            12,
+            100_000m,
+            CreateApplicationDate);
+
+        Assert.True(result.IsSuccess);
+
+        return result.Value!;
     }
 }

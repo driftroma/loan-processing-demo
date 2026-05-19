@@ -1,3 +1,0 @@
-namespace LoanProcessing.Application.Applications;
-
-public record SubmitLoanApplicationCommand(DateTime SubmittedAt,Guid LoanApplicationId);

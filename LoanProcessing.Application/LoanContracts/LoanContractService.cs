@@ -3,7 +3,7 @@ using LoanProcessing.Application.Common;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Contracts;
 
-namespace LoanProcessing.Application.Contracts;
+namespace LoanProcessing.Application.LoanContracts;
 
 public class LoanContractService : ILoanContractService
 {
@@ -39,7 +39,7 @@ public class LoanContractService : ILoanContractService
 
     public async Task<Result> RegisterPaymentAsync(RegisterPaymentCommand command)
     {
-        var loanContract = await _loanContractRepository.GetById(command.LoanContractId);
+        var loanContract = await _loanContractRepository.GetByIdAsync(command.LoanContractId);
         if (loanContract == null)
         {
             return Result.Failed(NotFoundErrors.LoanContractNotFound);
@@ -47,7 +47,7 @@ public class LoanContractService : ILoanContractService
         var result = loanContract.RegisterPayment(command.PaymentDate,command.Amount);
         if (result.IsFailed)
         {
-            return Result.Failed(result.Message);
+            return result;
         }
         await _unitOfWork.SaveChangesAsync();
         return Result.Success();
@@ -55,24 +55,14 @@ public class LoanContractService : ILoanContractService
 
     public async Task<Result<decimal>> GetDebtAsync(GetDebtQuery query)
     {
-        var loanContract = await _loanContractRepository.GetById(query.LoanContractId);
-        if (loanContract == null)
-        {
-            return Result<decimal>.Failed(NotFoundErrors.LoanContractNotFound);
-        }
-        
-        var debtOnResult = loanContract.DebtOn(query.OnDate);
-        if (debtOnResult.IsFailed)
-        {
-            return Result<decimal>.Failed(debtOnResult.Message);
-        }
-
-        return Result<decimal>.Success(debtOnResult.Value);
+        var loanContract = await _loanContractRepository.GetByIdAsync(query.LoanContractId);
+        return loanContract == null ? Result<decimal>.Failed(NotFoundErrors.LoanContractNotFound) :
+            loanContract.DebtOn(query.OnDate);
     }
 
-    public async Task<Result> CloseContractAsync(CloseContractCommand command)
+    public async Task<Result> CloseContractAsync(CloseLoanContractCommand command)
     {
-        var loanContract = await _loanContractRepository.GetById(command.LoanContractId);
+        var loanContract = await _loanContractRepository.GetByIdAsync(command.LoanContractId);
         if (loanContract == null)
         {
             return Result.Failed(NotFoundErrors.LoanContractNotFound);
@@ -81,7 +71,7 @@ public class LoanContractService : ILoanContractService
         var result = loanContract.CloseLoanContract(command.CloseDate);
         if (result.IsFailed)
         {
-            return Result.Failed(result.Message);
+            return result;
         }
         await _unitOfWork.SaveChangesAsync();
         return Result.Success();

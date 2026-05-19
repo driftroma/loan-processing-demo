@@ -552,25 +552,26 @@ public class LoanContractTests
     {
         Guid borrowerId = new Guid("26266E77-4955-4F8C-8CE5-E78CD06BEA62");
         DateTime createdDate = new  DateTime(2000, 2, 1);
-        var loanApplication =   LoanApplication.Create(borrowerId,TermMonth,RequestAmount,createdDate);
-        
-        return loanApplication;
+        var result =   LoanApplication.Create(borrowerId,TermMonth,RequestAmount,createdDate);
+        Assert.True(result.IsSuccess);
+        return result.Value!;
     }
     private LoanApplication GenerateValidLoanApplicationWithTooSmallTerm()
     {
         Guid borrowerId = new Guid("26266E77-4955-4F8C-8CE5-E78CD06BEA62");
         DateTime createdDate = new  DateTime(2000, 2, 1);
-        var loanApplication = LoanApplication.Create(
+        var result = LoanApplication.Create(
             borrowerId,
             60,
             0.50m,
             createdDate);
-
-        loanApplication.Submit(createdDate.AddDays(1));
-        loanApplication.Approve(createdDate.AddDays(2));
+        Assert.True(result.IsSuccess);
+        var application = result.Value!;
+        application.Submit(createdDate.AddDays(1));
+        application.Approve(createdDate.AddDays(2));
 
         
-        return loanApplication;
+        return application;
     }
     
     private LoanContract GenerateValidLoanContract()

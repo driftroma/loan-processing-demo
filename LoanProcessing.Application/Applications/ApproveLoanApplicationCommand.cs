@@ -1,3 +1,0 @@
-namespace LoanProcessing.Application.Applications;
-
-public record ApproveLoanApplicationCommand(DateTime ApprovedAt,Guid LoanApplicationId);

@@ -23,25 +23,6 @@ public class LoanApplication
     
     private LoanApplication (Guid borrowerId, int termMonth, decimal requestedAmount, DateTime createdAt)
     {
-        if (borrowerId == Guid.Empty)
-        {
-            throw new ArgumentException(LoanApplicationErrors.BorrowerIdInvalid);
-        }
-        if (termMonth < 1)
-        {
-            throw new ArgumentException(LoanApplicationErrors.TermMonthInvalid);
-        }
-
-        if (requestedAmount <= 0)
-        {
-            throw new ArgumentException(LoanApplicationErrors.RequestedAmountInvalid);
-        }
-
-        if (createdAt == default)
-        {
-            throw new ArgumentException(LoanApplicationErrors.CreatedAtEmpty);
-        }
-        
         Id = Guid.NewGuid();
         BorrowerId = borrowerId;
         TermMonths = termMonth;
@@ -51,9 +32,32 @@ public class LoanApplication
     }
     
 
-    public static LoanApplication Create(Guid borrowerId, int termMonth, decimal requestedAmount,DateTime createdAt)
+    public static Result<LoanApplication> Create(Guid borrowerId, int termMonths, decimal requestedAmount,DateTime createdAt)
     {
-        return new LoanApplication(borrowerId,termMonth,requestedAmount,createdAt);
+        if (borrowerId == Guid.Empty)
+        {
+            return Result<LoanApplication>.Failed(LoanApplicationErrors.BorrowerIdInvalid);
+        }
+        if (termMonths < 1)
+        {
+            return Result<LoanApplication>.Failed(LoanApplicationErrors.TermMonthInvalid);
+        }
+
+        if (requestedAmount <= 0)
+        {
+            return Result<LoanApplication>.Failed(LoanApplicationErrors.RequestedAmountInvalid);
+        }
+
+        if (createdAt == default)
+        {
+            return Result<LoanApplication>.Failed(LoanApplicationErrors.CreatedAtEmpty);
+        }
+        var application = new LoanApplication(
+            borrowerId,
+            termMonths,
+            requestedAmount,
+            createdAt);
+        return Result<LoanApplication>.Success(application);
     }
     
     public Result Submit(DateTime submittedAt)

@@ -1,12 +1,12 @@
-using LoanProcessing.Application.Contracts;
+using LoanProcessing.Application.LoanContracts;
 using LoanProcessing.Common;
 
 namespace LoanProcessing.Application.Abstractions;
 
 public interface ILoanContractService
 {
-    public Task<Result<Guid>> CreateFromApplicationAsync(CreateLoanContractCommand command);
-    public Task<Result> RegisterPaymentAsync(RegisterPaymentCommand command);
-    public Task<Result<decimal>> GetDebtAsync(GetDebtQuery query);
-    public Task<Result> CloseContractAsync(CloseContractCommand command);
+    Task<Result<Guid>> CreateFromApplicationAsync(CreateLoanContractCommand command);
+    Task<Result> RegisterPaymentAsync(RegisterPaymentCommand command);
+    Task<Result<decimal>> GetDebtAsync(GetDebtQuery query);
+    Task<Result> CloseContractAsync(CloseLoanContractCommand command);
 }
