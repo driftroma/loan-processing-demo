@@ -9,7 +9,7 @@ namespace LoanProcessing.Application.Tests;
 public class LoanApplicationServiceTests
 {
     private static readonly DateTime CreateApplicationDate = new (2026, 1, 1);
-    const string TestReason = "testReason";
+    private const string TestReason = "testReason";
 
     #region Create
     [Fact]
@@ -39,7 +39,7 @@ public class LoanApplicationServiceTests
         Assert.Equal(command.RequestedAmount, application.RequestedAmount);
         Assert.Equal(command.CreatedAt, application.CreatedAt);
         Assert.Equal(LoanApplicationStatus.Draft, application.Status);
-        Assert.True(unitOfWork.SaveChangesCalled);
+        Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
     
     [Fact]
@@ -60,7 +60,7 @@ public class LoanApplicationServiceTests
         Assert.True(result.IsFailed);
         Assert.Equal(LoanApplicationErrors.BorrowerIdInvalid, result.Message);
         Assert.Empty(repository.Items);
-        Assert.False(unitOfWork.SaveChangesCalled);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     
     #endregion
@@ -86,7 +86,7 @@ public class LoanApplicationServiceTests
         Assert.True(submitResult.IsSuccess);
         Assert.Equal(submittedDate, storedApplication.SubmittedAt);
         Assert.Equal(LoanApplicationStatus.Submitted, storedApplication.Status);
-        Assert.True(unitOfWork.SaveChangesCalled);
+        Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
     
     [Fact]
@@ -108,7 +108,7 @@ public class LoanApplicationServiceTests
         Assert.True(submitResult.IsFailed);
         Assert.Equal(NotFoundErrors.LoanApplicationNotFound, submitResult.Message);
         Assert.Empty(applications);
-        Assert.False(unitOfWork.SaveChangesCalled);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     
     #endregion
@@ -137,7 +137,7 @@ public class LoanApplicationServiceTests
         Assert.Equal(approvedDate, storedApplication.ApprovedAt);
         Assert.Equal(LoanApplicationStatus.Approved, storedApplication.Status);
         Assert.Null(storedApplication.RejectedAt);
-        Assert.True(unitOfWork.SaveChangesCalled);
+        Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
     
     [Fact]
@@ -148,7 +148,6 @@ public class LoanApplicationServiceTests
         var unitOfWork = new FakeUnitOfWork();
         var service = new LoanApplicationService(repository, unitOfWork);
         var loanApplication = CreateValidLoanApplication();
-        await repository.AddAsync(loanApplication);
         var approvedDate = CreateApplicationDate.AddDays(2);
         await repository.AddAsync(loanApplication);
         var approvedCommand = new ApproveLoanApplicationCommand(
@@ -162,7 +161,7 @@ public class LoanApplicationServiceTests
         Assert.Equal(LoanApplicationErrors.NotApproved, approvedResult.Message);
         Assert.Null(storedApplication.ApprovedAt);
         Assert.Equal(LoanApplicationStatus.Draft, storedApplication.Status);
-        Assert.False(unitOfWork.SaveChangesCalled);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     
     #endregion
@@ -193,7 +192,26 @@ public class LoanApplicationServiceTests
         Assert.Equal(rejectedDate, storedApplication.RejectedAt);
         Assert.Null(storedApplication.ApprovedAt);
         Assert.Equal(TestReason, storedApplication.RejectionReason);
-        Assert.True(unitOfWork.SaveChangesCalled);
+        Assert.Equal(1, unitOfWork.SaveChangesCallCount);
+    }
+    
+    [Fact]
+    public async Task RejectAsync_ShouldFail_WhenApplicationNotFound()
+    {
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LoanApplicationService(repository, unitOfWork);
+
+        var command = new RejectLoanApplicationCommand(
+            LoanApplicationId: Guid.NewGuid(),
+            RejectedAt: CreateApplicationDate.AddDays(1),
+            Reason: TestReason);
+
+        var result = await service.RejectAsync(command);
+
+        Assert.True(result.IsFailed);
+        Assert.Equal(NotFoundErrors.LoanApplicationNotFound, result.Message);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     
     #endregion

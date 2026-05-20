@@ -39,8 +39,8 @@ public class LoanContractServiceTests
         Assert.Equal(loanApplication.RequestedAmount, storedContract.Amount);
         Assert.Equal(loanApplication.TermMonths, storedContract.TermMonths);
         Assert.Equal(LoanContractStatus.Active, storedContract.Status);
-        Assert.Equal(storedContract.ScheduleItems.Count,storedContract.TermMonths );
-        Assert.True(unitOfWork.SaveChangesCalled);
+        Assert.Equal(storedContract.TermMonths,storedContract.ScheduleItems.Count);
+        Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
     
     [Fact]
@@ -60,7 +60,7 @@ public class LoanContractServiceTests
         Assert.True(createContractResult.IsFailed);
         Assert.Empty(loanContractRepository.Items);
         Assert.Equal(NotFoundErrors.LoanApplicationNotFound, createContractResult.Message);
-        Assert.False(unitOfWork.SaveChangesCalled);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     
     [Fact]
@@ -86,7 +86,7 @@ public class LoanContractServiceTests
         Assert.True(createContractResult.IsFailed);
         Assert.Empty(loanContractRepository.Items);
         Assert.Equal(LoanErrors.LoanApplicationStatusInvalid,createContractResult.Message);
-        Assert.False(unitOfWork.SaveChangesCalled);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
 
     #endregion
@@ -102,9 +102,7 @@ public class LoanContractServiceTests
         var unitOfWork = new FakeUnitOfWork();
         var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
         const decimal amount = 50_000m;
-        var loanApplication = CreateApprovedLoanApplication();
         var paymentDate =  CreateApplicationDate.AddDays(4);
-        await loanApplicationRepository.AddAsync(loanApplication);
         var loanContract = CreateValidLoanContract();
         var registerPaymentCommand = new RegisterPaymentCommand(
             LoanContractId: loanContract!.Id,
@@ -125,7 +123,7 @@ public class LoanContractServiceTests
         Assert.Single(storedContract.Payments);
         Assert.Equal(amount, payment.Amount);
         Assert.Equal(storedContract.Amount - payment.Amount,storedContract.RemainingAmount);
-        Assert.True(unitOfWork.SaveChangesCalled);
+        Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
     
     [Fact]
@@ -146,7 +144,7 @@ public class LoanContractServiceTests
         Assert.True(registerPaymentResult.IsFailed);
         Assert.Equal(NotFoundErrors.LoanContractNotFound,registerPaymentResult.Message);
         Assert.Empty(loanContractRepository.Items);
-        Assert.False(unitOfWork.SaveChangesCalled);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     
     [Fact]
@@ -159,9 +157,7 @@ public class LoanContractServiceTests
         var unitOfWork = new FakeUnitOfWork();
         var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
         const decimal paymentAmount = -1000;
-        var loanApplication = CreateApprovedLoanApplication();
         var paymentDate =  CreateApplicationDate.AddDays(4);
-        await loanApplicationRepository.AddAsync(loanApplication);
         var loanContract = CreateValidLoanContract();
         var registerPaymentCommand = new RegisterPaymentCommand(
             LoanContractId: loanContract!.Id,
@@ -174,7 +170,7 @@ public class LoanContractServiceTests
         Assert.True(registerPaymentResult.IsFailed);
         Assert.Equal(PaymentErrors.PaymentAmountIsNegative,registerPaymentResult.Message);
         Assert.Empty(loanContract.Payments);
-        Assert.False(unitOfWork.SaveChangesCalled);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     
 
@@ -190,8 +186,6 @@ public class LoanContractServiceTests
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
         var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
-        var loanApplication = CreateApprovedLoanApplication();
-        await loanApplicationRepository.AddAsync(loanApplication);
         var loanContract = CreateValidLoanContract();
         var firstScheduleItem = loanContract!.ScheduleItems.First();
         await loanContractRepository.AddAsync(loanContract!);
@@ -200,11 +194,12 @@ public class LoanContractServiceTests
             OnDate:firstScheduleItem.DueDate);
         //act
         var debtResult = await loanContractService.GetDebtAsync(getDebtQuery);
+        Assert.True(debtResult.IsSuccess);
         var debt = debtResult.Value;
         //assert
         Assert.True(debtResult.IsSuccess);
         Assert.Equal(firstScheduleItem.AmountDue,debt);
-        Assert.False(unitOfWork.SaveChangesCalled);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     
     [Fact]
@@ -223,7 +218,7 @@ public class LoanContractServiceTests
         //assert
         Assert.True(debtResult.IsFailed);
         Assert.Equal(NotFoundErrors.LoanContractNotFound,debtResult.Message);
-        Assert.False(unitOfWork.SaveChangesCalled);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     
     [Fact]
@@ -249,7 +244,7 @@ public class LoanContractServiceTests
 
         Assert.True(result.IsFailed);
         Assert.Equal(PaymentErrors.PaymentDateEmpty, result.Message);
-        Assert.False(unitOfWork.SaveChangesCalled);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     
 
@@ -266,9 +261,7 @@ public class LoanContractServiceTests
         var unitOfWork = new FakeUnitOfWork();
         var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
         const decimal paymentAmount = 100_000m;
-        var loanApplication = CreateApprovedLoanApplication();
         var paymentDate =  CreateApplicationDate.AddDays(4);
-        await loanApplicationRepository.AddAsync(loanApplication);
         var loanContract = CreateValidLoanContract();
         loanContract!.RegisterPayment(paymentDate,paymentAmount);
         var closeContractCommand = new CloseLoanContractCommand(
@@ -281,7 +274,7 @@ public class LoanContractServiceTests
         Assert.True(closeContractResult.IsSuccess);
         Assert.Equal(paymentDate, storedContract.CloseDate);
         Assert.Equal(LoanContractStatus.Closed, storedContract.Status);
-        Assert.True(unitOfWork.SaveChangesCalled);
+        Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
     
     [Fact]
@@ -293,9 +286,7 @@ public class LoanContractServiceTests
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
         var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
-        var loanApplication = CreateApprovedLoanApplication();
         var closeDate = CreateApplicationDate.AddDays(5);
-        await loanApplicationRepository.AddAsync(loanApplication);
         var loanContract = CreateValidLoanContract();
         var closeContractCommand = new CloseLoanContractCommand(
             LoanContractId: loanContract!.Id,CloseDate:closeDate);
@@ -308,7 +299,30 @@ public class LoanContractServiceTests
         Assert.Equal(PaymentErrors.ExistNotPaidOffPayment, closeContractResult.Message);
         Assert.Equal(LoanContractStatus.Active, storedContract.Status);
         Assert.Null(storedContract.CloseDate);
-        Assert.False(unitOfWork.SaveChangesCalled);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
+    }
+    
+    [Fact]
+    public async Task CloseAsync_ShouldFail_WhenContractNotFound()
+    {
+        var loanApplicationRepository = new FakeLoanApplicationRepository();
+        var loanContractRepository = new FakeLoanContractRepository();
+        var unitOfWork = new FakeUnitOfWork();
+
+        var service = new LoanContractService(
+            loanContractRepository,
+            loanApplicationRepository,
+            unitOfWork);
+
+        var command = new CloseLoanContractCommand(
+            LoanContractId: Guid.NewGuid(),
+            CloseDate: CreateApplicationDate.AddDays(1));
+
+        var result = await service.CloseContractAsync(command);
+
+        Assert.True(result.IsFailed);
+        Assert.Equal(NotFoundErrors.LoanContractNotFound, result.Message);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
 
     #endregion

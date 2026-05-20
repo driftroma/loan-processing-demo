@@ -12,8 +12,8 @@ public class FakeLoanContractRepository : ILoanContractRepository
 
     public Task<LoanContract?> GetByIdAsync(Guid id)
     {
-        _items.TryGetValue(id, out var application);
-        return Task.FromResult(application);
+        _items.TryGetValue(id, out var contract);
+        return Task.FromResult(contract);
     }
 
     public Task AddAsync(LoanContract loanContract)
