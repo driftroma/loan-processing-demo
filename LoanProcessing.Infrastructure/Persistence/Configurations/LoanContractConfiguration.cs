@@ -1,4 +1,3 @@
-using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -27,12 +26,19 @@ public class LoanContractConfiguration : IEntityTypeConfiguration<LoanContract>
             .HasConversion<string>()
             .HasMaxLength(50)
             .IsRequired();
-        builder.Metadata
-            .FindNavigation(nameof(LoanContract.ScheduleItems))!
-            .SetPropertyAccessMode(PropertyAccessMode.Field);
-
-        builder.Metadata
-            .FindNavigation(nameof(LoanContract.Payments))!
-            .SetPropertyAccessMode(PropertyAccessMode.Field);
+        
+        builder.HasMany(x => x.Payments)
+            .WithOne()
+            .HasForeignKey(x => x.LoanContractId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(x => x.Payments)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+        
+        builder.HasMany(x => x.ScheduleItems)
+            .WithOne()
+            .HasForeignKey(x => x.LoanContractId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(x => x.ScheduleItems)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
