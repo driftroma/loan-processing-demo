@@ -43,10 +43,17 @@ public class LoanContract
     }
     
 
-    private LoanContract(List<PaymentScheduleItem> scheduleItems,Guid loanApplicationId, Guid borrowerId,int termMonths, decimal amount,  DateTime startDate)
+    private LoanContract(
+        Guid id,
+        List<PaymentScheduleItem> scheduleItems,
+        Guid loanApplicationId,
+        Guid borrowerId,
+        int termMonths,
+        decimal amount,
+        DateTime startDate)
     {
         _scheduleItems = scheduleItems;
-        Id = Guid.NewGuid();
+        Id = id;
         _payments = new();
         LoanApplicationId = loanApplicationId;
         BorrowerId = borrowerId;
@@ -69,7 +76,13 @@ public class LoanContract
 
         if (scheduleCanBeBuiltResult.IsFailed)
             return Result<LoanContract>.Failed(scheduleCanBeBuiltResult.Message);
-        var scheduleItems = BuildSchedule(startDate,loanApplication.RequestedAmount,loanApplication.TermMonths);
+        var contractId = Guid.NewGuid();
+        var scheduleItems = BuildSchedule(
+            startDate,
+            loanApplication.RequestedAmount,
+            loanApplication.TermMonths,
+            contractId);
+        
         var scheduleValidationResult = EnsureScheduleIsValid(
             scheduleItems,
             loanApplication.RequestedAmount,
@@ -78,6 +91,7 @@ public class LoanContract
             return Result<LoanContract>.Failed(scheduleValidationResult.Message);
         
         var contract =  new LoanContract(
+            contractId,
             scheduleItems,
             loanApplication.Id,
             loanApplication.BorrowerId,
@@ -194,7 +208,11 @@ public class LoanContract
 
     }
 
-    private static List<PaymentScheduleItem> BuildSchedule(DateTime startDate, decimal contractAmount, int termMonth)
+    private static List<PaymentScheduleItem> BuildSchedule(
+        DateTime startDate,
+        decimal contractAmount,
+        int termMonth,
+        Guid contractId)
     {
         List<PaymentScheduleItem> scheduleItems  = new List<PaymentScheduleItem>();
         var monthlyPayment  = Math.Round(contractAmount / termMonth, 2, MidpointRounding.AwayFromZero);
@@ -212,7 +230,8 @@ public class LoanContract
                 new PaymentScheduleItem(
                     installmentNumber,
                     dueDate,
-                    amountDue));
+                    amountDue,
+                    contractId));
         }
         
         return scheduleItems ;
