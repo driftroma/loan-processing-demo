@@ -13,6 +13,8 @@ public class LoanProcessingDbContext  : DbContext
     public DbSet<LoanContract> LoanContracts => Set<LoanContract>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasDefaultSchema(LoansPersistenceConstants.Schema);
+
         modelBuilder.ApplyConfigurationsFromAssembly(
             typeof(LoanProcessingDbContext).Assembly);
     }

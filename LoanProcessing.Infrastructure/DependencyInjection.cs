@@ -1,6 +1,40 @@
+using LoanProcessing.Application.Abstractions;
+using LoanProcessing.Infrastructure.Persistence;
+using LoanProcessing.Infrastructure.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace LoanProcessing.Infrastructure;
 
-public class DependencyInjection
+public static class DependencyInjection
 {
-    
+    public static IServiceCollection AddLoanProcessingInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("LoanProcessingDatabase");
+
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "Connection string 'LoanProcessingDatabase' is not configured.");
+        }
+
+        services.AddDbContext<LoanProcessingDbContext>(options =>
+        {
+            options.UseNpgsql(
+                connectionString,
+                npgsqlOptions =>
+                {
+                    npgsqlOptions.MigrationsAssembly(typeof(LoanProcessingDbContext).Assembly.FullName);
+                });
+        });
+
+        services.AddScoped<ILoanApplicationRepository, LoanApplicationRepository>();
+        services.AddScoped<ILoanContractRepository, LoanContractRepository>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        return services;
+    }
 }

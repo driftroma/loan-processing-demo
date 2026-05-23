@@ -1,6 +1,11 @@
-namespace LoanProcessing.Infrastructure;
+using LoanProcessing.Application.Abstractions;
 
-public class UnitOfWork
+namespace LoanProcessing.Infrastructure.Persistence;
+
+public class UnitOfWork : IUnitOfWork
 {
-    
+    public Task SaveChangesAsync()
+    {
+        throw new NotImplementedException();
+    }
 }
