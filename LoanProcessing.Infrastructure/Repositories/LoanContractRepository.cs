@@ -1,17 +1,29 @@
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Domain.Contracts;
+using LoanProcessing.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace LoanProcessing.Infrastructure.Repositories;
 
 public class LoanContractRepository : ILoanContractRepository
 {
-    public Task<LoanContract?> GetByIdAsync(Guid id)
+    private readonly LoanProcessingDbContext _dbContext;
+
+    public LoanContractRepository(LoanProcessingDbContext dbContext)
     {
-        throw new NotImplementedException();
+        _dbContext = dbContext;
     }
 
-    public Task AddAsync(LoanContract loanContract)
+    public async Task<LoanContract?> GetByIdAsync(Guid id)
     {
-        throw new NotImplementedException();
+        return await _dbContext.LoanContracts
+            .Include(x => x.ScheduleItems)
+            .Include(x => x.Payments)
+            .FirstOrDefaultAsync(x => x.Id == id);
+    }
+
+    public async Task AddAsync(LoanContract loanContract)
+    {
+        await  _dbContext.LoanContracts.AddAsync(loanContract);
     }
 }

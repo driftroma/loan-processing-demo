@@ -4,11 +4,14 @@ namespace LoanProcessing.Domain.Contracts;
 
 public class Payment
 {
-    public Guid Id { get;}
-    public Guid LoanContractId { get;}
-    public DateTime PaidAt { get;}
-    public decimal Amount { get;}
-
+    public Guid Id { get; private set; }
+    public Guid LoanContractId { get; private set; }
+    public DateTime PaidAt { get; private set;}
+    public decimal Amount { get; private set;}
+    
+    private Payment()
+    {
+    }
     internal Payment(Guid loanContractId, DateTime paidAt, decimal amount)
     {
         if (loanContractId == Guid.Empty)

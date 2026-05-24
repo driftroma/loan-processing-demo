@@ -16,8 +16,6 @@ public class LoanApplicationConfiguration : IEntityTypeConfiguration<LoanApplica
             .IsRequired();
         builder.Property(x => x.TermMonths)
             .IsRequired();
-        builder.Property(x => x.RequestedAmount)
-            .IsRequired();
         builder.Property(x => x.CreatedAt)
             .IsRequired();
         builder.Property(x => x.RequestedAmount)

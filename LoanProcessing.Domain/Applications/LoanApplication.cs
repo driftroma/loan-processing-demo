@@ -5,11 +5,11 @@ namespace LoanProcessing.Domain.Applications;
 
 public class LoanApplication
 {
-    public Guid Id { get; }
-    public Guid  BorrowerId { get;}
-    public int TermMonths { get;}
-    public decimal RequestedAmount { get; }
-    public DateTime CreatedAt { get; }
+    public Guid Id { get;private set; }
+    public Guid  BorrowerId { get;private set;}
+    public int TermMonths { get;private set;}
+    public decimal RequestedAmount { get;private set; }
+    public DateTime CreatedAt { get;private set; }
     public DateTime? SubmittedAt { get;private set; }
     public DateTime? ApprovedAt { get;private set; }
     public DateTime? RejectedAt { get;private set; } 
@@ -20,6 +20,9 @@ public class LoanApplication
     public bool CanSubmit => Status == LoanApplicationStatus.Draft;
     public bool CanCreateContract => Status == LoanApplicationStatus.Approved;
     
+    private LoanApplication()
+    {
+    }
     
     private LoanApplication (Guid borrowerId, int termMonth, decimal requestedAmount, DateTime createdAt)
     {

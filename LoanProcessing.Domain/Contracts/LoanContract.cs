@@ -5,12 +5,12 @@ namespace LoanProcessing.Domain.Contracts;
 
 public class LoanContract
 {
-    public Guid Id { get;  }
-    public Guid LoanApplicationId { get; }
-    public Guid BorrowerId { get; }
-    public decimal Amount { get;}
-    public int TermMonths { get;}
-    public DateTime StartDate  { get; }
+    public Guid Id { get; private set;  }
+    public Guid LoanApplicationId { get; private set; }
+    public Guid BorrowerId { get; private set; }
+    public decimal Amount { get; private set;}
+    public int TermMonths { get; private set;}
+    public DateTime StartDate  { get; private set; }
     public DateTime? CloseDate  { get; private set; }
     public LoanContractStatus Status { get; private set; }
     private readonly List<PaymentScheduleItem> _scheduleItems;
@@ -42,7 +42,11 @@ public class LoanContract
         return Result<decimal>.Success(debt);
     }
     
-
+    private LoanContract()
+    {
+        _scheduleItems = new List<PaymentScheduleItem>();
+        _payments = new List<Payment>();
+    }
     private LoanContract(
         Guid id,
         List<PaymentScheduleItem> scheduleItems,

@@ -26,6 +26,9 @@ public class LoanContractConfiguration : IEntityTypeConfiguration<LoanContract>
             .HasConversion<string>()
             .HasMaxLength(50)
             .IsRequired();
+        builder.Property(x => x.LoanApplicationId)
+            .IsRequired();
+        builder.HasIndex(x => x.LoanApplicationId);
         
         builder.HasMany(x => x.Payments)
             .WithOne()

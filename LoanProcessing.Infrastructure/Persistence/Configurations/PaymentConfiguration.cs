@@ -1,6 +1,24 @@
+using LoanProcessing.Domain.Contracts;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 namespace LoanProcessing.Infrastructure.Persistence.Configurations;
 
-public class PaymentConfiguration
+public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 {
-    
+    public void Configure(EntityTypeBuilder<Payment> builder)
+    {
+        builder.ToTable("payments");
+        builder.HasKey(x=>x.Id);
+        builder.Property(x => x.Id)
+            .ValueGeneratedNever();
+        builder.Property(x => x.Amount)
+            .HasPrecision(18, 2)
+            .IsRequired();
+        builder.Property(x => x.PaidAt)
+            .IsRequired();
+        builder.Property(x => x.LoanContractId)
+            .IsRequired();
+        builder.HasIndex(x => new { x.LoanContractId, x.PaidAt });
+    }
 }
