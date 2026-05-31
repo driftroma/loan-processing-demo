@@ -50,7 +50,10 @@ public class LoanApplication
         {
             return Result<LoanApplication>.Failed(LoanApplicationErrors.RequestedAmountInvalid);
         }
-
+        if (createdAt.Kind != DateTimeKind.Utc)
+        {
+            return Result<LoanApplication>.Failed(LoanApplicationErrors.UtcFormatDateInvalid);
+        }
         if (createdAt == default)
         {
             return Result<LoanApplication>.Failed(LoanApplicationErrors.CreatedAtEmpty);
@@ -69,7 +72,10 @@ public class LoanApplication
         {
             return Result.Failed(LoanApplicationErrors.NotSubmitted);
         }
-        
+        if (submittedAt.Kind != DateTimeKind.Utc)
+        {
+            return Result.Failed(LoanApplicationErrors.UtcFormatDateInvalid);
+        }
         if (submittedAt < CreatedAt )
         {
             return Result.Failed(LoanApplicationErrors.SubmittedAtInvalid);
@@ -93,7 +99,10 @@ public class LoanApplication
         {
             return Result.Failed(LoanApplicationErrors.SubmittedAtMissing);
         }
-
+        if (rejectedAt.Kind != DateTimeKind.Utc)
+        {
+            return Result.Failed(LoanApplicationErrors.UtcFormatDateInvalid);
+        }
         if (rejectedAt < SubmittedAt)
         {
             return Result.Failed(LoanApplicationErrors.RejectedAtInvalid);
@@ -112,7 +121,10 @@ public class LoanApplication
         {
             return Result.Failed(LoanApplicationErrors.NotApproved);
         }
-
+        if (approvedAt.Kind != DateTimeKind.Utc)
+        {
+            return Result.Failed(LoanApplicationErrors.UtcFormatDateInvalid);
+        }
         if (SubmittedAt is null)
         {
             return Result.Failed(LoanApplicationErrors.SubmittedAtMissing);

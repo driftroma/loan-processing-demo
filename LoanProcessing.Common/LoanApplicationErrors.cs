@@ -14,5 +14,6 @@ public static class LoanApplicationErrors
     public const string  ApprovedAtInvalid = "Дата утверждения меньше  отправки";
     public const string  CreatedAtEmpty = "Дата создания не должна быть пустой";
     public const string  SubmittedAtMissing = "Дата отправки не заполнена";
+    public const string  UtcFormatDateInvalid = "Дата создания должна быть в UTC";
 }
 
