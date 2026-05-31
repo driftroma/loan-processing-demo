@@ -1,0 +1,8 @@
+namespace LoanProcessing.Infrastructure.Tests;
+
+[CollectionDefinition(Name, DisableParallelization = true)]
+public class InfrastructureTestCollection :
+    ICollectionFixture<InfrastructureTestFixture>
+{
+    public const string Name = "Infrastructure tests";
+}

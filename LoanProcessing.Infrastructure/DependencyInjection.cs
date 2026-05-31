@@ -28,6 +28,9 @@ public static class DependencyInjection
                 npgsqlOptions =>
                 {
                     npgsqlOptions.MigrationsAssembly(typeof(LoanProcessingDbContext).Assembly.FullName);
+                    npgsqlOptions.MigrationsHistoryTable(
+                        "__EFMigrationsHistory",
+                        LoansPersistenceConstants.Schema);
                 });
         });
 
