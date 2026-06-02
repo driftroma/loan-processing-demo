@@ -278,7 +278,7 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_ShouldDecreaseRemainingAmount()
     {
-        var amount = 10000;
+        const int amount = 10000;
         var remainingAmount  = RequestAmount - 10000;
         DateTime paymentDate = StartDateContract.AddDays(1);
         var loanContract = GenerateValidLoanContract();
@@ -330,7 +330,7 @@ public class LoanContractTests
     [Fact]
     public void DebtOn_ShouldDecrease_WhenPaymentRegisteredBeforeDate()
     {
-        var amount = 1000;
+        const int amount = 1000;
         var loanContract = GenerateValidLoanContract();
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         loanContract.RegisterPayment(scheduleItem.DueDate.AddDays(-10), amount);
@@ -343,7 +343,7 @@ public class LoanContractTests
     [Fact]
     public void DebtOn_ShouldIgnorePaymentsAfterGivenDate()
     {
-        var amount = 1000;
+        const int amount = 1000;
         var loanContract = GenerateValidLoanContract();
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         loanContract.RegisterPayment(scheduleItem.DueDate.AddDays(10), amount);
@@ -369,7 +369,7 @@ public class LoanContractTests
     [Fact]
     public void DebtOn_ShouldCarryAdvancePaymentToNextDueDate()
     {
-        var amount = 2000;
+        const int amount = 2000;
         var loanContract = GenerateValidLoanContract();
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         var scheduleItemNext = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 2);
@@ -418,7 +418,7 @@ public class LoanContractTests
     [Fact]
     public void CloseLoanContract_ShouldFail_WhenContractHasRemainingAmount()
     {
-        var amount = 10000;
+        const int amount = 10000;
         DateTime paymentDate = StartDateContract.AddDays(1);
         var loanContract = GenerateValidLoanContract();
         loanContract.RegisterPayment(paymentDate, amount);
