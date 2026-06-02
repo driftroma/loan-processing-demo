@@ -1,6 +1,6 @@
 namespace LoanProcessing.Application.Tests;
 
-public class TestUtils
+public static class TestUtils
 {
     public static DateTime UtcDate(int year, int month, int day)
     {

@@ -3,7 +3,7 @@ using LoanProcessing.Domain.Contracts;
 
 namespace LoanProcessing.Infrastructure.Tests;
 
-public class TestDataFactory
+public static class TestDataFactory
 {
     public static LoanApplication CreateApprovedApplication(
         DateTime createdAt,
