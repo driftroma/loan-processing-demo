@@ -24,7 +24,7 @@ public class LoanApplicationTests
     public void Create_ShouldCreateApplicationWithDraftStatus()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         
         // 3. Assert
         Assert.Equal(LoanApplicationStatus.Draft,loanApplication.Status);
@@ -110,7 +110,7 @@ public class LoanApplicationTests
     public void Submit_ShouldChangeStatusToSubmitted_WhenApplicationIsDraft()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         var submitResult = loanApplication.Submit(SubmittedDate);
         
         // 3. Assert
@@ -122,7 +122,7 @@ public class LoanApplicationTests
     public void Submit_ShouldSetSubmittedAt()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         var submitResult = loanApplication.Submit(SubmittedDate);
         
         // 3. Assert
@@ -134,7 +134,7 @@ public class LoanApplicationTests
     public void Submit_ShouldKeepDraftStatus_WhenSubmittedAtEarlierThanCreatedAt()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         var submitResult = loanApplication.Submit(CreatedDate.AddDays(-1));
         
         // 3. Assert
@@ -146,7 +146,7 @@ public class LoanApplicationTests
     public void Submit_ShouldFail_WhenApplicationAlreadySubmitted()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(SubmittedDate);
         var submitTwoTimesResult = loanApplication.Submit(SubmittedDate);
         
@@ -165,7 +165,7 @@ public class LoanApplicationTests
         var submittedDate = TestUtils.UtcDate(2000, 1, 1);
         
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         var submitResult = loanApplication.Submit(submittedDate);
         
         // 3. Assert
@@ -180,7 +180,7 @@ public class LoanApplicationTests
     public void Approve_ShouldChangeStatusToApproved_WhenApplicationIsSubmitted()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(SubmittedDate);
         var approvedResult = loanApplication.Approve(ApprovedDate);
         
@@ -195,7 +195,7 @@ public class LoanApplicationTests
     public void Approve_ShouldSetApprovedAt()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(SubmittedDate);
         var approvedResult = loanApplication.Approve(ApprovedDate);
         
@@ -209,7 +209,7 @@ public class LoanApplicationTests
     public void Approve_ShouldFail_WhenApplicationIsDraft()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         var approveResult = loanApplication.Approve(ApprovedDate);
         
         
@@ -228,7 +228,7 @@ public class LoanApplicationTests
         var approvedDate = TestUtils.UtcDate(2000, 2, 1);
         
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(SubmittedDate);
         var approvedResult = loanApplication.Approve(approvedDate);
         
@@ -243,7 +243,7 @@ public class LoanApplicationTests
     public void Rejected_ShouldChangeStatusToRejected_WhenApplicationIsSubmitted()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(SubmittedDate);
         var rejectResult = loanApplication.Reject(RejectedDate,RejectionReason);
         
@@ -256,7 +256,7 @@ public class LoanApplicationTests
     public void Reject_ShouldSetRejectedAtAndReason()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(SubmittedDate);
         var rejectResult = loanApplication.Reject(RejectedDate,RejectionReason);
         
@@ -269,7 +269,7 @@ public class LoanApplicationTests
     public void Reject_ShouldFail_WhenApplicationIsDraft()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         var rejectResult = loanApplication.Reject(RejectedDate,RejectionReason);
         
         // 3. Assert
@@ -287,7 +287,7 @@ public class LoanApplicationTests
         const string rejectReason = "";
         
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(SubmittedDate);
         var rejectResult = loanApplication.Reject(RejectedDate,rejectReason);
         
@@ -306,7 +306,7 @@ public class LoanApplicationTests
         var rejectDate = TestUtils.UtcDate(2000, 2, 1);
         
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(SubmittedDate);
         var rejectResult = loanApplication.Reject(rejectDate,RejectionReason);
         
@@ -320,7 +320,7 @@ public class LoanApplicationTests
     public void RejectedApplication_ShouldNotBeApproved()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(SubmittedDate);
         var rejectResult = loanApplication.Reject(RejectedDate,RejectionReason);
         var approveResult = loanApplication.Approve(ApprovedDate);
@@ -333,7 +333,7 @@ public class LoanApplicationTests
     [Fact]
     public void Reject_ShouldKeepSubmittedStatus_WhenReasonIsEmpty()
     {
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(SubmittedDate);
 
         var rejectResult = loanApplication.Reject(RejectedDate, "");
@@ -348,7 +348,7 @@ public class LoanApplicationTests
     public void ApprovedApplication_ShouldNotBeRejected()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(SubmittedDate);
         loanApplication.Approve(ApprovedDate);
         var rejectResult = loanApplication.Reject(RejectedDate,RejectionReason);
@@ -360,20 +360,20 @@ public class LoanApplicationTests
     }
     
     [Fact]
-    public void CanCreateContract_ShouldBeFalse_WhenApplicationIsDraft()
+    public void Create_ShouldBeFalse_WhenApplicationIsDraft()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         
         // 3. Assert
         Assert.False(loanApplication.CanCreateContract);
     }
     
     [Fact]
-    public void CanCreateContract_ShouldBeTrue_WhenApplicationIsApproved()
+    public void Create_ShouldBeTrue_WhenApplicationIsApproved()
     {
         // 2. Act
-        var loanApplication = GenerateValidLoanApplication();
+        var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(SubmittedDate);
         var approvedResult = loanApplication.Approve(ApprovedDate);
         
@@ -382,7 +382,7 @@ public class LoanApplicationTests
         Assert.True(loanApplication.CanCreateContract);
     }
     
-    private LoanApplication GenerateValidLoanApplication()
+    private LoanApplication GenerateDraftLoanApplication()
     {
         var result = LoanApplication.Create(BorrowerId,TermMonth,RequestAmount,CreatedDate);
         Assert.True(result.IsSuccess);
