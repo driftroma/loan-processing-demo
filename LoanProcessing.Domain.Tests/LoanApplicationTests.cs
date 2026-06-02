@@ -326,6 +326,7 @@ public class LoanApplicationTests
         var approveResult = loanApplication.Approve(ApprovedDate);
         
         // 3. Assert
+        Assert.True(rejectResult.IsSuccess);
         Assert.True(approveResult.IsFailed);
         Assert.Equal(LoanApplicationErrors.NotApproved, approveResult.Message);
     }
