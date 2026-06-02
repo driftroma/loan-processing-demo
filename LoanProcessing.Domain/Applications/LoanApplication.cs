@@ -1,4 +1,3 @@
-using System;
 using LoanProcessing.Common;
 
 namespace LoanProcessing.Domain.Applications;
@@ -9,7 +8,7 @@ public class LoanApplication
     public Guid  BorrowerId { get;private set;}
     public int TermMonths { get;private set;}
     public decimal RequestedAmount { get;private set; }
-    public DateTime CreatedAt { get;private set; }
+    public DateTime CreatedAt { get; }
     public DateTime? SubmittedAt { get;private set; }
     public DateTime? ApprovedAt { get;private set; }
     public DateTime? RejectedAt { get;private set; } 
