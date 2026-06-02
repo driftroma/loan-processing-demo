@@ -50,13 +50,13 @@ public class LoanApplication
         {
             return Result<LoanApplication>.Failed(LoanApplicationErrors.RequestedAmountInvalid);
         }
-        if (createdAt.Kind != DateTimeKind.Utc)
-        {
-            return Result<LoanApplication>.Failed(LoanApplicationErrors.UtcFormatDateInvalid);
-        }
         if (createdAt == default)
         {
             return Result<LoanApplication>.Failed(LoanApplicationErrors.CreatedAtEmpty);
+        }
+        if (createdAt.Kind != DateTimeKind.Utc)
+        {
+            return Result<LoanApplication>.Failed(LoanApplicationErrors.UtcFormatDateInvalid);
         }
         var application = new LoanApplication(
             borrowerId,

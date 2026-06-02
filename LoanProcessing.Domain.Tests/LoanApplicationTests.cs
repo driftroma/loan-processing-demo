@@ -9,10 +9,15 @@ public class LoanApplicationTests
     const int TermMonth = 60;
     const decimal RequestAmount = 100_000m;
     const string RejectionReason = "test reason";
-    static readonly DateTime CreatedDate = new  DateTime(2000, 2, 1);
-    static readonly DateTime SubmittedDate = new  DateTime(2000, 2, 2);
-    static readonly DateTime RejectedDate = new  DateTime(2000, 2, 3);
-    static readonly DateTime ApprovedDate = new  DateTime(2000, 2, 3);
+    // static readonly DateTime CreatedDate = TestUtils.UtcDate(2000, 2, 1);
+    // static readonly DateTime SubmittedDate = TestUtils.UtcDate(2000, 2, 2);
+    // static readonly DateTime RejectedDate = TestUtils.UtcDate(2000, 2, 3);
+    // static readonly DateTime ApprovedDate = TestUtils.UtcDate(2000, 2, 3);
+    
+    static readonly DateTime CreatedDate = TestUtils.UtcDate(2000, 2, 1);
+    static readonly DateTime SubmittedDate = TestUtils.UtcDate(2000, 2, 2);
+    static readonly DateTime RejectedDate = TestUtils.UtcDate(2000, 2, 3);
+    static readonly DateTime ApprovedDate = TestUtils.UtcDate(2000, 2, 3);
     
     
     [Fact]
@@ -157,7 +162,7 @@ public class LoanApplicationTests
     {
         // 1. Arrange
       
-        var submittedDate = new  DateTime(2000, 1, 1);
+        var submittedDate = TestUtils.UtcDate(2000, 1, 1);
         
         // 2. Act
         var loanApplication = GenerateValidLoanApplication();
@@ -220,7 +225,7 @@ public class LoanApplicationTests
     {
         // 1. Arrange
        
-        var approvedDate = new  DateTime(2000, 2, 1);
+        var approvedDate = TestUtils.UtcDate(2000, 2, 1);
         
         // 2. Act
         var loanApplication = GenerateValidLoanApplication();
@@ -298,7 +303,7 @@ public class LoanApplicationTests
     {
         // 1. Arrange
       
-        var rejectDate = new  DateTime(2000, 2, 1);
+        var rejectDate = TestUtils.UtcDate(2000, 2, 1);
         
         // 2. Act
         var loanApplication = GenerateValidLoanApplication();

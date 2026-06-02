@@ -7,8 +7,8 @@ namespace LoanProcessing.Domain.Tests;
 
 public class LoanContractTests
 {
-    static readonly DateTime StartDateContract = new DateTime(2020, 02, 10);
-    static readonly DateTime ApproveDateLoanApplication = new DateTime(2020, 02, 5);
+    static readonly DateTime StartDateContract = TestUtils.UtcDate(2020, 02, 10);
+    static readonly DateTime ApproveDateLoanApplication = TestUtils.UtcDate(2020, 02, 5);
     const int TermMonth = 60;
     const decimal RequestAmount = 100_000m;
     
@@ -520,7 +520,7 @@ public class LoanContractTests
     #region Private
     private LoanApplication GenerateSubmittedLoanApplication()
     {
-        DateTime submittedDate = new  DateTime(2000, 2, 2);
+        DateTime submittedDate = TestUtils.UtcDate(2000, 2, 2);
         var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(submittedDate);
         
@@ -529,7 +529,7 @@ public class LoanContractTests
 
     private LoanApplication GenerateApprovedLoanApplication()
     {
-        DateTime submittedDate = new  DateTime(2000, 2, 2);
+        DateTime submittedDate = TestUtils.UtcDate(2000, 2, 2);
         var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(submittedDate);
         loanApplication.Approve(ApproveDateLoanApplication);
@@ -539,8 +539,8 @@ public class LoanContractTests
     
     private LoanApplication GenerateRejectedLoanApplication()
     {
-        DateTime submittedDate = new  DateTime(2000, 2, 2);
-        DateTime rejectedDate = new  DateTime(2000, 2, 2);
+        DateTime submittedDate = TestUtils.UtcDate(2000, 2, 2);
+        DateTime rejectedDate = TestUtils.UtcDate(2000, 2, 2);
         var loanApplication = GenerateDraftLoanApplication();
         loanApplication.Submit(submittedDate);
         loanApplication.Reject(rejectedDate,"test reason");
@@ -551,7 +551,7 @@ public class LoanContractTests
     private LoanApplication GenerateDraftLoanApplication()
     {
         Guid borrowerId = new Guid("26266E77-4955-4F8C-8CE5-E78CD06BEA62");
-        DateTime createdDate = new  DateTime(2000, 2, 1);
+        DateTime createdDate = TestUtils.UtcDate(2000, 2, 1);
         var result =   LoanApplication.Create(borrowerId,TermMonth,RequestAmount,createdDate);
         Assert.True(result.IsSuccess);
         return result.Value!;
@@ -559,7 +559,7 @@ public class LoanContractTests
     private LoanApplication GenerateValidLoanApplicationWithTooSmallTerm()
     {
         Guid borrowerId = new Guid("26266E77-4955-4F8C-8CE5-E78CD06BEA62");
-        DateTime createdDate = new  DateTime(2000, 2, 1);
+        DateTime createdDate = TestUtils.UtcDate(2000, 2, 1);
         var result = LoanApplication.Create(
             borrowerId,
             60,

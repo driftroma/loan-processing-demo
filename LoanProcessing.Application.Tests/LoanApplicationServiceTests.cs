@@ -8,7 +8,7 @@ namespace LoanProcessing.Application.Tests;
 
 public class LoanApplicationServiceTests
 {
-    private static readonly DateTime CreateApplicationDate = new (2026, 1, 1);
+    private static readonly DateTime CreateApplicationDate = TestUtils.UtcDate (2026, 1, 1);
     private const string TestReason = "testReason";
 
     #region Create
@@ -73,7 +73,7 @@ public class LoanApplicationServiceTests
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
         var service = new LoanApplicationService(repository, unitOfWork);
-        var loanApplication = CreateValidLoanApplication();
+        var loanApplication = CreateDraftLoanApplication();
         await repository.AddAsync(loanApplication);
         var submittedDate = CreateApplicationDate.AddDays(1);
         var submitCommand = new SubmitLoanApplicationCommand(
@@ -121,7 +121,7 @@ public class LoanApplicationServiceTests
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
         var service = new LoanApplicationService(repository, unitOfWork);
-        var loanApplication = CreateValidLoanApplication();
+        var loanApplication = CreateDraftLoanApplication();
         var submittedDate = CreateApplicationDate.AddDays(1);
         var approvedDate = CreateApplicationDate.AddDays(2);
         loanApplication.Submit(submittedDate);
@@ -147,7 +147,7 @@ public class LoanApplicationServiceTests
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
         var service = new LoanApplicationService(repository, unitOfWork);
-        var loanApplication = CreateValidLoanApplication();
+        var loanApplication = CreateDraftLoanApplication();
         var approvedDate = CreateApplicationDate.AddDays(2);
         await repository.AddAsync(loanApplication);
         var approvedCommand = new ApproveLoanApplicationCommand(
@@ -174,7 +174,7 @@ public class LoanApplicationServiceTests
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
         var service = new LoanApplicationService(repository, unitOfWork);
-        var loanApplication = CreateValidLoanApplication();
+        var loanApplication = CreateDraftLoanApplication();
         var submittedDate = CreateApplicationDate.AddDays(1);
         var rejectedDate = CreateApplicationDate.AddDays(2);
         loanApplication.Submit(submittedDate);
@@ -216,7 +216,7 @@ public class LoanApplicationServiceTests
     
     #endregion
     
-    private static LoanApplication CreateValidLoanApplication()
+    private static LoanApplication CreateDraftLoanApplication()
     {
         var result = LoanApplication.Create(
             Guid.NewGuid(),

@@ -9,7 +9,7 @@ namespace LoanProcessing.Application.Tests;
 
 public class LoanContractServiceTests
 {
-    private static readonly DateTime CreateApplicationDate = new (2026, 1, 1);
+    private static readonly DateTime CreateApplicationDate = TestUtils.UtcDate (2026, 1, 1);
 
     #region CreateContract
      [Fact]
