@@ -10,13 +10,13 @@ public class FakeLoanContractRepository : ILoanContractRepository
     public IReadOnlyCollection<LoanContract> Items => _items.Values.ToList();
     
 
-    public Task<LoanContract?> GetByIdAsync(Guid id)
+    public Task<LoanContract?> GetByIdAsync(Guid id,CancellationToken cancellationToken = default)
     {
         _items.TryGetValue(id, out var contract);
         return Task.FromResult(contract);
     }
 
-    public Task AddAsync(LoanContract loanContract)
+    public Task AddAsync(LoanContract loanContract,CancellationToken cancellationToken = default)
     {
         _items[loanContract.Id] = loanContract;
         return Task.CompletedTask;

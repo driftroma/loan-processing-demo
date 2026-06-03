@@ -13,14 +13,14 @@ public class LoanApplicationRepository : ILoanApplicationRepository
     {
         _dbContext = dbContext;
     }
-    public async Task<LoanApplication?> GetByIdAsync(Guid id)
+    public async Task<LoanApplication?> GetByIdAsync(Guid id,CancellationToken cancellationToken = default)
     {
         return await _dbContext.LoanApplications
-            .FirstOrDefaultAsync(x => x.Id == id);
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken: cancellationToken);
     }
 
-    public async Task AddAsync(LoanApplication application)
+    public async Task AddAsync(LoanApplication application,CancellationToken cancellationToken = default)
     {
-        await _dbContext.LoanApplications.AddAsync(application);
+        await _dbContext.LoanApplications.AddAsync(application, cancellationToken);
     }
 }

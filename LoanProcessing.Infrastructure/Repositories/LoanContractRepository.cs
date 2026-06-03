@@ -14,16 +14,16 @@ public class LoanContractRepository : ILoanContractRepository
         _dbContext = dbContext;
     }
 
-    public async Task<LoanContract?> GetByIdAsync(Guid id)
+    public async Task<LoanContract?> GetByIdAsync(Guid id,CancellationToken cancellationToken = default)
     {
         return await _dbContext.LoanContracts
             .Include(x => x.ScheduleItems)
             .Include(x => x.Payments)
-            .FirstOrDefaultAsync(x => x.Id == id);
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken: cancellationToken);
     }
 
-    public async Task AddAsync(LoanContract loanContract)
+    public async Task AddAsync(LoanContract loanContract,CancellationToken cancellationToken = default)
     {
-        await  _dbContext.LoanContracts.AddAsync(loanContract);
+        await  _dbContext.LoanContracts.AddAsync(loanContract, cancellationToken);
     }
 }
