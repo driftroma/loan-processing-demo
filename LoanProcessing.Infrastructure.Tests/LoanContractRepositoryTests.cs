@@ -1,3 +1,4 @@
+using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Infrastructure.Repositories;
 
 namespace LoanProcessing.Infrastructure.Tests;
@@ -6,6 +7,10 @@ namespace LoanProcessing.Infrastructure.Tests;
 public class LoanContractRepositoryTests
 {
     private readonly InfrastructureTestFixture _fixture;
+    private readonly DateTime _createdAt = TestUtils.UtcDate(2026, 1, 1);
+    private readonly DateTime _submittedAt = TestUtils.UtcDate(2026, 1, 2);
+    private readonly DateTime _approvedAt = TestUtils.UtcDate(2026, 1, 3);
+    private readonly DateTime _startDate = TestUtils.UtcDate(2026, 1, 4);
 
     public LoanContractRepositoryTests(InfrastructureTestFixture fixture)
     {
@@ -15,50 +20,52 @@ public class LoanContractRepositoryTests
     [Fact]
     public async Task AddAndGetById_LoadsContractWithScheduleItems()
     {
-        var createdAt = TestClock.UtcDate(2026, 1, 1);
-        var submittedAt = TestClock.UtcDate(2026, 1, 2);
-        var approvedAt = TestClock.UtcDate(2026, 1, 3);
-        var startDate = TestClock.UtcDate(2026, 1, 4);
-        await using var dbContext = _fixture.CreateDbContext();
-
+        // Arrange
+        const int termMonth = 12;
+        const decimal amount = 1200m;
+        await _fixture.ResetDatabaseAsync();
         var application = TestDataFactory.CreateApprovedApplication(
-            createdAt,
-            submittedAt,
-            approvedAt,
-            amount: 1200m,
-            termMonths: 12);
+            _createdAt,
+            _submittedAt,
+            _approvedAt,
+            amount: amount,
+            termMonths: termMonth);
 
         var contract = TestDataFactory.CreateContractFromApprovedApplication(
             application,
-            startDate);
+            _startDate);
 
-        dbContext.LoanApplications.Add(application);
-        dbContext.LoanContracts.Add(contract);
+        await using (var dbContext = _fixture.CreateDbContext())
+        {
+            dbContext.LoanApplications.Add(application);
+            dbContext.LoanContracts.Add(contract);
 
-        await dbContext.SaveChangesAsync();
+            await dbContext.SaveChangesAsync();
+        }
 
+        // Act
         await using var assertDbContext = _fixture.CreateDbContext();
         var repository = new LoanContractRepository(assertDbContext);
 
         var loadedContract = await repository.GetByIdAsync(contract.Id);
 
+        // Assert
         Assert.NotNull(loadedContract);
-        Assert.Equal(12, loadedContract.ScheduleItems.Count);
-        Assert.Equal(1200m, loadedContract.TotalScheduledAmount);
-    }
-    
-    public static class TestClock
-    {
-        public static DateTime UtcDate(int year, int month, int day)
-        {
-            return new DateTime(
-                year,
-                month,
-                day,
-                0,
-                0,
-                0,
-                DateTimeKind.Utc);
-        }
+
+        Assert.Equal(contract.Id, loadedContract.Id);
+        Assert.Equal(application.Id, loadedContract.LoanApplicationId);
+        Assert.Equal(application.BorrowerId, loadedContract.BorrowerId);
+        Assert.Equal(amount, loadedContract.Amount);
+        Assert.Equal(termMonth, loadedContract.TermMonths);
+        Assert.Equal(LoanContractStatus.Active, loadedContract.Status);
+
+        Assert.Equal(termMonth, loadedContract.ScheduleItems.Count);
+        Assert.Equal(amount, loadedContract.TotalScheduledAmount);
+
+        Assert.All(
+            loadedContract.ScheduleItems,
+            item => Assert.Equal(loadedContract.Id, item.LoanContractId));
+
+        Assert.Empty(loadedContract.Payments);
     }
 }
