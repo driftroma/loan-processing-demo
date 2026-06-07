@@ -68,4 +68,75 @@ public class LoanContractRepositoryTests
 
         Assert.Empty(loadedContract.Payments);
     }
+    
+    [Fact]
+    public async Task LoanContractRepository_AddAndGetById_LoadsContractWithScheduleItems()
+    {
+        // Arrange
+        const int termMonth = 12;
+        const decimal amount = 1200m;
+        await _fixture.ResetDatabaseAsync();
+        var application = TestDataFactory.CreateApprovedApplication(
+            _createdAt,
+            _submittedAt,
+            _approvedAt,
+            amount: amount,
+            termMonths: termMonth);
+
+        var contract = TestDataFactory.CreateContractFromApprovedApplication(
+            application,
+            _startDate);
+
+        await using (var dbContext = _fixture.CreateDbContext())
+        {
+            dbContext.LoanApplications.Add(application);
+            dbContext.LoanContracts.Add(contract);
+            await dbContext.SaveChangesAsync();
+        }
+
+        // Act
+        await using var assertDbContext = _fixture.CreateDbContext();
+        var repository = new LoanContractRepository(assertDbContext);
+
+        var loadedContract = await repository.GetByIdAsync(contract.Id);
+
+        // Assert
+        Assert.NotNull(loadedContract);
+
+        Assert.Equal(contract.Id, loadedContract.Id);
+        Assert.Equal(application.Id, loadedContract.LoanApplicationId);
+        Assert.Equal(application.BorrowerId, loadedContract.BorrowerId);
+        Assert.Equal(amount, loadedContract.Amount);
+        Assert.Equal(termMonth, loadedContract.TermMonths);
+        Assert.Equal(LoanContractStatus.Active, loadedContract.Status);
+        Assert.Equal(termMonth, loadedContract.ScheduleItems.Count);
+        Assert.Equal(amount, loadedContract.TotalScheduledAmount);
+
+        Assert.All(
+            loadedContract.ScheduleItems,
+            item => Assert.Equal(loadedContract.Id, item.LoanContractId));
+
+        Assert.Empty(loadedContract.Payments);
+        Assert.NotEmpty(loadedContract.ScheduleItems);
+        var firstScheduleItem = loadedContract.ScheduleItems.First(x=>x.InstallmentNumber == 1);
+        var amountCalculated = Math.Round(loadedContract.Amount / loadedContract.TermMonths, 2,
+            MidpointRounding.AwayFromZero);
+        Assert.Equal(firstScheduleItem.AmountDue, amountCalculated);
+    
+        var scheduleItemsWithoutLast = loadedContract.ScheduleItems
+            .Where(x=>x.InstallmentNumber <  loadedContract.TermMonths)
+            .ToList();
+ 
+        Assert.All(
+            scheduleItemsWithoutLast,
+            item => Assert.Equal(item.AmountDue,amountCalculated ));
+        var lastScheduleItem = loadedContract.ScheduleItems.First(x=>x.InstallmentNumber ==  loadedContract.TermMonths);
+        var sumAmountWithoutLastScheduleItem = scheduleItemsWithoutLast.Sum(x=>x.AmountDue);
+        Assert.NotEmpty(loadedContract.ScheduleItems);
+        Assert.Equal(firstScheduleItem.AmountDue, amountCalculated);
+        Assert.Equal(sumAmountWithoutLastScheduleItem, amountCalculated * (loadedContract.TermMonths - 1));
+        Assert.Equal(lastScheduleItem.AmountDue, loadedContract.Amount - sumAmountWithoutLastScheduleItem );
+        Assert.Equal(loadedContract.ScheduleItems.Count, loadedContract.TermMonths);
+        Assert.Equal(loadedContract.ScheduleItems.Sum(x => x.AmountDue), loadedContract.Amount);
+    }
 }
