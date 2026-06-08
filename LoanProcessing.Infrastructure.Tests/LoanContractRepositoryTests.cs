@@ -1,5 +1,7 @@
 using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Infrastructure.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace LoanProcessing.Infrastructure.Tests;
 
@@ -148,7 +150,7 @@ public class LoanContractRepositoryTests
         // Arrange
         const int termMonth = 12;
         const decimal amount = 1200m;
-        var paymentDate = _startDate.AddDays(1);
+        var paymentDate = _startDate.AddMonths(1);
         const decimal paymentAmount = 100m;
         await _fixture.ResetDatabaseAsync();
         var application = TestDataFactory.CreateApprovedApplication(
@@ -203,7 +205,7 @@ public class LoanContractRepositoryTests
         // Arrange
         const int termMonth = 12;
         const decimal amount = 1200m;
-        var paymentDate = _startDate.AddDays(1);
+        var paymentDate = _startDate.AddMonths(1);
         const decimal paymentAmount = 100m;
         await _fixture.ResetDatabaseAsync();
         var application = TestDataFactory.CreateApprovedApplication(
@@ -250,5 +252,207 @@ public class LoanContractRepositoryTests
         Assert.Equal(0 , debt);
     }
     
-      
+    [Fact]
+    public async Task LoanContractMapping_WhenContractIsLoaded_CollectionsAreReadOnlyOutsideButRestoredByEf()
+    {
+        // Arrange
+        await _fixture.ResetDatabaseAsync();
+
+        const int termMonths = 12;
+        const decimal amount = 1200m;
+        const decimal paymentAmount = 100m;
+
+       var firstDueDate = _startDate.AddMonths(1);
+
+        var application = TestDataFactory.CreateApprovedApplication(
+            _createdAt,
+            _submittedAt,
+            _approvedAt,
+            paymentAmount: amount,
+            termMonths: termMonths);
+
+        var contract = TestDataFactory.CreateContractWithPaymentFromApprovedApplication(
+            application,
+            _startDate,
+            paymentAmount,
+            firstDueDate);
+
+        await using (var dbContext = _fixture.CreateDbContext())
+        {
+            dbContext.LoanApplications.Add(application);
+            dbContext.LoanContracts.Add(contract);
+
+            await dbContext.SaveChangesAsync();
+        }
+
+        // Act
+        await using var assertDbContext = _fixture.CreateDbContext();
+
+        var repository = new LoanContractRepository(assertDbContext);
+
+        var loadedContract = await repository.GetByIdAsync(contract.Id);
+
+        // Assert
+        Assert.NotNull(loadedContract);
+
+        Assert.Equal(contract.Id, loadedContract.Id);
+        Assert.Equal(application.Id, loadedContract.LoanApplicationId);
+        Assert.Equal(application.BorrowerId, loadedContract.BorrowerId);
+        Assert.Equal(amount, loadedContract.Amount);
+        Assert.Equal(termMonths, loadedContract.TermMonths);
+        Assert.Equal(LoanContractStatus.Active, loadedContract.Status);
+        
+        Assert.NotEmpty(loadedContract.ScheduleItems);
+        Assert.Equal(termMonths, loadedContract.ScheduleItems.Count);
+        Assert.Equal(amount, loadedContract.TotalScheduledAmount);
+
+        Assert.All(
+            loadedContract.ScheduleItems,
+            item => Assert.Equal(loadedContract.Id, item.LoanContractId));
+        
+        Assert.NotEmpty(loadedContract.Payments);
+
+        var loadedPayment = Assert.Single(loadedContract.Payments);
+        Assert.Equal(loadedContract.Id, loadedPayment.LoanContractId);
+        Assert.Equal(paymentAmount, loadedPayment.Amount);
+        Assert.Equal(firstDueDate, loadedPayment.PaidAt);
+
+        // Коллекции read-only 
+        Assert.IsAssignableFrom<IReadOnlyCollection<Payment>>(loadedContract.Payments);
+        Assert.IsAssignableFrom<IReadOnlyCollection<PaymentScheduleItem>>(loadedContract.ScheduleItems);
+        
+        var debtResult = loadedContract.DebtOn(firstDueDate);
+
+        Assert.True(debtResult.IsSuccess, debtResult.Message);
+        Assert.Equal(0m, debtResult.Value);
+    }
+    
+    [Fact]
+    public async Task PaymentScheduleItemConfiguration_DuplicateInstallmentNumberForSameContract_ThrowsPostgresException()
+    {
+        // Arrange
+        await _fixture.ResetDatabaseAsync();
+
+        const int termMonths = 12;
+        const decimal amount = 1200m;
+
+        var application = TestDataFactory.CreateApprovedApplication(
+            _createdAt,
+            _submittedAt,
+            _approvedAt,
+            paymentAmount: amount,
+            termMonths: termMonths);
+
+        var contract = TestDataFactory.CreateContractFromApprovedApplication(
+            application,
+            _startDate);
+
+        await using (var dbContext = _fixture.CreateDbContext())
+        {
+            dbContext.LoanApplications.Add(application);
+            dbContext.LoanContracts.Add(contract);
+
+            await dbContext.SaveChangesAsync();
+        }
+
+        await using var assertDbContext = _fixture.CreateDbContext();
+
+        var existingItem = await assertDbContext.Set<PaymentScheduleItem>()
+            .AsNoTracking()
+            .FirstAsync(x => x.LoanContractId == contract.Id);
+
+        // Act
+        var exception = await Assert.ThrowsAsync<PostgresException>(async () =>
+        {
+            await assertDbContext.Database.ExecuteSqlInterpolatedAsync($"""
+                                                                        insert into loans.payment_schedule_items
+                                                                            ("Id", "LoanContractId", "InstallmentNumber", "DueDate", "AmountDue")
+                                                                        values
+                                                                            ({Guid.NewGuid()},
+                                                                             {existingItem.LoanContractId},
+                                                                             {existingItem.InstallmentNumber},
+                                                                             {existingItem.DueDate.AddMonths(1)},
+                                                                             {existingItem.AmountDue});
+                                                                        """);
+        });
+
+        // Assert
+        Assert.Equal(PostgresErrorCodes.UniqueViolation, exception.SqlState);
+    }
+    
+    
+    [Fact]
+    public async Task LoanContractConfiguration_DeleteContract_DeletesPaymentsAndScheduleItems()
+    {
+        // Arrange
+        await _fixture.ResetDatabaseAsync();
+
+        const int termMonths = 12;
+        const decimal amount = 1200m;
+        const decimal paymentAmount = 100m;
+
+        var paymentDate = _startDate.AddMonths(1);
+
+        var application = TestDataFactory.CreateApprovedApplication(
+            _createdAt,
+            _submittedAt,
+            _approvedAt,
+            paymentAmount: amount,
+            termMonths: termMonths);
+
+        var contract = TestDataFactory.CreateContractWithPaymentFromApprovedApplication(
+            application,
+            _startDate,
+            paymentAmount,
+            paymentDate);
+
+        await using (var dbContext = _fixture.CreateDbContext())
+        {
+            dbContext.LoanApplications.Add(application);
+            dbContext.LoanContracts.Add(contract);
+
+            await dbContext.SaveChangesAsync();
+        }
+
+        await using (var checkDbContext = _fixture.CreateDbContext())
+        {
+            var scheduleItemsCount = await checkDbContext
+                .Set<PaymentScheduleItem>()
+                .CountAsync(x => x.LoanContractId == contract.Id);
+
+            var paymentsCount = await checkDbContext
+                .Set<Payment>()
+                .CountAsync(x => x.LoanContractId == contract.Id);
+
+            Assert.Equal(termMonths, scheduleItemsCount);
+            Assert.Equal(1, paymentsCount);
+        }
+
+        // Act
+        await using (var actDbContext = _fixture.CreateDbContext())
+        {
+            await actDbContext.LoanContracts
+                .Where(x => x.Id == contract.Id)
+                .ExecuteDeleteAsync();
+        }
+
+        // Assert
+        await using (var assertDbContext = _fixture.CreateDbContext())
+        {
+            var contractExists = await assertDbContext.LoanContracts
+                .AnyAsync(x => x.Id == contract.Id);
+
+            var scheduleItemsCount = await assertDbContext
+                .Set<PaymentScheduleItem>()
+                .CountAsync(x => x.LoanContractId == contract.Id);
+
+            var paymentsCount = await assertDbContext
+                .Set<Payment>()
+                .CountAsync(x => x.LoanContractId == contract.Id);
+
+            Assert.False(contractExists);
+            Assert.Equal(0, scheduleItemsCount);
+            Assert.Equal(0, paymentsCount);
+        }
+    }
 }
