@@ -9,9 +9,6 @@ public class LoanApplicationRepositoryTests
 {
     private readonly InfrastructureTestFixture _fixture;
     private readonly DateTime _createdAt = TestUtils.UtcDate(2026, 1, 1);
-    private readonly DateTime _submittedAt = TestUtils.UtcDate(2026, 1, 2);
-    private readonly DateTime _approvedAt = TestUtils.UtcDate(2026, 1, 3);
-    private readonly DateTime _startDate = TestUtils.UtcDate(2026, 1, 4);
 
     public LoanApplicationRepositoryTests(InfrastructureTestFixture fixture)
     {
@@ -51,13 +48,13 @@ public class LoanApplicationRepositoryTests
         // Act
         await using (var actDbContext = _fixture.CreateDbContext())
         {
-            var cts = new CancellationTokenSource();
-            var token =  cts.Token;
+            var token =  CancellationToken.None;;
             var uOfWork = new UnitOfWork(actDbContext);
             var repository = new LoanApplicationRepository(actDbContext);
             var loanApplication = await repository.GetByIdAsync(application.Id);
             Assert.NotNull(loanApplication);
-            loanApplication.Submit(submittedDate);
+            var submitResult = loanApplication.Submit(submittedDate);
+            Assert.True(submitResult.IsSuccess, submitResult.Message);
             await uOfWork.SaveChangesAsync(token);
         }
         
@@ -71,5 +68,36 @@ public class LoanApplicationRepositoryTests
             Assert.Equal(LoanApplicationStatus.Submitted ,loanApplication.Status);
             Assert.Equal(submittedDate ,loanApplication.SubmittedAt);
         }
+    }
+    
+    [Fact]
+    public async Task LoanApplicationRepository_AddAndGetById_ReturnsSavedApplication()
+    {
+        // Arrange
+        await _fixture.ResetDatabaseAsync();
+
+        var application = TestDataFactory.CreateDraftApplication(_createdAt);
+
+        await using (var dbContext = _fixture.CreateDbContext())
+        {
+            var repository = new LoanApplicationRepository(dbContext);
+
+            await repository.AddAsync(application);
+            await dbContext.SaveChangesAsync();
+        }
+
+        // Act
+        await using var assertDbContext = _fixture.CreateDbContext();
+        var assertRepository = new LoanApplicationRepository(assertDbContext);
+
+        var loadedApplication = await assertRepository.GetByIdAsync(application.Id);
+
+        // Assert
+        Assert.NotNull(loadedApplication);
+        Assert.Equal(application.Id, loadedApplication.Id);
+        Assert.Equal(application.BorrowerId, loadedApplication.BorrowerId);
+        Assert.Equal(application.RequestedAmount, loadedApplication.RequestedAmount);
+        Assert.Equal(application.TermMonths, loadedApplication.TermMonths);
+        Assert.Equal(LoanApplicationStatus.Draft, loadedApplication.Status);
     }
 }

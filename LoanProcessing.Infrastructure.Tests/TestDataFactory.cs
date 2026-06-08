@@ -9,14 +9,18 @@ public static class TestDataFactory
         DateTime createdAt,
         DateTime submittedAt,
         DateTime approvedAt,
-        decimal paymentAmount = 1200m,
+        decimal requestedAmount = 1200m,
         int termMonths = 12)
     {
         var createResult = LoanApplication.Create(
             Guid.NewGuid(),
             termMonths,
-            paymentAmount,
+            requestedAmount,
             createdAt);
+        
+        if (createResult.IsFailed)
+            throw new InvalidOperationException(createResult.Message);
+        
         var application = createResult.Value!;
         var submitResult = application.Submit(submittedAt);
         if (submitResult.IsFailed)
@@ -37,6 +41,9 @@ public static class TestDataFactory
             12,
             1200m,
             createdAt);
+        if (createResult.IsFailed)
+            throw new InvalidOperationException(createResult.Message);
+        
         var application = createResult.Value!;
 
         return application;
@@ -68,7 +75,10 @@ public static class TestDataFactory
             throw new InvalidOperationException(createContractResult.Message);
         
         var contract = createContractResult.Value!;
-        contract.RegisterPayment(paymentDate, paymentAmount);
+        var registerPaymentResult = contract.RegisterPayment(paymentDate, paymentAmount);
+        if (registerPaymentResult.IsFailed)
+            throw new InvalidOperationException(registerPaymentResult.Message);
+        
         return contract;
     }
 }
