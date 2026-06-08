@@ -1,20 +1,42 @@
+using LoanProcessing.Application.Abstractions;
+using LoanProcessing.Application.LoanApplications;
+using LoanProcessing.Application.LoanContracts;
 using LoanProcessing.Infrastructure;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddControllers();
+
+builder.Services.AddEndpointsApiExplorer();
+
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Loan Processing API",
+        Version = "v1",
+        Description = "Demo API for loan application and loan contract processing"
+    });
+});
+
+// Application services
+builder.Services.AddScoped<ILoanApplicationService, LoanApplicationService>();
+builder.Services.AddScoped<ILoanContractService, LoanContractService>();
+
+// Infrastructure: DbContext, repositories, UnitOfWork
 builder.Services.AddLoanProcessingInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI();
 }
 
 app.UseHttpsRedirection();
-app.Run();
 
+app.MapControllers();
+
+app.Run();
