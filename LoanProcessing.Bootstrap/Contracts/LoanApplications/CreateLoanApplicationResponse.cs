@@ -1,3 +1,3 @@
 namespace LoanProcessing.Bootstrap.Contracts.LoanApplications;
 
-public record CreateLoanApplicationResponse();
+public sealed record CreateLoanApplicationResponse(Guid Id);
