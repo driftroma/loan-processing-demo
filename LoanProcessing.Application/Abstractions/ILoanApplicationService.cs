@@ -11,5 +11,6 @@ public interface ILoanApplicationService
     Task<Result> SubmitAsync(SubmitLoanApplicationCommand command);
     Task<Result> RejectAsync(RejectLoanApplicationCommand command);
     Task<Result> ApproveAsync(ApproveLoanApplicationCommand command);
-    Task<Result<LoanApplication>> GetLoanApplicationByIdAsync(GetLoanApplicationByIdQuery command);
+    Task<Result<LoanApplication>> GetLoanApplicationByIdAsync(GetLoanApplicationByIdQuery query);
+    Task<Result<List<LoanApplication>>> GetLoanApplicationByIdAsync(GetAllLoanApplicationsQuery query);
 }

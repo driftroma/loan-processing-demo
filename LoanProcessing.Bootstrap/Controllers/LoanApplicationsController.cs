@@ -1,5 +1,4 @@
 using LoanProcessing.Application.Abstractions;
-using LoanProcessing.Application.LoanApplications;
 using LoanProcessing.Application.LoanApplications.Commands;
 using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Bootstrap.Contracts.LoanApplications;
@@ -80,5 +79,40 @@ public class LoanApplicationsController : ControllerBase
             
 
         return Ok(response);
+    }
+    
+    [HttpGet]
+    [ProducesResponseType(typeof(List<GetLoanApplicationByIdResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAll()
+    {
+        var query = new GetAllLoanApplicationsQuery();
+
+        var loanApplicationsResult = await _loanApplicationService.GetLoanApplicationByIdAsync(query);
+
+        if (loanApplicationsResult.IsFailed)
+        {
+            return BadRequest(new
+            {
+                error = loanApplicationsResult.Message
+            });
+        }
+
+        var loanApplications = loanApplicationsResult.Value!;
+        var mappedToDtoApplications = loanApplications.Select(x =>
+            new GetLoanApplicationByIdResponse(
+                Id: x.Id,
+                BorrowerId: x.BorrowerId,
+                TermMonths: x.TermMonths,
+                RequestedAmount: x.RequestedAmount,
+                CreatedAt: x.CreatedAt,
+                SubmittedAt: x.SubmittedAt,
+                ApprovedAt: x.ApprovedAt,
+                RejectedAt: x.RejectedAt,
+                RejectionReason: x.RejectionReason,
+                Status: (LoanApplicationStatusDtoEnum)x.Status))
+            .ToList();
+        
+        return Ok(mappedToDtoApplications);
     }
 }

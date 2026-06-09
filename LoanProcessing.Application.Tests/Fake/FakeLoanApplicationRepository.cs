@@ -14,6 +14,11 @@ public class FakeLoanApplicationRepository : ILoanApplicationRepository
         return Task.FromResult(application);
     }
 
+    public Task<List<LoanApplication>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(_items.Values.ToList());
+    }
+
     public Task AddAsync(LoanApplication application,CancellationToken cancellationToken = default)
     {
         _items[application.Id] = application;

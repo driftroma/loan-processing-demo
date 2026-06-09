@@ -19,6 +19,11 @@ public class LoanApplicationRepository : ILoanApplicationRepository
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken: cancellationToken);
     }
 
+    public async Task<List<LoanApplication>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.LoanApplications.ToListAsync(cancellationToken);
+    }
+
     public async Task AddAsync(LoanApplication application,CancellationToken cancellationToken = default)
     {
         await _dbContext.LoanApplications.AddAsync(application, cancellationToken);

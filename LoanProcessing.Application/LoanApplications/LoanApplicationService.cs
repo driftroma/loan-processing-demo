@@ -86,14 +86,26 @@ public class LoanApplicationService : ILoanApplicationService
         return Result.Success();
     }
     
-    public async Task<Result<LoanApplication>> GetLoanApplicationByIdAsync(GetLoanApplicationByIdQuery command)
+    public async Task<Result<LoanApplication>> GetLoanApplicationByIdAsync(GetLoanApplicationByIdQuery query)
     {
-        var loanApplication = await _loanApplicationRepository.GetByIdAsync(command.LoanApplicationId);
+        var loanApplication = await _loanApplicationRepository.GetByIdAsync(query.LoanApplicationId);
         if (loanApplication is null)
         {
             return Result<LoanApplication>.Failed(NotFoundErrors.LoanApplicationNotFound);
         }
 
         return  Result<LoanApplication>.Success(loanApplication);
+    }
+    
+    public async Task<Result<List<LoanApplication>>> GetLoanApplicationByIdAsync(GetAllLoanApplicationsQuery query)
+    {
+        var list = new List<LoanApplication>();
+        var loanApplication = await _loanApplicationRepository.GetAllAsync();
+        if (!loanApplication.Any())
+        {
+            return Result<List<LoanApplication>>.Failed(NotFoundErrors.LoanApplicationsNotFound);
+        }
+        list.AddRange(loanApplication);
+        return Result<List<LoanApplication>>.Success(list);
     }
 }
