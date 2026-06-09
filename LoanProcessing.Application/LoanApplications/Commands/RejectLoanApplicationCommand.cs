@@ -1,4 +1,4 @@
-namespace LoanProcessing.Application.LoanApplications;
+namespace LoanProcessing.Application.LoanApplications.Commands;
 
 public record RejectLoanApplicationCommand(
     Guid LoanApplicationId,

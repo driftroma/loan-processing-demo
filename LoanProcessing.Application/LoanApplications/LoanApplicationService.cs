@@ -1,5 +1,7 @@
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.Common;
+using LoanProcessing.Application.LoanApplications.Commands;
+using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 
@@ -82,5 +84,16 @@ public class LoanApplicationService : ILoanApplicationService
 
         await _unitOfWork.SaveChangesAsync();
         return Result.Success();
+    }
+    
+    public async Task<Result<LoanApplication>> GetLoanApplicationByIdAsync(GetLoanApplicationByIdQuery command)
+    {
+        var loanApplication = await _loanApplicationRepository.GetByIdAsync(command.LoanApplicationId);
+        if (loanApplication is null)
+        {
+            return Result<LoanApplication>.Failed(NotFoundErrors.LoanApplicationNotFound);
+        }
+
+        return  Result<LoanApplication>.Success(loanApplication);
     }
 }

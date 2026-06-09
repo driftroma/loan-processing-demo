@@ -1,5 +1,6 @@
 ﻿using LoanProcessing.Application.Common;
 using LoanProcessing.Application.LoanApplications;
+using LoanProcessing.Application.LoanApplications.Commands;
 using LoanProcessing.Application.Tests.Fake;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
