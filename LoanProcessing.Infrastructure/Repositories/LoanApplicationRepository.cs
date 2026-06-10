@@ -19,13 +19,24 @@ public class LoanApplicationRepository : ILoanApplicationRepository
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken: cancellationToken);
     }
 
-    public async Task<List<LoanApplication>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<LoanApplication>> GetPageAsync(int  pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
-        return await _dbContext.LoanApplications.ToListAsync(cancellationToken);
+        return await _dbContext.LoanApplications
+            .AsNoTracking()
+            .OrderByDescending(x => x.CreatedAt)
+            .ThenBy(x => x.Id)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task AddAsync(LoanApplication application,CancellationToken cancellationToken = default)
     {
         await _dbContext.LoanApplications.AddAsync(application, cancellationToken);
+    }
+
+    public Task<int> CountAsync(CancellationToken cancellationToken = default)
+    {
+        return  _dbContext.LoanApplications.CountAsync(cancellationToken);
     }
 }

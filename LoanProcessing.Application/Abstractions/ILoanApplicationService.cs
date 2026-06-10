@@ -1,3 +1,4 @@
+using LoanProcessing.Application.Common;
 using LoanProcessing.Application.LoanApplications.Commands;
 using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Common;
@@ -12,5 +13,5 @@ public interface ILoanApplicationService
     Task<Result> RejectAsync(RejectLoanApplicationCommand command);
     Task<Result> ApproveAsync(ApproveLoanApplicationCommand command);
     Task<Result<LoanApplication>> GetLoanApplicationByIdAsync(GetLoanApplicationByIdQuery query);
-    Task<Result<List<LoanApplication>>> GetLoanApplicationByIdAsync(GetAllLoanApplicationsQuery query);
+    Task<Result<PagedResult<LoanApplication>>> GetLoanApplicationsAsync(GetAllLoanApplicationsQuery query);
 }

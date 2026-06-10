@@ -97,15 +97,21 @@ public class LoanApplicationService : ILoanApplicationService
         return  Result<LoanApplication>.Success(loanApplication);
     }
     
-    public async Task<Result<List<LoanApplication>>> GetLoanApplicationByIdAsync(GetAllLoanApplicationsQuery query)
+    public async Task<Result<PagedResult<LoanApplication>>> GetLoanApplicationsAsync(GetAllLoanApplicationsQuery query)
     {
-        var list = new List<LoanApplication>();
-        var loanApplication = await _loanApplicationRepository.GetAllAsync();
-        if (!loanApplication.Any())
+        var totalCount  = await _loanApplicationRepository.CountAsync();
+        var loanApplications = await _loanApplicationRepository.GetPageAsync(query.PageNumber, query.PageSize);
+        if (!loanApplications.Any())
         {
-            return Result<List<LoanApplication>>.Failed(NotFoundErrors.LoanApplicationsNotFound);
+            return Result<PagedResult<LoanApplication>>.Failed(NotFoundErrors.LoanApplicationsNotFound);
         }
-        list.AddRange(loanApplication);
-        return Result<List<LoanApplication>>.Success(list);
+
+        var pagedResult = new PagedResult<LoanApplication>(
+            loanApplications,
+            PageNumber: query.PageNumber,
+            PageSize: query.PageSize,
+            TotalCount: totalCount);
+ 
+        return Result<PagedResult<LoanApplication>>.Success(pagedResult);
     }
 }

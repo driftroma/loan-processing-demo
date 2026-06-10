@@ -2,6 +2,8 @@ using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.LoanApplications.Commands;
 using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Bootstrap.Contracts.LoanApplications;
+using LoanProcessing.Bootstrap.Contracts.LoanContracts;
+using LoanProcessing.Bootstrap.Utlis;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanProcessing.Bootstrap.Controllers;
@@ -47,7 +49,7 @@ public class LoanApplicationsController : ControllerBase
     }
     
     [HttpGet("{id:guid}")]
-    [ProducesResponseType(typeof(GetLoanApplicationByIdResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(LoanApplicationListItemResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id)
     {
@@ -63,7 +65,7 @@ public class LoanApplicationsController : ControllerBase
             });
         }
         var loanApplication = result.Value!;
-        var response = new GetLoanApplicationByIdResponse(
+        var response = new LoanApplicationListItemResponse(
             Id: loanApplication.Id,
             BorrowerId: loanApplication.BorrowerId,
             TermMonths: loanApplication.TermMonths,
@@ -82,13 +84,13 @@ public class LoanApplicationsController : ControllerBase
     }
     
     [HttpGet]
-    [ProducesResponseType(typeof(List<GetLoanApplicationByIdResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(LoanApplicationListItemResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] PaginationRequest request)
     {
-        var query = new GetAllLoanApplicationsQuery();
+        var query = new GetAllLoanApplicationsQuery(request.PageNumber, request.PageSize);
 
-        var loanApplicationsResult = await _loanApplicationService.GetLoanApplicationByIdAsync(query);
+        var loanApplicationsResult = await _loanApplicationService.GetLoanApplicationsAsync(query);
 
         if (loanApplicationsResult.IsFailed)
         {
@@ -99,20 +101,19 @@ public class LoanApplicationsController : ControllerBase
         }
 
         var loanApplications = loanApplicationsResult.Value!;
-        var mappedToDtoApplications = loanApplications.Select(x =>
-            new GetLoanApplicationByIdResponse(
-                Id: x.Id,
-                BorrowerId: x.BorrowerId,
-                TermMonths: x.TermMonths,
-                RequestedAmount: x.RequestedAmount,
-                CreatedAt: x.CreatedAt,
-                SubmittedAt: x.SubmittedAt,
-                ApprovedAt: x.ApprovedAt,
-                RejectedAt: x.RejectedAt,
-                RejectionReason: x.RejectionReason,
-                Status: (LoanApplicationStatusDtoEnum)x.Status))
-            .ToList();
+        var response = loanApplications.ToPagedResponse(application =>
+            new LoanApplicationListItemResponse(
+                application.Id,
+                application.BorrowerId,
+                application.TermMonths,
+                application.RequestedAmount,
+                application.CreatedAt,
+                application.SubmittedAt,
+                application.ApprovedAt,
+                application.RejectedAt,
+                application.RejectionReason,
+                (LoanApplicationStatusDtoEnum)application.Status));
         
-        return Ok(mappedToDtoApplications);
+        return Ok(response);
     }
 }

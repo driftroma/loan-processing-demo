@@ -14,14 +14,21 @@ public class FakeLoanApplicationRepository : ILoanApplicationRepository
         return Task.FromResult(application);
     }
 
-    public Task<List<LoanApplication>> GetAllAsync(CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<LoanApplication>> GetPageAsync(int PageNumber, int PageSize, CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(_items.Values.ToList());
+        IReadOnlyList<LoanApplication> result = _items.Values.ToList();
+        return  Task.FromResult(result);
+
     }
 
     public Task AddAsync(LoanApplication application,CancellationToken cancellationToken = default)
     {
         _items[application.Id] = application;
         return Task.CompletedTask;
+    }
+
+    public Task<int> CountAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(_items.Count);
     }
 }

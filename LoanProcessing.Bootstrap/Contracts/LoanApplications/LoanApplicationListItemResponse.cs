@@ -1,6 +1,6 @@
 namespace LoanProcessing.Bootstrap.Contracts.LoanApplications;
 
-public record GetLoanApplicationByIdResponse(
+public record LoanApplicationListItemResponse(
     Guid Id,
     Guid BorrowerId,
     int TermMonths,
