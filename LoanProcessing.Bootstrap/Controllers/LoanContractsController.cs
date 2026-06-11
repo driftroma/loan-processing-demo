@@ -1,4 +1,6 @@
 using LoanProcessing.Application.Abstractions;
+using LoanProcessing.Application.LoanApplications.Queries;
+using LoanProcessing.Application.LoanContracts;
 using LoanProcessing.Application.LoanContracts.Queries;
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
 using LoanProcessing.Bootstrap.Utlis;
@@ -11,12 +13,47 @@ namespace LoanProcessing.Bootstrap.Controllers;
 public class LoanContractsController : ControllerBase
 {
     private readonly ILoanContractService _loanContractService;
+    private readonly ILoanApplicationService  _loanApplicationService;
 
-    public LoanContractsController(ILoanContractService loanContractService)
+    public LoanContractsController(ILoanContractService loanContractService, ILoanApplicationService loanApplicationService)
     {
         _loanContractService = loanContractService;
+        _loanApplicationService = loanApplicationService;
     }
     
+    [HttpPost]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    public async Task<IActionResult> CreateContract(
+        CreateLoanContractRequest request,
+        CancellationToken cancellationToken)
+    {
+        var queryLoanApplication = new GetLoanApplicationByIdQuery(
+            request.LoanApplicationId);
+        var loanApplicationResult = await _loanApplicationService.GetLoanApplicationByIdAsync(
+            queryLoanApplication,
+            cancellationToken);
+        if (loanApplicationResult.IsFailed)
+        {
+            return BadRequest(loanApplicationResult.Message);
+        }
+        
+        var commandLoanContract = new CreateLoanContractCommand(
+            request.LoanApplicationId,
+            request.StartDate);
+        var loanContractResult = await _loanContractService.CreateFromApplicationAsync(
+            commandLoanContract,
+            cancellationToken);
+        if (loanApplicationResult.IsFailed)
+        {
+            return BadRequest(loanContractResult.Message);
+        }
+
+        var loanContract = loanApplicationResult.Value!;
+        var response = new CreateLoanContractResponse(loanContract.Id);
+        return Ok(response);
+    }
+
+
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

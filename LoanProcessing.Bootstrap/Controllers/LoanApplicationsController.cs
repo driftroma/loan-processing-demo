@@ -33,7 +33,7 @@ public class LoanApplicationsController : ControllerBase
             request.RequestedAmount,
             request.CreatedAt);
 
-        var result = await _loanApplicationService.CreateAsync(command);
+        var result = await _loanApplicationService.CreateAsync(command, cancellationToken);
 
         if (result.IsFailed)
         {
@@ -60,7 +60,7 @@ public class LoanApplicationsController : ControllerBase
     {
         var query = new GetLoanApplicationByIdQuery(id);
 
-        var result = await _loanApplicationService.GetLoanApplicationByIdAsync(query);
+        var result = await _loanApplicationService.GetLoanApplicationByIdAsync(query,cancellationToken);
 
         if (result.IsFailed)
         {
@@ -97,7 +97,7 @@ public class LoanApplicationsController : ControllerBase
     {
         var query = new GetAllLoanApplicationsQuery(request.PageNumber, request.PageSize);
 
-        var loanApplicationsResult = await _loanApplicationService.GetLoanApplicationsAsync(query);
+        var loanApplicationsResult = await _loanApplicationService.GetLoanApplicationsAsync(query, cancellationToken);
 
         if (loanApplicationsResult.IsFailed)
         {

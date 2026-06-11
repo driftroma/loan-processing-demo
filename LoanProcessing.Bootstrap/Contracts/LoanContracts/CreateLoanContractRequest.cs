@@ -1,3 +1,3 @@
 namespace LoanProcessing.Bootstrap.Contracts.LoanContracts;
 
-public record CreateLoanContractRequest();
+public record CreateLoanContractRequest(Guid LoanApplicationId,DateTime StartDate );
