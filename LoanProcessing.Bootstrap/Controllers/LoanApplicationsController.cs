@@ -4,6 +4,7 @@ using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Bootstrap.Contracts.LoanApplications;
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
 using LoanProcessing.Bootstrap.Utlis;
+using LoanProcessing.Common;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanProcessing.Bootstrap.Controllers;
@@ -43,10 +44,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return BadRequest(new
-            {
-                error = result.Message
-            });
+            return ToErrorResponse(result.Error!);
         }
 
         var response = new CreateLoanApplicationResponse(result.Value);
@@ -76,10 +74,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return BadRequest(new
-            {
-                error = result.Message
-            });
+            return ToErrorResponse(result.Error!);
         }
         var loanApplication = result.Value!;
         var response = new LoanApplicationListItemResponse(
@@ -119,10 +114,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (loanApplicationsResult.IsFailed)
         {
-            return BadRequest(new
-            {
-                error = loanApplicationsResult.Message
-            });
+            return ToErrorResponse(loanApplicationsResult.Error!);
         }
 
         var loanApplications = loanApplicationsResult.Value!;
@@ -148,30 +140,27 @@ public class LoanApplicationsController : ControllerBase
     /// <param name="request"></param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
-    [HttpPost("/submit")]
+    [HttpPost("{id}/submit")]
     [ProducesResponseType(typeof(CreateLoanApplicationResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Submit(
+    public async Task<IActionResult> Submit([FromRoute] Guid id,
         SubmitLoanApplicationRequest request,
         CancellationToken cancellationToken
     )
     {
         var command = new SubmitLoanApplicationCommand(
-            request.LoanApplicationId,
+            id,
             request.SubmitDate);
 
         var result = await _loanApplicationService.SubmitAsync(command, cancellationToken);
 
         if (result.IsFailed)
         {
-            return BadRequest(new
-            {
-                error = result.Message
-            });
+            return ToErrorResponse(result.Error!);
         }
         
-        return Ok();
+        return NoContent();
     }
     
    /// <summary>
@@ -180,30 +169,28 @@ public class LoanApplicationsController : ControllerBase
    /// <param name="request"></param>
    /// <param name="cancellationToken"></param>
    /// <returns></returns>
-    [HttpPost($"/approve")]
+    [HttpPost("{id}/approve")]
     [ProducesResponseType(typeof(CreateLoanApplicationResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Approve(
+        [FromRoute] Guid id,
         ApproveLoanApplicationRequest request,
         CancellationToken cancellationToken
     )
     {
         var command = new ApproveLoanApplicationCommand(
-            request.LoanApplicationId,
+            id,
             request.SubmitDate);
 
         var result = await _loanApplicationService.ApproveAsync(command, cancellationToken);
 
         if (result.IsFailed)
         {
-            return BadRequest(new
-            {
-                error = result.Message
-            });
+            return ToErrorResponse(result.Error!);
         }
         
-        return Ok();
+        return NoContent();
     }
     
     /// <summary>
@@ -212,17 +199,18 @@ public class LoanApplicationsController : ControllerBase
     /// <param name="request"></param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
-    [HttpPost($"/reject")]
+    [HttpPost("{id}/reject")]
     [ProducesResponseType(typeof(CreateLoanApplicationResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Reject(
+        [FromRoute] Guid id,
         RejectLoanApplicationRequest request,
         CancellationToken cancellationToken
     )
     {
         var command = new RejectLoanApplicationCommand(
-            request.LoanApplicationId,
+            id,
             request.RejectDate,
             request.RejectReason);
 
@@ -230,12 +218,26 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return BadRequest(new
-            {
-                error = result.Message
-            });
+            return ToErrorResponse(result.Error!);
         }
         
-        return Ok();
+        return NoContent();
+    }
+    
+    private IActionResult ToErrorResponse(AppError error)
+    {
+        var response = new
+        {
+            code = error.Code,
+            message = error.Message
+        };
+
+        return error.Type switch
+        {
+            ErrorType.NotFound => NotFound(response),
+            ErrorType.Conflict => Conflict(response),
+            ErrorType.Validation => BadRequest(response),
+            _ => BadRequest(response)
+        };
     }
 }

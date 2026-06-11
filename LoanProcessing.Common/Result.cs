@@ -3,56 +3,103 @@ namespace LoanProcessing.Common;
 public class Result
 {
     public bool IsSuccess { get; }
-    public string Message { get; }
+    public AppError?  Error { get; }
+    public string Message => Error?.Message ?? string.Empty;
     public bool IsFailed => !IsSuccess;
    
 
-    private Result(bool success, string message)
+    private Result(bool success, AppError? error)
     {
         switch (success)
         {
-            case false when string.IsNullOrWhiteSpace(message):
+            case false when error is null:
                 throw new ArgumentException(ResultErrors.NegativeResultInvalid);
-            case true when !string.IsNullOrWhiteSpace(message):
+
+            case true when error is not null:
                 throw new ArgumentException(ResultErrors.PositiveResultInvalid);
+            
             default:
                 IsSuccess = success;
-                Message = message;
+                Error = error;
                 break;
         }
     }
+
+    public static Result Success()
+    {
+        return new Result(true, null);
+    }
+
+    public static Result Failed(string message)
+    {
+        return new Result(
+            false,
+            new AppError(
+                Code: "General.Error",
+                Message: message,
+                Type: ErrorType.Validation));
+    }
     
-    public static Result Success() => new (true, string.Empty);
-    public static Result Failed(string message) => new (false, message);
+    public static Result Failed(AppError error)
+    {
+        return new Result(
+            false,
+            error);
+    }
 }
 
 public class Result<T>
 {
     public bool IsSuccess { get; }
-    public string Message { get; }
+    public AppError?  Error { get; }
+    public string Message => Error?.Message ?? string.Empty;
     public bool IsFailed => !IsSuccess;
     public T? Value { get; }
    
 
-    private Result(bool success,T? value, string message)
+    private Result(bool success,T? value, AppError? error)
     {
         switch (success)
         {
-            case false when string.IsNullOrWhiteSpace(message):
+            case false when error is null:
                 throw new ArgumentException(ResultErrors.NegativeResultInvalid);
-            case true when !string.IsNullOrWhiteSpace(message):
+            case true when error is not null:
                 throw new ArgumentException(ResultErrors.PositiveResultInvalid);
             case true when value is null:
                 throw new ArgumentException(ResultErrors.SuccessValueIsNull);
-                
+
             default:
-                Value = value;
                 IsSuccess = success;
-                Message = message;
+                Value = value;
+                Error = error;
                 break;
         }
     }
+
+    public static Result<T> Success(T value)
+    {
+        return new Result<T>(
+            true, 
+            value,
+            null);
+    }
+
+    public static Result<T> Failed(string message)
+    {
+        return new Result<T>(
+            false,
+            default,
+            new AppError(
+                Code: "General.Error",
+                Message: message,
+                Type: ErrorType.Validation));
+    }
     
-    public static Result<T> Success(T value) => new (true,value, string.Empty);
-    public static Result<T> Failed(string message) => new (false,default, message);
+    public static Result<T> Failed(AppError error)
+    {
+        return new Result<T>(
+            false,
+            default,
+            error);
+    }
 }
