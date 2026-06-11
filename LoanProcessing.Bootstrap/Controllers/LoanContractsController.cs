@@ -43,7 +43,7 @@ public class LoanContractsController : ControllerBase
         var loanContractResult = await _loanContractService.CreateFromApplicationAsync(
             commandLoanContract,
             cancellationToken);
-        if (loanApplicationResult.IsFailed)
+        if (loanContractResult.IsFailed)
         {
             return BadRequest(loanContractResult.Message);
         }
@@ -51,6 +51,23 @@ public class LoanContractsController : ControllerBase
         var loanContract = loanApplicationResult.Value!;
         var response = new CreateLoanContractResponse(loanContract.Id);
         return Ok(response);
+    }
+    
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetLoanContractByIdQuery(id);
+        var loanContractResult =  await _loanContractService.GetLoanContractByIdAsync(query,cancellationToken);
+        if (loanContractResult.IsFailed)
+        {
+            return BadRequest(loanContractResult.Message);
+        }
+
+        var loanContract = loanContractResult.Value!;
+        
+        return Ok(loanContract.ToDto());
     }
 
 

@@ -23,4 +23,8 @@ public interface ILoanContractService
     Task<Result<PagedResult<LoanContract>>> GetLoanContractsAsync(
         GetAllLoanContractsQuery query,
         CancellationToken cancellationToken = default);
+    Task<Result<LoanContract>> GetLoanContractByIdAsync(
+        GetLoanContractByIdQuery query,
+        CancellationToken cancellationToken = default);
+    
 }

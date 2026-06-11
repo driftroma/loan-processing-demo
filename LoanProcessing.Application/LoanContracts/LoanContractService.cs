@@ -120,4 +120,18 @@ public class LoanContractService : ILoanContractService
             PageSize: query.PageSize,
             TotalCount: totalCount));
     }
+
+    public async Task<Result<LoanContract>> GetLoanContractByIdAsync(
+        GetLoanContractByIdQuery query, 
+        CancellationToken cancellationToken = default)
+    {
+        var contractResult = await _loanContractRepository.GetByIdAsync(
+            query.LoanContractId,
+            cancellationToken);
+        if (contractResult == null)
+        {
+            return Result<LoanContract>.Failed(NotFoundErrors.LoanContractNotFound);
+        }
+        return Result<LoanContract>.Success(contractResult);
+    }
 }
