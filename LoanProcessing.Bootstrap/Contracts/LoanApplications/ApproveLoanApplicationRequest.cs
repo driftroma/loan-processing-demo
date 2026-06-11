@@ -1,3 +1,5 @@
 namespace LoanProcessing.Bootstrap.Contracts.LoanApplications;
 
-public record ApproveLoanApplicationRequest();
+public record ApproveLoanApplicationRequest(
+    Guid LoanApplicationId,
+    DateTime SubmitDate);

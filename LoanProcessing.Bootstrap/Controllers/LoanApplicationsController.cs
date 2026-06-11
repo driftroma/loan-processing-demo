@@ -18,8 +18,14 @@ public class LoanApplicationsController : ControllerBase
     {
         _loanApplicationService = loanApplicationService;
     }
-
-    [HttpPost]
+    
+    /// <summary>
+    /// Create
+    /// </summary>
+    /// <param name="request"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    [HttpPost("/create")]
     [ProducesResponseType(typeof(CreateLoanApplicationResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Create(
@@ -51,6 +57,12 @@ public class LoanApplicationsController : ControllerBase
             response);
     }
     
+    /// <summary>
+    /// Get
+    /// </summary>
+    /// <param name="id"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(LoanApplicationListItemResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -88,6 +100,12 @@ public class LoanApplicationsController : ControllerBase
         return Ok(response);
     }
     
+    /// <summary>
+    /// GetAll
+    /// </summary>
+    /// <param name="request"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
     [HttpGet]
     [ProducesResponseType(typeof(LoanApplicationListItemResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -122,5 +140,102 @@ public class LoanApplicationsController : ControllerBase
                 (LoanApplicationStatusDtoEnum)application.Status));
         
         return Ok(response);
+    }
+    
+    /// <summary>
+    /// Submit
+    /// </summary>
+    /// <param name="request"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    [HttpPost("/submit")]
+    [ProducesResponseType(typeof(CreateLoanApplicationResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Submit(
+        SubmitLoanApplicationRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var command = new SubmitLoanApplicationCommand(
+            request.LoanApplicationId,
+            request.SubmitDate);
+
+        var result = await _loanApplicationService.SubmitAsync(command, cancellationToken);
+
+        if (result.IsFailed)
+        {
+            return BadRequest(new
+            {
+                error = result.Message
+            });
+        }
+        
+        return Ok();
+    }
+    
+   /// <summary>
+   /// 
+   /// </summary>
+   /// <param name="request"></param>
+   /// <param name="cancellationToken"></param>
+   /// <returns></returns>
+    [HttpPost($"/approve")]
+    [ProducesResponseType(typeof(CreateLoanApplicationResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Approve(
+        ApproveLoanApplicationRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var command = new ApproveLoanApplicationCommand(
+            request.LoanApplicationId,
+            request.SubmitDate);
+
+        var result = await _loanApplicationService.ApproveAsync(command, cancellationToken);
+
+        if (result.IsFailed)
+        {
+            return BadRequest(new
+            {
+                error = result.Message
+            });
+        }
+        
+        return Ok();
+    }
+    
+    /// <summary>
+    /// Reject
+    /// </summary>
+    /// <param name="request"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    [HttpPost($"/reject")]
+    [ProducesResponseType(typeof(CreateLoanApplicationResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Reject(
+        RejectLoanApplicationRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var command = new RejectLoanApplicationCommand(
+            request.LoanApplicationId,
+            request.RejectDate,
+            request.RejectReason);
+
+        var result = await _loanApplicationService.RejectAsync(command, cancellationToken);
+
+        if (result.IsFailed)
+        {
+            return BadRequest(new
+            {
+                error = result.Message
+            });
+        }
+        
+        return Ok();
     }
 }
