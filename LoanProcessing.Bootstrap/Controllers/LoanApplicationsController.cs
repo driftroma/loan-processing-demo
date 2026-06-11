@@ -22,7 +22,10 @@ public class LoanApplicationsController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(CreateLoanApplicationResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Create(CreateLoanApplicationRequest request)
+    public async Task<IActionResult> Create(
+        CreateLoanApplicationRequest request,
+        CancellationToken cancellationToken
+        )
     {
         var command = new CreateLoanApplicationCommand(
             request.BorrowerId,
@@ -51,7 +54,9 @@ public class LoanApplicationsController : ControllerBase
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(LoanApplicationListItemResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(Guid id)
+    public async Task<IActionResult> GetById(
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var query = new GetLoanApplicationByIdQuery(id);
 
@@ -86,7 +91,9 @@ public class LoanApplicationsController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(LoanApplicationListItemResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetAll([FromQuery] PaginationRequest request)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] PaginationRequest request,
+        CancellationToken cancellationToken)
     {
         var query = new GetAllLoanApplicationsQuery(request.PageNumber, request.PageSize);
 

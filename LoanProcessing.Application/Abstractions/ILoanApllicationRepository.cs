@@ -6,8 +6,8 @@ public interface ILoanApplicationRepository
 {
     Task<LoanApplication?> GetByIdAsync(Guid id,CancellationToken cancellationToken = default);
     Task<IReadOnlyList<LoanApplication>> GetPageAsync(
-        int  PageNumber,
-        int PageSize,
+        int  pageNumber,
+        int pageSize,
         CancellationToken cancellationToken = default
         );
     Task AddAsync(LoanApplication application,CancellationToken cancellationToken = default);
