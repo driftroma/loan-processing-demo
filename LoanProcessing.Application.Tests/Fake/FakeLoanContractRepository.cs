@@ -21,4 +21,14 @@ public class FakeLoanContractRepository : ILoanContractRepository
         _items[loanContract.Id] = loanContract;
         return Task.CompletedTask;
     }
+
+    public Task<IReadOnlyCollection<LoanContract>> GetPageAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<IReadOnlyCollection<LoanContract>>(_items.Values.ToList());
+    }
+
+    public Task<int> GetCountAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(_items.Count);
+    }
 }

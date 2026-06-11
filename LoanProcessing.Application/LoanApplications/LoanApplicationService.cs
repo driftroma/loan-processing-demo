@@ -20,7 +20,9 @@ public class LoanApplicationService : ILoanApplicationService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<Result<Guid>> CreateAsync(CreateLoanApplicationCommand command)
+    public async Task<Result<Guid>> CreateAsync(
+        CreateLoanApplicationCommand command,
+        CancellationToken cancellationToken = default)
     {
         var createResult = LoanApplication.Create(command.BorrowerId,
             command.TermMonths, command.RequestedAmount, command.CreatedAt);
@@ -30,14 +32,16 @@ public class LoanApplicationService : ILoanApplicationService
         }
 
         var loanApplication = createResult.Value!;
-        await _loanApplicationRepository.AddAsync(loanApplication);
-        await  _unitOfWork.SaveChangesAsync();
+        await _loanApplicationRepository.AddAsync(loanApplication, cancellationToken);
+        await  _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<Guid>.Success(loanApplication.Id);
     }
 
-    public async Task<Result> SubmitAsync(SubmitLoanApplicationCommand command)
+    public async Task<Result> SubmitAsync(
+        SubmitLoanApplicationCommand command,
+        CancellationToken cancellationToken = default)
     {
-        var loanApplication = await _loanApplicationRepository.GetByIdAsync(command.LoanApplicationId);
+        var loanApplication = await _loanApplicationRepository.GetByIdAsync(command.LoanApplicationId, cancellationToken);
         if (loanApplication is null)
         {
             return Result.Failed(NotFoundErrors.LoanApplicationNotFound);
@@ -48,13 +52,15 @@ public class LoanApplicationService : ILoanApplicationService
             return result;
         }
 
-        await _unitOfWork.SaveChangesAsync();
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
 
-    public async Task<Result> RejectAsync(RejectLoanApplicationCommand command)
+    public async Task<Result> RejectAsync(
+        RejectLoanApplicationCommand command,
+        CancellationToken cancellationToken = default)
     {
-        var loanApplication = await _loanApplicationRepository.GetByIdAsync(command.LoanApplicationId);
+        var loanApplication = await _loanApplicationRepository.GetByIdAsync(command.LoanApplicationId, cancellationToken);
         if (loanApplication is null)
         {
             return Result.Failed(NotFoundErrors.LoanApplicationNotFound);
@@ -65,13 +71,15 @@ public class LoanApplicationService : ILoanApplicationService
             return result;
         }
 
-        await _unitOfWork.SaveChangesAsync();
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
 
-    public async Task<Result> ApproveAsync(ApproveLoanApplicationCommand command)
+    public async Task<Result> ApproveAsync(
+        ApproveLoanApplicationCommand command,
+        CancellationToken cancellationToken = default)
     {
-        var loanApplication = await _loanApplicationRepository.GetByIdAsync(command.LoanApplicationId);
+        var loanApplication = await _loanApplicationRepository.GetByIdAsync(command.LoanApplicationId, cancellationToken);
         if (loanApplication is null)
         {
             return Result.Failed(NotFoundErrors.LoanApplicationNotFound);
@@ -82,13 +90,15 @@ public class LoanApplicationService : ILoanApplicationService
             return result;
         }
 
-        await _unitOfWork.SaveChangesAsync();
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
     
-    public async Task<Result<LoanApplication>> GetLoanApplicationByIdAsync(GetLoanApplicationByIdQuery query)
+    public async Task<Result<LoanApplication>> GetLoanApplicationByIdAsync(
+        GetLoanApplicationByIdQuery query,
+        CancellationToken cancellationToken = default)
     {
-        var loanApplication = await _loanApplicationRepository.GetByIdAsync(query.LoanApplicationId);
+        var loanApplication = await _loanApplicationRepository.GetByIdAsync(query.LoanApplicationId, cancellationToken);
         if (loanApplication is null)
         {
             return Result<LoanApplication>.Failed(NotFoundErrors.LoanApplicationNotFound);
@@ -97,21 +107,31 @@ public class LoanApplicationService : ILoanApplicationService
         return  Result<LoanApplication>.Success(loanApplication);
     }
     
-    public async Task<Result<PagedResult<LoanApplication>>> GetLoanApplicationsAsync(GetAllLoanApplicationsQuery query)
+    public async Task<Result<PagedResult<LoanApplication>>> GetLoanApplicationsAsync(
+        GetAllLoanApplicationsQuery query,
+        CancellationToken cancellationToken = default)
     {
-        var totalCount  = await _loanApplicationRepository.CountAsync();
-        var loanApplications = await _loanApplicationRepository.GetPageAsync(query.PageNumber, query.PageSize);
-        if (!loanApplications.Any())
+        if (query.PageNumber <= 0)
         {
-            return Result<PagedResult<LoanApplication>>.Failed(NotFoundErrors.LoanApplicationsNotFound);
+            return Result<PagedResult<LoanApplication>>.Failed(
+                PagedResultErrors.InvalidPageNumber);
         }
 
-        var pagedResult = new PagedResult<LoanApplication>(
+        if (query.PageSize <= 0 || query.PageSize > 100)
+        {
+            return Result<PagedResult<LoanApplication>>.Failed(
+                PagedResultErrors.InvalidPageSize);
+        }
+
+        var totalCount  = await _loanApplicationRepository.CountAsync(cancellationToken);
+        var loanApplications = await _loanApplicationRepository.GetPageAsync(
+            query.PageNumber, query.PageSize, cancellationToken);
+
+        return Result<PagedResult<LoanApplication>>.Success(new PagedResult<LoanApplication>(
             loanApplications,
             PageNumber: query.PageNumber,
             PageSize: query.PageSize,
-            TotalCount: totalCount);
- 
-        return Result<PagedResult<LoanApplication>>.Success(pagedResult);
+            TotalCount: totalCount));
+
     }
 }

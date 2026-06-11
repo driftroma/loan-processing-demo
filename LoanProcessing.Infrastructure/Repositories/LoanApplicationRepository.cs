@@ -13,15 +13,20 @@ public class LoanApplicationRepository : ILoanApplicationRepository
     {
         _dbContext = dbContext;
     }
-    public async Task<LoanApplication?> GetByIdAsync(Guid id,CancellationToken cancellationToken = default)
+    public async Task<LoanApplication?> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
     {
         return await _dbContext.LoanApplications
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken: cancellationToken);
     }
 
-    public async Task<IReadOnlyList<LoanApplication>> GetPageAsync(int  pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<LoanApplication>> GetPageAsync(
+        int  pageNumber,
+        int pageSize, 
+        CancellationToken cancellationToken = default)
     {
-        return await _dbContext.LoanApplications
+        return   await _dbContext.LoanApplications
             .AsNoTracking()
             .OrderByDescending(x => x.CreatedAt)
             .ThenBy(x => x.Id)
@@ -30,12 +35,15 @@ public class LoanApplicationRepository : ILoanApplicationRepository
             .ToListAsync(cancellationToken);
     }
 
-    public async Task AddAsync(LoanApplication application,CancellationToken cancellationToken = default)
+    public async Task AddAsync(
+        LoanApplication application,
+        CancellationToken cancellationToken = default)
     {
         await _dbContext.LoanApplications.AddAsync(application, cancellationToken);
     }
 
-    public Task<int> CountAsync(CancellationToken cancellationToken = default)
+    public Task<int> CountAsync(
+        CancellationToken cancellationToken = default)
     {
         return  _dbContext.LoanApplications.CountAsync(cancellationToken);
     }
