@@ -27,7 +27,7 @@ public class LoanContractsController : ControllerBase
         var query = new GetAllLoanContractsQuery(
             request.PageNumber,
             request.PageSize);
-        var contractsResult = await _loanContractService.GetLoanContractsAsync(query);
+        var contractsResult = await _loanContractService.GetLoanContractsAsync(query,cancellationToken);
         if (contractsResult.IsFailed)
         {
             return BadRequest(new
