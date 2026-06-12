@@ -4,39 +4,48 @@ using LoanProcessing.Application.LoanContracts;
 using LoanProcessing.Infrastructure;
 using Microsoft.OpenApi.Models;
 
-var builder = WebApplication.CreateBuilder(args);
+namespace LoanProcessing.Bootstrap;
 
-builder.Services.AddControllers();
-
-builder.Services.AddEndpointsApiExplorer();
-
-builder.Services.AddSwaggerGen(options =>
+public class Program
 {
-    options.SwaggerDoc("v1", new OpenApiInfo
+    public static void Main(string[] args)
     {
-        Title = "Loan Processing API",
-        Version = "v1",
-        Description = "Demo API for loan application and loan contract processing"
-    });
-});
+        
+        var builder = WebApplication.CreateBuilder(args);
 
-// Application services
-builder.Services.AddScoped<ILoanApplicationService, LoanApplicationService>();
-builder.Services.AddScoped<ILoanContractService, LoanContractService>();
+        builder.Services.AddControllers();
 
-// Infrastructure: DbContext, repositories, UnitOfWork
-builder.Services.AddLoanProcessingInfrastructure(builder.Configuration);
+        builder.Services.AddEndpointsApiExplorer();
 
-var app = builder.Build();
+        builder.Services.AddSwaggerGen(options =>
+        {
+            options.SwaggerDoc("v1", new OpenApiInfo
+            {
+                Title = "Loan Processing API",
+                Version = "v1",
+                Description = "Demo API for loan application and loan contract processing"
+            });
+        });
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
+        // Application services
+        builder.Services.AddScoped<ILoanApplicationService, LoanApplicationService>();
+        builder.Services.AddScoped<ILoanContractService, LoanContractService>();
+
+        // Infrastructure: DbContext, repositories, UnitOfWork
+        builder.Services.AddLoanProcessingInfrastructure(builder.Configuration);
+
+        var app = builder.Build();
+
+        if (app.Environment.IsDevelopment())
+        {
+            app.UseSwagger();
+            app.UseSwaggerUI();
+        }
+
+        app.UseHttpsRedirection();
+
+        app.MapControllers();
+
+        app.Run();
+    }
 }
-
-app.UseHttpsRedirection();
-
-app.MapControllers();
-
-app.Run();
