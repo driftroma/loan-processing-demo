@@ -1,6 +1,7 @@
 ﻿using LoanProcessing.Application.Common;
 using LoanProcessing.Application.LoanApplications;
 using LoanProcessing.Application.LoanApplications.Commands;
+using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Application.Tests.Fake;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
@@ -217,6 +218,122 @@ public class LoanApplicationServiceTests
         Assert.Equal(NotFoundErrors.LoanApplicationNotFound.Code, result.Error.Code);
         Assert.Equal(NotFoundErrors.LoanApplicationNotFound.Type, result.Error.Type);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
+    }
+    
+    #endregion
+
+    #region Get
+    [Fact]
+    public async Task GetLoanApplicationByIdAsync_ShouldReturnApplication_WhenExists()
+    {
+        //arrange
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LoanApplicationService(repository, unitOfWork);
+        var loanApplication = CreateDraftLoanApplication();
+        await repository.AddAsync(loanApplication);
+        var getLoanApplicationQuery = new GetLoanApplicationByIdQuery(loanApplication.Id);
+
+        //act
+        var getLoanApplicationResult = await service.GetLoanApplicationByIdAsync(getLoanApplicationQuery);
+        Assert.True(getLoanApplicationResult.IsSuccess);
+        var loanApplicationExisted = getLoanApplicationResult.Value!;
+        
+        //assert
+        Assert.True(getLoanApplicationResult.IsSuccess);
+        Assert.Equal(loanApplication.Id,loanApplicationExisted.Id );
+        Assert.Equal(loanApplication.TermMonths,loanApplicationExisted.TermMonths );
+        Assert.Equal(loanApplication.RequestedAmount,loanApplicationExisted.RequestedAmount );
+        Assert.Equal(loanApplication.CreatedAt,loanApplicationExisted.CreatedAt );
+        Assert.Equal(loanApplication.Status,loanApplicationExisted.Status );
+    }
+    
+    [Fact]
+    public async Task GetLoanApplicationByIdAsync_ShouldReturnNotFound_WhenDoesNotExist()
+    {
+        //arrange
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LoanApplicationService(repository, unitOfWork);
+        var getLoanApplicationQuery = new GetLoanApplicationByIdQuery(Guid.NewGuid());
+
+        //act
+        var getLoanApplicationResult = await service.GetLoanApplicationByIdAsync(getLoanApplicationQuery);
+        
+        //assert
+        Assert.True(getLoanApplicationResult.IsFailed);
+        Assert.Equal(NotFoundErrors.LoanApplicationNotFound.Code,getLoanApplicationResult.Error.Code );
+        Assert.Equal(NotFoundErrors.LoanApplicationNotFound.Type,getLoanApplicationResult.Error.Type );
+    }
+    
+    [Fact]
+    public async Task GetLoanApplicationsAsync_ShouldReturnPagedList()
+    {
+        //arrange
+        const int pageNumber = 1;
+        const int pageSize = 10;
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LoanApplicationService(repository, unitOfWork);
+        var loanApplication = CreateDraftLoanApplication();
+        await repository.AddAsync(loanApplication);
+        var getLoanApplicationsQuery = new GetAllLoanApplicationsQuery(pageNumber,pageSize);
+
+        //act
+        var getLoanApplicationsResult = await service.GetLoanApplicationsAsync(getLoanApplicationsQuery);
+        Assert.True(getLoanApplicationsResult.IsSuccess);
+        var loanApplicationsList = getLoanApplicationsResult.Value!;
+        Assert.Equal(1,loanApplicationsList.TotalCount );
+        var loanApplicationExisted = loanApplicationsList.Items.Single();
+        Assert.NotEmpty(loanApplicationsList.Items);
+        
+        //assert
+        
+        Assert.Equal(loanApplication.Id,loanApplicationExisted.Id );
+        Assert.Equal(pageNumber,loanApplicationsList.PageNumber );
+        Assert.Equal(pageSize,loanApplicationsList.PageSize );
+    }
+    
+    [Fact]
+    public async Task GetLoanApplicationsAsync_ShouldFail_WhenPageNumberInvalid()
+    {
+        //arrange
+        const int pageNumber = -1;
+        const int pageSize = 10;
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LoanApplicationService(repository, unitOfWork);
+        var loanApplication = CreateDraftLoanApplication();
+        await repository.AddAsync(loanApplication);
+        var getLoanApplicationsQuery = new GetAllLoanApplicationsQuery(pageNumber,pageSize);
+
+        //act
+        var getLoanApplicationsResult = await service.GetLoanApplicationsAsync(getLoanApplicationsQuery);
+        //assert
+        Assert.True(getLoanApplicationsResult.IsFailed);
+        Assert.Equal(PagedResultErrors.InvalidPageNumber.Code,getLoanApplicationsResult.Error.Code );
+        Assert.Equal(PagedResultErrors.InvalidPageNumber.Type,getLoanApplicationsResult.Error.Type );
+    }
+    
+    [Fact]
+    public async Task GetLoanApplicationsAsync_ShouldFail_WhenPageSizeInvalid()
+    {
+        //arrange
+        const int pageNumber = 1;
+        const int pageSize = 0;
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var service = new LoanApplicationService(repository, unitOfWork);
+        var loanApplication = CreateDraftLoanApplication();
+        await repository.AddAsync(loanApplication);
+        var getLoanApplicationsQuery = new GetAllLoanApplicationsQuery(pageNumber,pageSize);
+
+        //act
+        var getLoanApplicationsResult = await service.GetLoanApplicationsAsync(getLoanApplicationsQuery);
+        //assert
+        Assert.True(getLoanApplicationsResult.IsFailed);
+        Assert.Equal(PagedResultErrors.InvalidPageSize.Code,getLoanApplicationsResult.Error.Code );
+        Assert.Equal(PagedResultErrors.InvalidPageSize.Type,getLoanApplicationsResult.Error.Type );
     }
     
     #endregion
