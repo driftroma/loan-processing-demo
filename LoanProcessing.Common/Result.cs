@@ -29,16 +29,7 @@ public class Result
     {
         return new Result(true, null);
     }
-
-    public static Result Failed(string message)
-    {
-        return new Result(
-            false,
-            new AppError(
-                Code: "General.Error",
-                Message: message,
-                Type: ErrorType.Validation));
-    }
+    
     
     public static Result Failed(AppError error)
     {
@@ -83,17 +74,7 @@ public class Result<T>
             value,
             null);
     }
-
-    public static Result<T> Failed(string message)
-    {
-        return new Result<T>(
-            false,
-            default,
-            new AppError(
-                Code: "General.Error",
-                Message: message,
-                Type: ErrorType.Validation));
-    }
+    
     
     public static Result<T> Failed(AppError error)
     {

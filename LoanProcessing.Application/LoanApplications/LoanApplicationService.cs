@@ -28,7 +28,7 @@ public class LoanApplicationService : ILoanApplicationService
             command.TermMonths, command.RequestedAmount, command.CreatedAt);
         if (createResult.IsFailed)
         {
-            return Result<Guid>.Failed(createResult.Message);
+            return Result<Guid>.Failed(createResult.Error);
         }
 
         var loanApplication = createResult.Value!;
@@ -44,7 +44,7 @@ public class LoanApplicationService : ILoanApplicationService
         var loanApplication = await _loanApplicationRepository.GetByIdAsync(command.LoanApplicationId, cancellationToken);
         if (loanApplication is null)
         {
-            return Result.Failed(NotFoundErrors.LoanApplicationNotFoundError);
+            return Result.Failed(NotFoundErrors.LoanApplicationNotFound);
         }
 
         var result = loanApplication.Submit(command.SubmittedAt);
@@ -63,7 +63,7 @@ public class LoanApplicationService : ILoanApplicationService
         var loanApplication = await _loanApplicationRepository.GetByIdAsync(command.LoanApplicationId, cancellationToken);
         if (loanApplication is null)
         {
-            return Result.Failed(NotFoundErrors.LoanApplicationNotFoundError);
+            return Result.Failed(NotFoundErrors.LoanApplicationNotFound);
         }
 
         var result = loanApplication.Reject(command.RejectedAt,command.Reason);
@@ -101,7 +101,7 @@ public class LoanApplicationService : ILoanApplicationService
         var loanApplication = await _loanApplicationRepository.GetByIdAsync(query.LoanApplicationId, cancellationToken);
         if (loanApplication is null)
         {
-            return Result<LoanApplication>.Failed(NotFoundErrors.LoanApplicationNotFoundError);
+            return Result<LoanApplication>.Failed(NotFoundErrors.LoanApplicationNotFound);
         }
 
         return  Result<LoanApplication>.Success(loanApplication);

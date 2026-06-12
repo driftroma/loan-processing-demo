@@ -59,7 +59,8 @@ public class LoanContractServiceTests
         //assert
         Assert.True(createContractResult.IsFailed);
         Assert.Empty(loanContractRepository.Items);
-        Assert.Equal(NotFoundErrors.LoanApplicationNotFound, createContractResult.Message);
+        Assert.Equal(NotFoundErrors.LoanApplicationNotFound.Code, createContractResult.Error.Code);
+        Assert.Equal(NotFoundErrors.LoanApplicationNotFound.Type, createContractResult.Error.Type);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     
@@ -85,7 +86,8 @@ public class LoanContractServiceTests
         //assert
         Assert.True(createContractResult.IsFailed);
         Assert.Empty(loanContractRepository.Items);
-        Assert.Equal(LoanErrors.LoanApplicationStatusInvalid,createContractResult.Message);
+        Assert.Equal(LoanErrors.LoanApplicationStatusInvalid.Code,createContractResult.Error.Code);
+        Assert.Equal(LoanErrors.LoanApplicationStatusInvalid.Type,createContractResult.Error.Type);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
 
@@ -142,7 +144,8 @@ public class LoanContractServiceTests
         var registerPaymentResult = await loanContractService.RegisterPaymentAsync(registerPaymentCommand);
         //assert
         Assert.True(registerPaymentResult.IsFailed);
-        Assert.Equal(NotFoundErrors.LoanContractNotFound,registerPaymentResult.Message);
+        Assert.Equal(NotFoundErrors.LoanContractNotFound.Code,registerPaymentResult.Error.Code);
+        Assert.Equal(NotFoundErrors.LoanContractNotFound.Type,registerPaymentResult.Error.Type);
         Assert.Empty(loanContractRepository.Items);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
@@ -168,7 +171,8 @@ public class LoanContractServiceTests
         var registerPaymentResult = await loanContractService.RegisterPaymentAsync(registerPaymentCommand);
         //assert
         Assert.True(registerPaymentResult.IsFailed);
-        Assert.Equal(PaymentErrors.PaymentAmountIsNegative,registerPaymentResult.Message);
+        Assert.Equal(PaymentErrors.PaymentAmountIsNegative.Code,registerPaymentResult.Error.Code);
+        Assert.Equal(PaymentErrors.PaymentAmountIsNegative.Type,registerPaymentResult.Error.Type);
         Assert.Empty(loanContract.Payments);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
@@ -217,7 +221,8 @@ public class LoanContractServiceTests
         var debtResult = await loanContractService.GetDebtAsync(getDebtQuery);
         //assert
         Assert.True(debtResult.IsFailed);
-        Assert.Equal(NotFoundErrors.LoanContractNotFound,debtResult.Message);
+        Assert.Equal(NotFoundErrors.LoanContractNotFound.Code,debtResult.Error.Code);
+        Assert.Equal(NotFoundErrors.LoanContractNotFound.Type,debtResult.Error.Type);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     
@@ -243,7 +248,8 @@ public class LoanContractServiceTests
         var result = await service.GetDebtAsync(query);
 
         Assert.True(result.IsFailed);
-        Assert.Equal(PaymentErrors.PaymentDateEmpty, result.Message);
+        Assert.Equal(PaymentErrors.PaymentDateEmpty.Code, result.Error.Code);
+        Assert.Equal(PaymentErrors.PaymentDateEmpty.Type, result.Error.Type);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     
@@ -296,7 +302,8 @@ public class LoanContractServiceTests
         var closeContractResult = await loanContractService.CloseContractAsync(closeContractCommand);
         //assert
         Assert.True(closeContractResult.IsFailed);
-        Assert.Equal(PaymentErrors.ExistNotPaidOffPayment, closeContractResult.Message);
+        Assert.Equal(PaymentErrors.ExistNotPaidOffPayment.Code, closeContractResult.Error.Code);
+        Assert.Equal(PaymentErrors.ExistNotPaidOffPayment.Type, closeContractResult.Error.Type);
         Assert.Equal(LoanContractStatus.Active, storedContract.Status);
         Assert.Null(storedContract.CloseDate);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
@@ -321,7 +328,8 @@ public class LoanContractServiceTests
         var result = await service.CloseContractAsync(command);
 
         Assert.True(result.IsFailed);
-        Assert.Equal(NotFoundErrors.LoanContractNotFound, result.Message);
+        Assert.Equal(NotFoundErrors.LoanContractNotFound.Code, result.Error.Code);
+        Assert.Equal(NotFoundErrors.LoanContractNotFound.Type, result.Error.Type);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
 

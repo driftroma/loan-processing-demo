@@ -34,7 +34,7 @@ public class LoanContractService : ILoanContractService
         var createContractResult =  LoanContract.CreateFromApprovedApplication(loanApplication,command.StartDate);
         if (createContractResult.IsFailed)
         {
-            return Result<Guid>.Failed(createContractResult.Message);
+            return Result<Guid>.Failed(createContractResult.Error);
         }
 
         var loanContract = createContractResult.Value!;

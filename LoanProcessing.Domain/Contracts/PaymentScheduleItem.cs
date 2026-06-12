@@ -16,20 +16,20 @@ public class PaymentScheduleItem
     internal PaymentScheduleItem(int installmentNumber, DateTime dueDate, decimal amountDue,Guid loanContractId)
     {
         if (loanContractId == Guid.Empty)
-            throw new ArgumentException(PaymentErrors.LoanContractIdEmpty);
+            throw new ArgumentException(PaymentErrors.LoanContractIdEmpty.Message);
         
         if (installmentNumber <= 0)
         {
-            throw new ArgumentException(PaymentScheduleItemErrors.InstallmentNumberInvalid);
+            throw new ArgumentException(PaymentScheduleItemErrors.InstallmentNumberInvalid.Message);
         }
 
         if (dueDate == default)
         {
-            throw new ArgumentException(PaymentScheduleItemErrors.PaymentDateEmpty);
+            throw new ArgumentException(PaymentScheduleItemErrors.PaymentDateEmpty.Message);
         }
         if (amountDue <= 0)
         {
-            throw new ArgumentException(PaymentScheduleItemErrors.AmountInvalid);
+            throw new ArgumentException(PaymentScheduleItemErrors.AmountInvalid.Message);
         }
         Id = Guid.NewGuid();
         InstallmentNumber = installmentNumber;

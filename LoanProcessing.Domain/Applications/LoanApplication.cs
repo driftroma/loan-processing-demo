@@ -69,7 +69,7 @@ public class LoanApplication
     {
         if (!CanSubmit)
         {
-            return Result.Failed(LoanApplicationErrors.NotSubmitted);
+            return Result.Failed(LoanApplicationErrors.CannotSubmitNotDraft);
         }
         if (submittedAt.Kind != DateTimeKind.Utc)
         {
@@ -88,7 +88,7 @@ public class LoanApplication
     {
         if (!CanReject)
         {
-            return Result.Failed(LoanApplicationErrors.NotRejected);
+            return Result.Failed(LoanApplicationErrors.CannotRejectNotSubmitted);
         }
         if (string.IsNullOrWhiteSpace(reason))
         {
@@ -118,7 +118,7 @@ public class LoanApplication
     {
         if (!CanApprove)
         {
-            return Result.Failed(LoanApplicationErrors.NotApproved);
+            return Result.Failed(LoanApplicationErrors.CannotApproveNotSubmitted);
         }
         if (approvedAt.Kind != DateTimeKind.Utc)
         {

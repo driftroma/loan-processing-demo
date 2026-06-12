@@ -72,14 +72,14 @@ public class LoanContract
         
         var canCreateResult = EnsureCanCreateFrom(loanApplication, startDate);
         if (canCreateResult.IsFailed)
-            return Result<LoanContract>.Failed(canCreateResult.Message);
+            return Result<LoanContract>.Failed(canCreateResult.Error);
         
         var scheduleCanBeBuiltResult = EnsureScheduleCanBeBuilt(
             loanApplication.RequestedAmount,
             loanApplication.TermMonths);
 
         if (scheduleCanBeBuiltResult.IsFailed)
-            return Result<LoanContract>.Failed(scheduleCanBeBuiltResult.Message);
+            return Result<LoanContract>.Failed(scheduleCanBeBuiltResult.Error);
         var contractId = Guid.NewGuid();
         var scheduleItems = BuildSchedule(
             startDate,
@@ -92,7 +92,7 @@ public class LoanContract
             loanApplication.RequestedAmount,
             loanApplication.TermMonths);
         if (scheduleValidationResult.IsFailed)
-            return Result<LoanContract>.Failed(scheduleValidationResult.Message);
+            return Result<LoanContract>.Failed(scheduleValidationResult.Error);
         
         var contract =  new LoanContract(
             contractId,

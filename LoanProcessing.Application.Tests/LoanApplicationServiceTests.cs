@@ -59,7 +59,8 @@ public class LoanApplicationServiceTests
         var result = await service.CreateAsync(command);
 
         Assert.True(result.IsFailed);
-        Assert.Equal(LoanApplicationErrors.BorrowerIdInvalid, result.Message);
+        Assert.Equal(LoanApplicationErrors.BorrowerIdInvalid.Code, result.Error.Code);
+        Assert.Equal(LoanApplicationErrors.BorrowerIdInvalid.Type, result.Error.Type);
         Assert.Empty(repository.Items);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
@@ -107,7 +108,8 @@ public class LoanApplicationServiceTests
         var applications = repository.Items;
         //assert
         Assert.True(submitResult.IsFailed);
-        Assert.Equal(NotFoundErrors.LoanApplicationNotFound, submitResult.Message);
+        Assert.Equal(NotFoundErrors.LoanApplicationNotFound.Code, submitResult.Error.Code);
+        Assert.Equal(NotFoundErrors.LoanApplicationNotFound.Type, submitResult.Error.Type);
         Assert.Empty(applications);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
@@ -159,7 +161,8 @@ public class LoanApplicationServiceTests
         var storedApplication  = repository.Items.Single();
         //assert
         Assert.True(approvedResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.NotApproved, approvedResult.Message);
+        Assert.Equal(LoanApplicationErrors.CannotApproveNotSubmitted.Code, approvedResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.CannotApproveNotSubmitted.Type, approvedResult.Error.Type);
         Assert.Null(storedApplication.ApprovedAt);
         Assert.Equal(LoanApplicationStatus.Draft, storedApplication.Status);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
@@ -211,7 +214,8 @@ public class LoanApplicationServiceTests
         var result = await service.RejectAsync(command);
 
         Assert.True(result.IsFailed);
-        Assert.Equal(NotFoundErrors.LoanApplicationNotFound, result.Message);
+        Assert.Equal(NotFoundErrors.LoanApplicationNotFound.Code, result.Error.Code);
+        Assert.Equal(NotFoundErrors.LoanApplicationNotFound.Type, result.Error.Type);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     

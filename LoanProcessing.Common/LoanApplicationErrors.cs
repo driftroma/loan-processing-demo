@@ -2,18 +2,69 @@
 
 public static class LoanApplicationErrors
 {
-    public const string NotApproved = "Невалидный статус заявки. Необходим статус Submitted";
-    public const string NotSubmitted = "Невалидный статус заявки. Необходим статус Draft";
-    public const string NotRejected = "Невалидный статус заявки. Необходим статус Submitted";
-    public const string EmptyReasonForRejected = "Для отклоненной заявки необходимо указать причину";
-    public const string BorrowerIdInvalid = "Пустой идентификатор клиента";
-    public const string TermMonthInvalid = "Недопустимое число месяцев";
-    public const string RequestedAmountInvalid = "Недопустимая сумма заявки на кредит";
-    public const string  SubmittedAtInvalid = "Дата отправки меньше даты начала заявки";
-    public const string  RejectedAtInvalid = "Дата отклонения меньше  отправки";
-    public const string  ApprovedAtInvalid = "Дата утверждения меньше  отправки";
-    public const string  CreatedAtEmpty = "Дата создания не должна быть пустой";
-    public const string  SubmittedAtMissing = "Дата отправки не заполнена";
-    public const string  UtcFormatDateInvalid = "Дата создания должна быть в UTC";
+    public static readonly AppError CannotApproveNotSubmitted = new(
+        Code: "LoanApplication.CannotApproveNotSubmitted",
+        Message: "Невалидный статус заявки. Для утверждения необходим статус Submitted.",
+        Type: ErrorType.Conflict);
+
+    public static readonly AppError CannotSubmitNotDraft = new(
+        Code: "LoanApplication.CannotSubmitNotDraft",
+        Message: "Невалидный статус заявки. Для отправки необходим статус Draft.",
+        Type: ErrorType.Conflict);
+
+    public static readonly AppError CannotRejectNotSubmitted = new(
+        Code: "LoanApplication.CannotRejectNotSubmitted",
+        Message: "Невалидный статус заявки. Для отклонения необходим статус Submitted.",
+        Type: ErrorType.Conflict);
+
+    public static readonly AppError EmptyReasonForRejected = new(
+        Code: "LoanApplication.EmptyRejectReason",
+        Message: "Для отклоненной заявки необходимо указать причину.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError BorrowerIdInvalid = new(
+        Code: "LoanApplication.BorrowerIdInvalid",
+        Message: "Пустой идентификатор клиента.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError TermMonthInvalid = new(
+        Code: "LoanApplication.TermMonthInvalid",
+        Message: "Недопустимое число месяцев.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError RequestedAmountInvalid = new(
+        Code: "LoanApplication.RequestedAmountInvalid",
+        Message: "Недопустимая сумма заявки на кредит.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError SubmittedAtInvalid = new(
+        Code: "LoanApplication.SubmittedAtInvalid",
+        Message: "Дата отправки меньше даты создания заявки.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError RejectedAtInvalid = new(
+        Code: "LoanApplication.RejectedAtInvalid",
+        Message: "Дата отклонения меньше даты отправки.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError ApprovedAtInvalid = new(
+        Code: "LoanApplication.ApprovedAtInvalid",
+        Message: "Дата утверждения меньше даты отправки.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError CreatedAtEmpty = new(
+        Code: "LoanApplication.CreatedAtEmpty",
+        Message: "Дата создания не должна быть пустой.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError SubmittedAtMissing = new(
+        Code: "LoanApplication.SubmittedAtMissing",
+        Message: "Дата отправки не заполнена.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError UtcFormatDateInvalid = new(
+        Code: "LoanApplication.UtcFormatDateInvalid",
+        Message: "Дата создания должна быть в UTC.",
+        Type: ErrorType.Validation);
 }
 

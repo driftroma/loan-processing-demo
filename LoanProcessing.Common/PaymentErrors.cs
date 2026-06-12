@@ -2,13 +2,33 @@ namespace LoanProcessing.Common;
 
 public static class PaymentErrors
 {
-    public const string PaymentDateEmpty = "Дата платежа не заполнена";
-    public const string LoanContractIdEmpty = ("Идентификатор договора пустой.");
-    public const string PaymentAmountIsNegative = "Сумма платежа должна быть положительная";
-    public const string PaymentAmountIsGreaterThanRemainingAmount = "Сумма платежа больше остатка по договору";
-    public const string PaymentDateEarlierStartDateOfContract = "Дата платежа не может быть меньше даты начала договора";
-    public const string ExistNotPaidOffPayment = "По договору есть непогашенные платежи";
-    
-   
-  
+    public static readonly AppError PaymentDateEmpty = new(
+        Code: "Payment.DateEmpty",
+        Message: "Дата платежа не заполнена.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError LoanContractIdEmpty = new(
+        Code: "Payment.LoanContractIdEmpty",
+        Message: "Идентификатор договора пустой.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError PaymentAmountIsNegative = new(
+        Code: "Payment.AmountIsNegative",
+        Message: "Сумма платежа должна быть положительная.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError PaymentAmountIsGreaterThanRemainingAmount = new(
+        Code: "Payment.AmountIsGreaterThanRemainingAmount",
+        Message: "Сумма платежа больше остатка по договору.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError PaymentDateEarlierStartDateOfContract = new(
+        Code: "Payment.DateEarlierThanContractStartDate",
+        Message: "Дата платежа не может быть меньше даты начала договора.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError ExistNotPaidOffPayment = new(
+        Code: "Payment.ExistNotPaidOffPayment",
+        Message: "По договору есть непогашенные платежи.",
+        Type: ErrorType.Conflict);
 }

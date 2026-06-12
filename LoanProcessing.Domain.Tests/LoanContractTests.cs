@@ -32,7 +32,8 @@ public class LoanContractTests
         var result = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
         
         Assert.True(result.IsFailed);
-        Assert.Equal(LoanErrors.LoanApplicationStatusInvalid, result.Message);
+        Assert.Equal(LoanErrors.LoanApplicationStatusInvalid.Code, result.Error.Code);
+        Assert.Equal(LoanErrors.LoanApplicationStatusInvalid.Type, result.Error.Type);
     }
     
     [Fact]
@@ -41,7 +42,8 @@ public class LoanContractTests
         var loanApplication = GenerateSubmittedLoanApplication();
         var result = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
         Assert.True(result.IsFailed);
-        Assert.Equal(LoanErrors.LoanApplicationStatusInvalid, result.Message);
+        Assert.Equal(LoanErrors.LoanApplicationStatusInvalid.Code, result.Error.Code);
+        Assert.Equal(LoanErrors.LoanApplicationStatusInvalid.Type, result.Error.Type);
     }
     
     [Fact]
@@ -51,7 +53,8 @@ public class LoanContractTests
         var result = LoanContract.CreateFromApprovedApplication(loanApplication,StartDateContract);
         
         Assert.True(result.IsFailed);
-        Assert.Equal(LoanErrors.LoanApplicationStatusInvalid, result.Message);
+        Assert.Equal(LoanErrors.LoanApplicationStatusInvalid.Code, result.Error.Code);
+        Assert.Equal(LoanErrors.LoanApplicationStatusInvalid.Type, result.Error.Type);
     }
     
     [Fact]
@@ -62,7 +65,8 @@ public class LoanContractTests
         var result =  LoanContract.CreateFromApprovedApplication(loanApplication,startDate);
         
         Assert.True(result.IsFailed);
-        Assert.Equal(LoanErrors.StartDateEmpty, result.Message);
+        Assert.Equal(LoanErrors.StartDateEmpty.Code, result.Error.Code);
+        Assert.Equal(LoanErrors.StartDateEmpty.Type, result.Error.Type);
     }
     
     [Fact]
@@ -72,7 +76,8 @@ public class LoanContractTests
         var result = LoanContract.CreateFromApprovedApplication(loanApplication,ApproveDateLoanApplication.AddDays(-1));
         
         Assert.True(result.IsFailed);
-        Assert.Equal(LoanErrors.StartDateInvalid, result.Message);
+        Assert.Equal(LoanErrors.StartDateInvalid.Code, result.Error.Code);
+        Assert.Equal(LoanErrors.StartDateInvalid.Type, result.Error.Type);
     }
     
     [Fact]
@@ -172,7 +177,8 @@ public class LoanContractTests
             StartDateContract);
 
         Assert.True(result.IsFailed);
-        Assert.Equal(LoanErrors.AmountTooSmallForTerm, result.Message);
+        Assert.Equal(LoanErrors.AmountTooSmallForTerm.Code, result.Error.Code);
+        Assert.Equal(LoanErrors.AmountTooSmallForTerm.Type, result.Error.Type);
     }
     
     
@@ -207,7 +213,8 @@ public class LoanContractTests
         var resultPayment = loanContract.RegisterPayment(StartDateContract.AddDays(1), amount);
         
         Assert.True(resultPayment.IsFailed);
-        Assert.Equal(LoanErrors.LoanContractIsClosed,resultPayment.Message);
+        Assert.Equal(LoanErrors.LoanContractIsClosed.Code,resultPayment.Error.Code);
+        Assert.Equal(LoanErrors.LoanContractIsClosed.Type,resultPayment.Error.Type);
     }
     
     [Fact]
@@ -219,7 +226,8 @@ public class LoanContractTests
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
    
         Assert.True(resultPayment.IsFailed);
-        Assert.Equal(PaymentErrors.PaymentDateEmpty,resultPayment.Message);
+        Assert.Equal(PaymentErrors.PaymentDateEmpty.Code,resultPayment.Error.Code);
+        Assert.Equal(PaymentErrors.PaymentDateEmpty.Type,resultPayment.Error.Type);
         Assert.Empty(loanContract.Payments);
     }
     
@@ -232,7 +240,8 @@ public class LoanContractTests
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
    
         Assert.True(resultPayment.IsFailed);
-        Assert.Equal(PaymentErrors.PaymentDateEarlierStartDateOfContract,resultPayment.Message);
+        Assert.Equal(PaymentErrors.PaymentDateEarlierStartDateOfContract.Code,resultPayment.Error.Code);
+        Assert.Equal(PaymentErrors.PaymentDateEarlierStartDateOfContract.Type,resultPayment.Error.Type);
         Assert.Empty(loanContract.Payments);
     }
     
@@ -245,7 +254,8 @@ public class LoanContractTests
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
    
         Assert.True(resultPayment.IsFailed);
-        Assert.Equal(PaymentErrors.PaymentAmountIsNegative,resultPayment.Message);
+        Assert.Equal(PaymentErrors.PaymentAmountIsNegative.Code,resultPayment.Error.Code);
+        Assert.Equal(PaymentErrors.PaymentAmountIsNegative.Type,resultPayment.Error.Type);
         Assert.Empty(loanContract.Payments);
     }
     
@@ -258,7 +268,8 @@ public class LoanContractTests
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
    
         Assert.True(resultPayment.IsFailed);
-        Assert.Equal(PaymentErrors.PaymentAmountIsNegative,resultPayment.Message);
+        Assert.Equal(PaymentErrors.PaymentAmountIsNegative.Code,resultPayment.Error.Code);
+        Assert.Equal(PaymentErrors.PaymentAmountIsNegative.Type,resultPayment.Error.Type);
         Assert.Empty(loanContract.Payments);
     }
     
@@ -271,7 +282,8 @@ public class LoanContractTests
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount);
    
         Assert.True(resultPayment.IsFailed);
-        Assert.Equal(PaymentErrors.PaymentAmountIsGreaterThanRemainingAmount,resultPayment.Message);
+        Assert.Equal(PaymentErrors.PaymentAmountIsGreaterThanRemainingAmount.Code,resultPayment.Error.Code);
+        Assert.Equal(PaymentErrors.PaymentAmountIsGreaterThanRemainingAmount.Type,resultPayment.Error.Type);
         Assert.Empty(loanContract.Payments);
     }
     
@@ -297,7 +309,8 @@ public class LoanContractTests
         var result = loanContract.RegisterPayment(paymentDate.AddDays(1), 1);
 
         Assert.True(result.IsFailed);
-        Assert.Equal(LoanErrors.LoanIsPaidOff, result.Message);
+        Assert.Equal(LoanErrors.LoanIsPaidOff.Code, result.Error.Code);
+        Assert.Equal(LoanErrors.LoanIsPaidOff.Type, result.Error.Type);
     }
     
     
@@ -393,7 +406,8 @@ public class LoanContractTests
         var result = loanContract.DebtOn(default);
 
         Assert.True(result.IsFailed);
-        Assert.Equal(PaymentErrors.PaymentDateEmpty, result.Message);
+        Assert.Equal(PaymentErrors.PaymentDateEmpty.Code, result.Error.Code);
+        Assert.Equal(PaymentErrors.PaymentDateEmpty.Type, result.Error.Type);
     }
     
     
@@ -425,7 +439,8 @@ public class LoanContractTests
         var resultCloseContract = loanContract.CloseLoanContract(paymentDate);
    
         Assert.True(resultCloseContract.IsFailed);
-        Assert.Equal(PaymentErrors.ExistNotPaidOffPayment,resultCloseContract.Message);
+        Assert.Equal(PaymentErrors.ExistNotPaidOffPayment.Code,resultCloseContract.Error.Code);
+        Assert.Equal(PaymentErrors.ExistNotPaidOffPayment.Type,resultCloseContract.Error.Type);
         Assert.Equal(LoanContractStatus.Active,loanContract.Status);
         Assert.Null(loanContract.CloseDate);
     }
@@ -455,7 +470,8 @@ public class LoanContractTests
         var againTryCloseContract = loanContract.CloseLoanContract(paymentDate.AddDays(1));
    
         Assert.True(againTryCloseContract.IsFailed);
-        Assert.Equal(LoanErrors.LoanContractIsClosed ,againTryCloseContract.Message);
+        Assert.Equal(LoanErrors.LoanContractIsClosed.Code ,againTryCloseContract.Error.Code);
+        Assert.Equal(LoanErrors.LoanContractIsClosed.Type ,againTryCloseContract.Error.Type);
         Assert.Equal(LoanContractStatus.Closed,loanContract.Status);
         Assert.Equal(paymentDate,loanContract.CloseDate);
     }
@@ -470,7 +486,8 @@ public class LoanContractTests
         var resultCloseContract = loanContract.CloseLoanContract(StartDateContract.AddDays(-1));
    
         Assert.True(resultCloseContract.IsFailed);
-        Assert.Equal(LoanErrors.LoanContractClosedDateEarlierStartDate  ,resultCloseContract.Message);
+        Assert.Equal(LoanErrors.LoanContractClosedDateEarlierStartDate.Code ,resultCloseContract.Error.Code);
+        Assert.Equal(LoanErrors.LoanContractClosedDateEarlierStartDate.Type ,resultCloseContract.Error.Type);
         Assert.Equal(LoanContractStatus.Active,loanContract.Status);
         Assert.Null(loanContract.CloseDate);
 
@@ -487,7 +504,8 @@ public class LoanContractTests
         var resultCloseContract = loanContract.CloseLoanContract(closedDate);
    
         Assert.True(resultCloseContract.IsFailed);
-        Assert.Equal(LoanErrors.LoanContractClosedDateIsEmpty  ,resultCloseContract.Message);
+        Assert.Equal(LoanErrors.LoanContractClosedDateIsEmpty.Code  ,resultCloseContract.Error.Code);
+        Assert.Equal(LoanErrors.LoanContractClosedDateIsEmpty.Type  ,resultCloseContract.Error.Type);
         Assert.Equal(LoanContractStatus.Active,loanContract.Status);
         Assert.Null(loanContract.CloseDate);
 
@@ -507,8 +525,11 @@ public class LoanContractTests
 
         Assert.True(result.IsFailed);
         Assert.Equal(
-            LoanErrors.LoanContractClosedDateEarlierLastPaymentDate,
-            result.Message);
+            LoanErrors.LoanContractClosedDateEarlierLastPaymentDate.Code,
+            result.Error.Code);
+        Assert.Equal(
+            LoanErrors.LoanContractClosedDateEarlierLastPaymentDate.Type,
+            result.Error.Type);
 
         Assert.Equal(LoanContractStatus.Active, loanContract.Status);
         Assert.Null(loanContract.CloseDate);

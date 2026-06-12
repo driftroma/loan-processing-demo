@@ -4,19 +4,16 @@ namespace LoanProcessing.Application.Common;
 
 public static class NotFoundErrors
 {
-    public const string LoanApplicationNotFound = "Кредитная заявка не найдена";
-    public const string LoanApplicationsNotFound = "Кредитные заявки не найдены";
-    public const string LoanContractNotFound = "Кредитный договор не найден";
-    public static readonly AppError LoanApplicationNotFoundError = new(
+    public static readonly AppError LoanApplicationNotFound = new(
         Code: "LoanApplication.NotFound",
-        Message: LoanApplicationNotFound,
+        Message: "Кредитная заявка не найдена",
         Type: ErrorType.NotFound);
-    public static readonly AppError LoanApplicationsNotFoundError = new(
+    public static readonly AppError LoanApplicationsNotFound = new(
         Code: "LoanApplications.NotFound",
-        Message: LoanApplicationsNotFound,
+        Message: "Кредитные заявки не найдены",
         Type: ErrorType.NotFound);
-    public static readonly AppError LoanContractNotFoundError = new(
+    public static readonly AppError LoanContractNotFound = new(
         Code: "LoanContract.NotFound",
-        Message: LoanContractNotFound,
+        Message: "Кредитный договор не найден",
         Type: ErrorType.NotFound);
 }

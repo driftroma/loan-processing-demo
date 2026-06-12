@@ -39,7 +39,8 @@ public class LoanApplicationTests
         // 3. Act & Assert
         var createApplicationResult =  LoanApplication.Create(borrowerId,TermMonth,RequestAmount,CreatedDate);
         Assert.True(createApplicationResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.BorrowerIdInvalid, createApplicationResult.Message);
+        Assert.Equal(LoanApplicationErrors.BorrowerIdInvalid.Code, createApplicationResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.BorrowerIdInvalid.Type, createApplicationResult.Error.Type);
         
     }
     
@@ -52,7 +53,8 @@ public class LoanApplicationTests
         // 3. Act & Assert
         var createApplicationResult = LoanApplication.Create(BorrowerId,TermMonth,requestAmount,CreatedDate);
         Assert.True(createApplicationResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.RequestedAmountInvalid, createApplicationResult.Message);
+        Assert.Equal(LoanApplicationErrors.RequestedAmountInvalid.Code, createApplicationResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.RequestedAmountInvalid.Type, createApplicationResult.Error.Type);
     }
     
     [Fact]
@@ -65,7 +67,8 @@ public class LoanApplicationTests
         // 3. Act & Assert
         var createApplicationResult = LoanApplication.Create(BorrowerId,TermMonth,requestAmount,CreatedDate);
         Assert.True(createApplicationResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.RequestedAmountInvalid, createApplicationResult.Message);
+        Assert.Equal(LoanApplicationErrors.RequestedAmountInvalid.Code, createApplicationResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.RequestedAmountInvalid.Type, createApplicationResult.Error.Type);
     }
     
     [Fact]
@@ -77,7 +80,8 @@ public class LoanApplicationTests
         // 3. Act & Assert
         var createApplicationResult = LoanApplication.Create(BorrowerId,TermMonth,RequestAmount,createdDate);
         Assert.True(createApplicationResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.CreatedAtEmpty, createApplicationResult.Message);
+        Assert.Equal(LoanApplicationErrors.CreatedAtEmpty.Code, createApplicationResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.CreatedAtEmpty.Type, createApplicationResult.Error.Type);
     }
     
     [Fact]
@@ -90,7 +94,8 @@ public class LoanApplicationTests
         // 3. Act & Assert
         var createApplicationResult = LoanApplication.Create(BorrowerId,termMonth,RequestAmount,CreatedDate);
         Assert.True(createApplicationResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.TermMonthInvalid, createApplicationResult.Message);
+        Assert.Equal(LoanApplicationErrors.TermMonthInvalid.Code, createApplicationResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.TermMonthInvalid.Type, createApplicationResult.Error.Type);
     }
     
     [Fact]
@@ -103,7 +108,8 @@ public class LoanApplicationTests
         // 3. Act & Assert
         var createApplicationResult = LoanApplication.Create(BorrowerId,termMonth,RequestAmount,CreatedDate);
         Assert.True(createApplicationResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.TermMonthInvalid, createApplicationResult.Message);
+        Assert.Equal(LoanApplicationErrors.TermMonthInvalid.Code, createApplicationResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.TermMonthInvalid.Type, createApplicationResult.Error.Type);
     }
     
     [Fact]
@@ -152,7 +158,8 @@ public class LoanApplicationTests
         
         // 3. Assert
         Assert.True(submitTwoTimesResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.NotSubmitted, submitTwoTimesResult.Message);
+        Assert.Equal(LoanApplicationErrors.CannotSubmitNotDraft.Code, submitTwoTimesResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.CannotSubmitNotDraft.Type, submitTwoTimesResult.Error.Type);
         Assert.Null(loanApplication.ApprovedAt);
         Assert.Null(loanApplication.RejectedAt);
     }
@@ -170,7 +177,8 @@ public class LoanApplicationTests
         
         // 3. Assert
         Assert.True(submitResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.SubmittedAtInvalid,submitResult.Message);
+        Assert.Equal(LoanApplicationErrors.SubmittedAtInvalid.Code,submitResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.SubmittedAtInvalid.Type,submitResult.Error.Type);
         Assert.Null(loanApplication.SubmittedAt);
         Assert.Null(loanApplication.ApprovedAt);
         Assert.Null(loanApplication.RejectedAt);
@@ -215,7 +223,8 @@ public class LoanApplicationTests
         
         // 3. Assert
         Assert.True(approveResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.NotApproved,approveResult.Message);
+        Assert.Equal(LoanApplicationErrors.CannotApproveNotSubmitted.Code,approveResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.CannotApproveNotSubmitted.Type,approveResult.Error.Type);
         Assert.Null(loanApplication.ApprovedAt);
         Assert.Null(loanApplication.RejectedAt);
     }
@@ -234,7 +243,8 @@ public class LoanApplicationTests
         
         // 3. Assert
         Assert.True(approvedResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.ApprovedAtInvalid,approvedResult.Message);
+        Assert.Equal(LoanApplicationErrors.ApprovedAtInvalid.Code,approvedResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.ApprovedAtInvalid.Type,approvedResult.Error.Type);
         Assert.Null(loanApplication.ApprovedAt);
         Assert.Null(loanApplication.RejectedAt);
     }
@@ -274,7 +284,8 @@ public class LoanApplicationTests
         
         // 3. Assert
         Assert.True(rejectResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.NotRejected,rejectResult.Message);
+        Assert.Equal(LoanApplicationErrors.CannotRejectNotSubmitted.Code,rejectResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.CannotRejectNotSubmitted.Type,rejectResult.Error.Type);
         Assert.Null(loanApplication.RejectedAt);
         Assert.Null(loanApplication.SubmittedAt);
         Assert.Null(loanApplication.ApprovedAt);
@@ -293,7 +304,8 @@ public class LoanApplicationTests
         
         // 3. Assert
         Assert.True(rejectResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.EmptyReasonForRejected,rejectResult.Message);
+        Assert.Equal(LoanApplicationErrors.EmptyReasonForRejected.Code,rejectResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.EmptyReasonForRejected.Type,rejectResult.Error.Type);
         Assert.Null(loanApplication.RejectedAt);
         Assert.Null(loanApplication.ApprovedAt);
     }
@@ -312,7 +324,8 @@ public class LoanApplicationTests
         
         // 3. Assert
         Assert.True(rejectResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.RejectedAtInvalid,rejectResult.Message);
+        Assert.Equal(LoanApplicationErrors.RejectedAtInvalid.Code,rejectResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.RejectedAtInvalid.Type,rejectResult.Error.Type);
         Assert.Null(loanApplication.RejectedAt);
     }
     
@@ -328,7 +341,8 @@ public class LoanApplicationTests
         // 3. Assert
         Assert.True(rejectResult.IsSuccess);
         Assert.True(approveResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.NotApproved, approveResult.Message);
+        Assert.Equal(LoanApplicationErrors.CannotApproveNotSubmitted.Code, approveResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.CannotApproveNotSubmitted.Type, approveResult.Error.Type);
     }
     
     [Fact]
@@ -357,7 +371,8 @@ public class LoanApplicationTests
         
         // 3. Assert
         Assert.True(rejectResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.NotRejected, rejectResult.Message);
+        Assert.Equal(LoanApplicationErrors.CannotRejectNotSubmitted.Code, rejectResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.CannotRejectNotSubmitted.Type, rejectResult.Error.Type);
     }
     
     [Fact]

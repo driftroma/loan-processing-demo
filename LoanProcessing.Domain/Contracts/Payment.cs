@@ -15,13 +15,13 @@ public class Payment
     internal Payment(Guid loanContractId, DateTime paidAt, decimal amount)
     {
         if (loanContractId == Guid.Empty)
-            throw new ArgumentException(PaymentErrors.LoanContractIdEmpty);
+            throw new ArgumentException(PaymentErrors.LoanContractIdEmpty.Message);
 
         if (paidAt == default)
-            throw new ArgumentException(PaymentErrors.PaymentDateEmpty);
+            throw new ArgumentException(PaymentErrors.PaymentDateEmpty.Message);
 
         if (amount <= 0)
-            throw new ArgumentException(PaymentErrors.PaymentAmountIsNegative);
+            throw new ArgumentException(PaymentErrors.PaymentAmountIsNegative.Message);
         Id = Guid.NewGuid();
         
         LoanContractId = loanContractId;
