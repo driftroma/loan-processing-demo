@@ -292,6 +292,7 @@ public class LoanApplicationServiceTests
         Assert.Equal(loanApplication.Id,loanApplicationExisted.Id );
         Assert.Equal(pageNumber,loanApplicationsList.PageNumber );
         Assert.Equal(pageSize,loanApplicationsList.PageSize );
+        Assert.Equal(1,loanApplicationsList.TotalCount );
     }
     
     [Fact]
