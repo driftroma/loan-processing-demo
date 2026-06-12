@@ -3,8 +3,8 @@ using LoanProcessing.Application.LoanApplications.Commands;
 using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Bootstrap.Contracts.LoanApplications;
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
+using LoanProcessing.Bootstrap.Extension;
 using LoanProcessing.Bootstrap.Utlis;
-using LoanProcessing.Common;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanProcessing.Bootstrap.Controllers;
@@ -44,7 +44,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return ToErrorResponse(result.Error!);
+            return this.ToActionResult(result.Error!);
         }
 
         var response = new CreateLoanApplicationResponse(result.Value);
@@ -74,7 +74,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return ToErrorResponse(result.Error!);
+            return this.ToActionResult(result.Error!);
         }
         var loanApplication = result.Value!;
         var response = new LoanApplicationListItemResponse(
@@ -114,7 +114,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (loanApplicationsResult.IsFailed)
         {
-            return ToErrorResponse(loanApplicationsResult.Error!);
+            return this.ToActionResult(loanApplicationsResult.Error!);
         }
 
         var loanApplications = loanApplicationsResult.Value!;
@@ -157,7 +157,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return ToErrorResponse(result.Error!);
+            return this.ToActionResult(result.Error!);
         }
         
         return NoContent();
@@ -187,7 +187,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return ToErrorResponse(result.Error!);
+            return this.ToActionResult(result.Error!);
         }
         
         return NoContent();
@@ -218,26 +218,10 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return ToErrorResponse(result.Error!);
+            return this.ToActionResult(result.Error);
         }
         
         return NoContent();
     }
     
-    private IActionResult ToErrorResponse(AppError error)
-    {
-        var response = new
-        {
-            code = error.Code,
-            message = error.Message
-        };
-
-        return error.Type switch
-        {
-            ErrorType.NotFound => NotFound(response),
-            ErrorType.Conflict => Conflict(response),
-            ErrorType.Validation => BadRequest(response),
-            _ => BadRequest(response)
-        };
-    }
 }

@@ -3,6 +3,7 @@ using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Application.LoanContracts;
 using LoanProcessing.Application.LoanContracts.Queries;
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
+using LoanProcessing.Bootstrap.Extension;
 using LoanProcessing.Bootstrap.Utlis;
 using Microsoft.AspNetCore.Mvc;
 
@@ -34,7 +35,7 @@ public class LoanContractsController : ControllerBase
             cancellationToken);
         if (loanApplicationResult.IsFailed)
         {
-            return BadRequest(loanApplicationResult.Message);
+            return this.ToActionResult(loanApplicationResult.Error!);
         }
         
         var commandLoanContract = new CreateLoanContractCommand(
@@ -45,11 +46,11 @@ public class LoanContractsController : ControllerBase
             cancellationToken);
         if (loanContractResult.IsFailed)
         {
-            return BadRequest(loanContractResult.Message);
+            return this.ToActionResult(loanContractResult.Error!);
         }
 
-        var loanContract = loanApplicationResult.Value!;
-        var response = new CreateLoanContractResponse(loanContract.Id);
+        var loanContractId = loanContractResult.Value!;
+        var response = new CreateLoanContractResponse(loanContractId);
         return Ok(response);
     }
     
@@ -62,7 +63,7 @@ public class LoanContractsController : ControllerBase
         var loanContractResult =  await _loanContractService.GetLoanContractByIdAsync(query,cancellationToken);
         if (loanContractResult.IsFailed)
         {
-            return BadRequest(loanContractResult.Message);
+            return this.ToActionResult(loanContractResult.Error!);
         }
 
         var loanContract = loanContractResult.Value!;
@@ -84,10 +85,7 @@ public class LoanContractsController : ControllerBase
         var contractsResult = await _loanContractService.GetLoanContractsAsync(query,cancellationToken);
         if (contractsResult.IsFailed)
         {
-            return BadRequest(new
-            {
-                error = contractsResult.Message
-            });
+            return this.ToActionResult(contractsResult.Error!);
         }
 
         var contracts = contractsResult.Value!;
