@@ -26,7 +26,7 @@ public class LoanApplicationsController : ControllerBase
     /// <param name="request"></param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
-    [HttpPost("/create")]
+    [HttpPost]
     [ProducesResponseType(typeof(CreateLoanApplicationResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Create(
