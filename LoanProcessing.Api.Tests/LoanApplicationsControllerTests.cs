@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using LoanProcessing.Bootstrap.Contracts.LoanApplications;
 using LoanProcessing.Domain.Applications;
-using Xunit;
 
 namespace LoanProcessing.Api.Tests;
 
@@ -39,7 +38,7 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         var response = await client.GetAsync($"/api/loan-applications/{loanApplication.Id}");
 
         // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.EnsureSuccessStatusCode();
 
         var result = await response.Content.ReadFromJsonAsync<LoanApplicationListItemResponse>();
 
