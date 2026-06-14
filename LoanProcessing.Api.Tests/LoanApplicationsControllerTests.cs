@@ -49,4 +49,42 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         result.RequestedAmount.Should().Be(loanApplication.RequestedAmount);
         result.Status.Should().Be(LoanApplicationStatusDtoEnum.Draft);
     }
+    
+    [Fact]
+    public async Task GetById_ShouldReturn404_WhenApplicationNotFound()
+    {
+        // Arrange
+        _factory.Clear();
+        var loanApplicationId = Guid.NewGuid();
+        var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.GetAsync($"/api/loan-applications/{loanApplicationId}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+    
+    [Fact]
+    public async Task Create_ShouldReturn400_WhenValidationError()
+    {
+        // Arrange
+        _factory.Clear();
+
+        var createRequest = new CreateLoanApplicationRequest(
+            BorrowerId: Guid.NewGuid(),
+            TermMonths: -1,
+            RequestedAmount: 1000m,
+            CreatedAt: DateTime.UtcNow);
+
+        var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "/api/loan-applications",
+            createRequest);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
 }

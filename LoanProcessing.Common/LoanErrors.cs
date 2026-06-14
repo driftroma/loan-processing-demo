@@ -10,12 +10,12 @@ public static class LoanErrors
     public static readonly AppError LoanApplicationIsNull = new(
         Code: "Loan.ApplicationIsNull",
         Message: "Заявка не заполнена.",
-        Type: ErrorType.Validation);
+        Type: ErrorType.NotFound);
 
     public static readonly AppError LoanApplicationApprovedAtMissing = new(
         Code: "Loan.ApplicationApprovedAtMissing",
         Message: "Не заполнена дата утверждения заявки.",
-        Type: ErrorType.Conflict);
+        Type: ErrorType.Validation);
 
     public static readonly AppError StartDateEmpty = new(
         Code: "Loan.StartDateEmpty",
@@ -50,10 +50,10 @@ public static class LoanErrors
     public static readonly AppError LoanContractClosedDateEarlierStartDate = new(
         Code: "LoanContract.ClosedDateEarlierThanStartDate",
         Message: "Дата закрытия кредитного договора раньше даты начала договора.",
-        Type: ErrorType.Validation);
+        Type: ErrorType.Conflict);
 
     public static readonly AppError LoanContractClosedDateEarlierLastPaymentDate = new(
         Code: "LoanContract.ClosedDateEarlierThanLastPaymentDate",
         Message: "Дата закрытия договора не может быть раньше даты последнего платежа.",
-        Type: ErrorType.Validation);
+        Type: ErrorType.Conflict);
 }

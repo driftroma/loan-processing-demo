@@ -40,17 +40,17 @@ public static class LoanApplicationErrors
     public static readonly AppError SubmittedAtInvalid = new(
         Code: "LoanApplication.SubmittedAtInvalid",
         Message: "Дата отправки меньше даты создания заявки.",
-        Type: ErrorType.Validation);
+        Type: ErrorType.Conflict);
 
     public static readonly AppError RejectedAtInvalid = new(
         Code: "LoanApplication.RejectedAtInvalid",
         Message: "Дата отклонения меньше даты отправки.",
-        Type: ErrorType.Validation);
+        Type: ErrorType.Conflict);
 
     public static readonly AppError ApprovedAtInvalid = new(
         Code: "LoanApplication.ApprovedAtInvalid",
         Message: "Дата утверждения меньше даты отправки.",
-        Type: ErrorType.Validation);
+        Type: ErrorType.Conflict);
 
     public static readonly AppError CreatedAtEmpty = new(
         Code: "LoanApplication.CreatedAtEmpty",

@@ -20,12 +20,12 @@ public static class PaymentErrors
     public static readonly AppError PaymentAmountIsGreaterThanRemainingAmount = new(
         Code: "Payment.AmountIsGreaterThanRemainingAmount",
         Message: "Сумма платежа больше остатка по договору.",
-        Type: ErrorType.Validation);
+        Type: ErrorType.Conflict);
 
     public static readonly AppError PaymentDateEarlierStartDateOfContract = new(
         Code: "Payment.DateEarlierThanContractStartDate",
         Message: "Дата платежа не может быть меньше даты начала договора.",
-        Type: ErrorType.Validation);
+        Type: ErrorType.Conflict);
 
     public static readonly AppError ExistNotPaidOffPayment = new(
         Code: "Payment.ExistNotPaidOffPayment",

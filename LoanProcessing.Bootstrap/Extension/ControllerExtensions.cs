@@ -17,7 +17,6 @@ public static class ControllerExtensions
         {
             ErrorType.NotFound => controller.NotFound(response),
             ErrorType.Conflict => controller.Conflict(response),
-            ErrorType.Validation => controller.BadRequest(response),
             _ => controller.BadRequest(response)
         };
     }

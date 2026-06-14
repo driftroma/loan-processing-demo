@@ -5,12 +5,12 @@ public static class PaymentScheduleItemErrors
     public static readonly AppError CountInvalid = new(
         Code: "PaymentSchedule.CountInvalid",
         Message: "Количество периодов графика не соответствует количеству периодов в заявке.",
-        Type: ErrorType.Validation);
+        Type: ErrorType.Conflict);
 
     public static readonly AppError AmountInvalid = new(
         Code: "PaymentSchedule.AmountInvalid",
         Message: "Сумма платежей по графику не соответствует сумме заявки на кредит.",
-        Type: ErrorType.Validation);
+        Type: ErrorType.Conflict);
 
     public static readonly AppError InstallmentNumberInvalid = new(
         Code: "PaymentScheduleItem.InstallmentNumberInvalid",

@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.Common;
+using LoanProcessing.Application.LoanApplications.Commands;
 using LoanProcessing.Application.LoanApplications.Queries;
+using LoanProcessing.Application.LoanContracts;
 using LoanProcessing.Bootstrap;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
@@ -17,14 +19,22 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {
     private readonly ConcurrentDictionary<Guid, LoanApplication> _loanApplications = new();
 
+    private Result<Guid>? _createContractResult;
+
     public void AddLoanApplication(LoanApplication loanApplication)
     {
         _loanApplications[loanApplication.Id] = loanApplication;
     }
 
+    public void SetCreateContractResult(Result<Guid> result)
+    {
+        _createContractResult = result;
+    }
+
     public void Clear()
     {
         _loanApplications.Clear();
+        _createContractResult = null;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -32,6 +42,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<ILoanApplicationService>();
+            services.RemoveAll<ILoanContractService>();
 
             var loanApplicationServiceMock = new Mock<ILoanApplicationService>();
 
@@ -49,7 +60,25 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                     return Result<LoanApplication>.Failed(NotFoundErrors.LoanApplicationNotFound);
                 });
 
+            loanApplicationServiceMock
+                .Setup(x => x.CreateAsync(
+                    It.Is<CreateLoanApplicationCommand>(command =>
+                        command.TermMonths < 1),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Result<Guid>.Failed(LoanApplicationErrors.TermMonthInvalid));
+
+            var loanContractServiceMock = new Mock<ILoanContractService>();
+
+            loanContractServiceMock
+                .Setup(x => x.CreateFromApplicationAsync(
+                    It.IsAny<CreateLoanContractCommand>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(() =>
+                    _createContractResult
+                    ?? Result<Guid>.Success(Guid.NewGuid()));
+
             services.AddSingleton(loanApplicationServiceMock.Object);
+            services.AddSingleton(loanContractServiceMock.Object);
         });
     }
 }
