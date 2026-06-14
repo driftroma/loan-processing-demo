@@ -68,6 +68,186 @@ public class LoanApplicationsApiTestcontainerTests
         savedApplication.BorrowerId.Should().Be(request.BorrowerId);
         savedApplication.TermMonths.Should().Be(request.TermMonths);
         savedApplication.RequestedAmount.Should().Be(request.RequestedAmount);
+        savedApplication.CreatedAt.Should().Be(request.CreatedAt);
         savedApplication.Status.Should().Be(LoanApplicationStatus.Draft);
+    }
+    
+    
+    [Fact]
+    public async Task GetById_ShouldReturn200_WhenApplicationExistsInDatabase()
+    {
+        // Arrange
+        await _factory.ResetDatabaseAsync();
+
+        var createdAt = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+
+        var createResult = LoanApplication.Create(
+            borrowerId: Guid.NewGuid(),
+            termMonths: 12,
+            requestedAmount: 1000m,
+            createdAt: createdAt);
+
+        createResult.IsSuccess.Should().BeTrue();
+
+        var loanApplication = createResult.Value!;
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider
+                .GetRequiredService<LoanProcessingDbContext>();
+
+            dbContext.Set<LoanApplication>().Add(loanApplication);
+
+            await dbContext.SaveChangesAsync();
+        }
+
+        var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.GetAsync(
+            $"/api/loan-applications/{loanApplication.Id}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var result = await response.Content
+            .ReadFromJsonAsync<LoanApplicationListItemResponse>();
+
+        result.Should().NotBeNull();
+
+        result!.Id.Should().Be(loanApplication.Id);
+        result.BorrowerId.Should().Be(loanApplication.BorrowerId);
+        result.TermMonths.Should().Be(loanApplication.TermMonths);
+        result.RequestedAmount.Should().Be(loanApplication.RequestedAmount);
+        result.CreatedAt.Should().Be(loanApplication.CreatedAt);
+        result.SubmittedAt.Should().BeNull();
+        result.ApprovedAt.Should().BeNull();
+        result.RejectedAt.Should().BeNull();
+        result.RejectionReason.Should().BeNull();
+        result.Status.Should().Be(LoanApplicationStatusDtoEnum.Draft);
+    }
+    
+    [Fact]
+    public async Task Submit_ShouldReturn204_AndChangeStatus_WhenApplicationExists()
+    {
+        // Arrange
+        await _factory.ResetDatabaseAsync();
+
+        var createdAt = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+        var submitAt = createdAt.AddDays(1);
+
+        var createResult = LoanApplication.Create(
+            borrowerId: Guid.NewGuid(),
+            termMonths: 12,
+            requestedAmount: 1000m,
+            createdAt: createdAt);
+
+        createResult.IsSuccess.Should().BeTrue();
+
+        var loanApplication = createResult.Value!;
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider
+                .GetRequiredService<LoanProcessingDbContext>();
+
+            dbContext.Set<LoanApplication>().Add(loanApplication);
+
+            await dbContext.SaveChangesAsync();
+        }
+
+        var client = _factory.CreateClient();
+
+        // Act
+        var requestSubmit = new SubmitLoanApplicationRequest(submitAt);
+        var responseSubmit = await client.PostAsJsonAsync(
+            $"/api/loan-applications/{loanApplication.Id}/submit",requestSubmit);
+        responseSubmit.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        
+        var getApplicationResponse = await client.GetAsync(
+            $"/api/loan-applications/{loanApplication.Id}");
+
+        // Assert
+        
+        // Assert
+        getApplicationResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await getApplicationResponse.Content
+            .ReadFromJsonAsync<LoanApplicationListItemResponse>();
+
+        result.Should().NotBeNull();
+
+        result!.Id.Should().Be(loanApplication.Id);
+        result.BorrowerId.Should().Be(loanApplication.BorrowerId);
+        result.TermMonths.Should().Be(loanApplication.TermMonths);
+        result.RequestedAmount.Should().Be(loanApplication.RequestedAmount);
+        result.CreatedAt.Should().Be(loanApplication.CreatedAt);
+        result.SubmittedAt.Should().Be(submitAt);
+        result.ApprovedAt.Should().BeNull();
+        result.RejectedAt.Should().BeNull();
+        result.RejectionReason.Should().BeNull();
+        result.Status.Should().Be(LoanApplicationStatusDtoEnum.Submitted);
+    }
+    
+    [Fact]
+    public async Task Approve_ShouldReturn204_AndChangeStatus_WhenApplicationSubmitted()
+    {
+        // Arrange
+        await _factory.ResetDatabaseAsync();
+
+        var createdAt = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+        var submitAt = createdAt.AddDays(1);
+        var approveAt = submitAt.AddDays(1);
+
+        var createResult = LoanApplication.Create(
+            borrowerId: Guid.NewGuid(),
+            termMonths: 12,
+            requestedAmount: 1000m,
+            createdAt: createdAt);
+
+        createResult.IsSuccess.Should().BeTrue();
+
+        var loanApplication = createResult.Value!;
+        loanApplication.Submit(submitAt);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider
+                .GetRequiredService<LoanProcessingDbContext>();
+
+            dbContext.Set<LoanApplication>().Add(loanApplication);
+
+            await dbContext.SaveChangesAsync();
+        }
+
+        var client = _factory.CreateClient();
+
+        // Act
+        var requestApprove = new ApproveLoanApplicationRequest(approveAt);
+        var responseApprove = await client.PostAsJsonAsync(
+            $"/api/loan-applications/{loanApplication.Id}/approve",requestApprove);
+        responseApprove.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        
+        var getApplicationResponse = await client.GetAsync(
+            $"/api/loan-applications/{loanApplication.Id}");
+
+        // Assert
+        
+        // Assert
+        getApplicationResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await getApplicationResponse.Content
+            .ReadFromJsonAsync<LoanApplicationListItemResponse>();
+
+        result.Should().NotBeNull();
+
+        result!.Id.Should().Be(loanApplication.Id);
+        result.BorrowerId.Should().Be(loanApplication.BorrowerId);
+        result.TermMonths.Should().Be(loanApplication.TermMonths);
+        result.RequestedAmount.Should().Be(loanApplication.RequestedAmount);
+        result.CreatedAt.Should().Be(loanApplication.CreatedAt);
+        result.SubmittedAt.Should().Be(submitAt);
+        result.ApprovedAt.Should().Be(approveAt);
+        result.RejectedAt.Should().BeNull();
+        result.RejectionReason.Should().BeNull();
+        result.Status.Should().Be(LoanApplicationStatusDtoEnum.Approved);
     }
 }
