@@ -90,6 +90,52 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
                     return Result<PagedResult<LoanApplication>>.Success(pagedResult);
                 });
+            
+            loanApplicationServiceMock
+                .Setup(x => x.SubmitAsync(
+                    It.IsAny<SubmitLoanApplicationCommand>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync((SubmitLoanApplicationCommand command, CancellationToken _) =>
+                {
+                    if (!_loanApplications.TryGetValue(command.LoanApplicationId, out var loanApplication))
+                    {
+                        return Result.Failed(NotFoundErrors.LoanApplicationNotFound);
+                    }
+
+                    var submitResult = loanApplication.Submit(command.SubmittedAt);
+
+                    if (submitResult.IsFailed)
+                    {
+                        return Result.Failed(submitResult.Error);
+                    }
+
+                    _loanApplications[loanApplication.Id] = loanApplication;
+
+                    return Result.Success();
+                });
+            
+            loanApplicationServiceMock
+                .Setup(x => x.ApproveAsync(
+                    It.IsAny<ApproveLoanApplicationCommand>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync((ApproveLoanApplicationCommand command, CancellationToken _) =>
+                {
+                    if (!_loanApplications.TryGetValue(command.LoanApplicationId, out var loanApplication))
+                    {
+                        return Result.Failed(NotFoundErrors.LoanApplicationNotFound);
+                    }
+
+                    var approveResult = loanApplication.Approve(command.ApprovedAt);
+
+                    if (approveResult.IsFailed)
+                    {
+                        return Result.Failed(approveResult.Error);
+                    }
+
+                    _loanApplications[loanApplication.Id] = loanApplication;
+
+                    return Result.Success();
+                });
 
             var loanContractServiceMock = new Mock<ILoanContractService>();
 

@@ -181,7 +181,7 @@ public class LoanApplicationsController : ControllerBase
     {
         var command = new ApproveLoanApplicationCommand(
             id,
-            request.SubmitDate);
+            request.ApproveDate);
 
         var result = await _loanApplicationService.ApproveAsync(command, cancellationToken);
 

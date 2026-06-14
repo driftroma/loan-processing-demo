@@ -1,4 +1,4 @@
 namespace LoanProcessing.Bootstrap.Contracts.LoanApplications;
 
 public record ApproveLoanApplicationRequest(
-    DateTime SubmitDate);
+    DateTime ApproveDate);
