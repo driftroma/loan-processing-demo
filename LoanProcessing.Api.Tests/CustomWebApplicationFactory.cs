@@ -82,10 +82,10 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                         .ToList();
 
                     var pagedResult = new PagedResult<LoanApplication>(
-                        items,
-                        query.PageNumber,
-                        query.PageSize,
-                        totalCount);
+                        Items: items,
+                        PageNumber: query.PageNumber,
+                        PageSize: query.PageSize,
+                        TotalCount: totalCount);
 
 
                     return Result<PagedResult<LoanApplication>>.Success(pagedResult);
