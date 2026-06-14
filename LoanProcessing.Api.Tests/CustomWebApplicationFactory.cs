@@ -66,6 +66,30 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                         command.TermMonths < 1),
                     It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Result<Guid>.Failed(LoanApplicationErrors.TermMonthInvalid));
+            
+            loanApplicationServiceMock
+                .Setup(x => x.GetLoanApplicationsAsync(
+                    It.IsAny<GetAllLoanApplicationsQuery>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync((GetAllLoanApplicationsQuery query, CancellationToken _) =>
+                {
+                    var totalCount = _loanApplications.Count;
+
+                    var items = _loanApplications.Values
+                        .OrderBy(x => x.CreatedAt)
+                        .Skip((query.PageNumber - 1) * query.PageSize)
+                        .Take(query.PageSize)
+                        .ToList();
+
+                    var pagedResult = new PagedResult<LoanApplication>(
+                        items,
+                        query.PageNumber,
+                        query.PageSize,
+                        totalCount);
+
+
+                    return Result<PagedResult<LoanApplication>>.Success(pagedResult);
+                });
 
             var loanContractServiceMock = new Mock<ILoanContractService>();
 
