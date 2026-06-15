@@ -68,7 +68,7 @@ public class LoanContractsApiTestcontainerTests
             request);
 
         // Assert: create response
-        createResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        createResponse.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var createContractResponse = await createResponse.Content
             .ReadFromJsonAsync<CreateLoanContractResponse>();

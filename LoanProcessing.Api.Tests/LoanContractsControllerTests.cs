@@ -77,4 +77,40 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
     
+    [Fact]
+    public async Task CreateContract_ShouldReturn409_WhenServiceReturnsConflictError()
+    {
+        // Arrange
+        _factory.Clear();
+
+        var createApplicationResult = LoanApplication.Create(
+            borrowerId: Guid.NewGuid(),
+            termMonths: 12,
+            requestedAmount: 1000m,
+            createdAt: new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc));
+
+        createApplicationResult.IsSuccess.Should().BeTrue();
+
+        var loanApplication = createApplicationResult.Value!;
+
+        _factory.AddLoanApplication(loanApplication);
+
+        _factory.SetCreateContractResult(
+            Result<Guid>.Failed(LoanErrors.LoanApplicationStatusInvalid));
+
+        var client = _factory.CreateClient();
+
+        var request = new CreateLoanContractRequest(
+            LoanApplicationId: loanApplication.Id,
+            StartDate: new DateTime(2026, 1, 2, 10, 0, 0, DateTimeKind.Utc));
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "/api/loan-contracts",
+            request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+    
 }

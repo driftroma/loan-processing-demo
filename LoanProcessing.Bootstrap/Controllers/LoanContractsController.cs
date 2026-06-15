@@ -24,6 +24,8 @@ public class LoanContractsController : ControllerBase
     
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> CreateContract(
         CreateLoanContractRequest request,
         CancellationToken cancellationToken)
@@ -51,7 +53,10 @@ public class LoanContractsController : ControllerBase
 
         var loanContractId = loanContractResult.Value!;
         var response = new CreateLoanContractResponse(loanContractId);
-        return Ok(response);
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = loanContractId },
+            response);
     }
     
     [HttpGet("{id:guid}")]
