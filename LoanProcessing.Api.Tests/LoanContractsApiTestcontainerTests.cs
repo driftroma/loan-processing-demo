@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using FluentAssertions;
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
+using LoanProcessing.Bootstrap.Models;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;

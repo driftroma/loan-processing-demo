@@ -1,7 +1,7 @@
 using LoanProcessing.Application.Common;
-using LoanProcessing.Bootstrap.Common;
+using LoanProcessing.Bootstrap.Models;
 
-namespace LoanProcessing.Application.Mappers;
+namespace LoanProcessing.Bootstrap.Common;
 
 public static class PagedResponseMapper
 {

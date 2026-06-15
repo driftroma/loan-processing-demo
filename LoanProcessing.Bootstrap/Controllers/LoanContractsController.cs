@@ -1,9 +1,10 @@
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.LoanContracts;
 using LoanProcessing.Application.LoanContracts.Queries;
-using LoanProcessing.Application.Mappers;
+using LoanProcessing.Bootstrap.Common;
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
 using LoanProcessing.Bootstrap.Extension;
+using LoanProcessing.Bootstrap.Mappers;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanProcessing.Bootstrap.Controllers;

@@ -1,4 +1,4 @@
-namespace LoanProcessing.Bootstrap.Contracts.LoanContracts;
+namespace LoanProcessing.Bootstrap.Models;
 
 public class LoanContractDetail
 {
