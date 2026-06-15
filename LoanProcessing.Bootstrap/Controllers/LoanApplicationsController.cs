@@ -1,10 +1,11 @@
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.LoanApplications.Commands;
 using LoanProcessing.Application.LoanApplications.Queries;
-using LoanProcessing.Bootstrap.Common;
+using LoanProcessing.Bootstrap.Contracts.Common;
 using LoanProcessing.Bootstrap.Contracts.LoanApplications;
-using LoanProcessing.Bootstrap.Contracts.LoanContracts;
 using LoanProcessing.Bootstrap.Extension;
+using LoanProcessing.Bootstrap.Mappers;
+using LoanProcessing.Bootstrap.Responses;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanProcessing.Bootstrap.Controllers;
@@ -102,7 +103,7 @@ public class LoanApplicationsController : ControllerBase
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
     [HttpGet]
-    [ProducesResponseType(typeof(LoanApplicationListItemResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResponse<LoanApplicationListItemResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetAll(
         [FromQuery] PaginationRequest request,
@@ -145,6 +146,7 @@ public class LoanApplicationsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Submit([FromRoute] Guid id,
         SubmitLoanApplicationRequest request,
         CancellationToken cancellationToken
@@ -165,7 +167,7 @@ public class LoanApplicationsController : ControllerBase
     }
     
    /// <summary>
-   /// 
+   /// Approve
    /// </summary>
    /// <param name="id"></param>
    /// <param name="request"></param>
@@ -175,6 +177,7 @@ public class LoanApplicationsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Approve(
         [FromRoute] Guid id,
         ApproveLoanApplicationRequest request,
@@ -206,6 +209,7 @@ public class LoanApplicationsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Reject(
         [FromRoute] Guid id,
         RejectLoanApplicationRequest request,
@@ -221,7 +225,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return this.ToActionResult(result.Error);
+            return this.ToActionResult(result.Error!);
         }
         
         return NoContent();

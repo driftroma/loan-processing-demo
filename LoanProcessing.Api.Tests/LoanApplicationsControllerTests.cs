@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using LoanProcessing.Bootstrap.Contracts.LoanApplications;
-using LoanProcessing.Bootstrap.Models;
+using LoanProcessing.Bootstrap.Responses;
 using LoanProcessing.Domain.Applications;
 
 namespace LoanProcessing.Api.Tests;

@@ -1,10 +1,11 @@
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.LoanContracts;
 using LoanProcessing.Application.LoanContracts.Queries;
-using LoanProcessing.Bootstrap.Common;
+using LoanProcessing.Bootstrap.Contracts.Common;
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
 using LoanProcessing.Bootstrap.Extension;
 using LoanProcessing.Bootstrap.Mappers;
+using LoanProcessing.Bootstrap.Responses;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanProcessing.Bootstrap.Controllers;
@@ -67,6 +68,7 @@ public class LoanContractsController : ControllerBase
     }
     
     [HttpGet("{id:guid}")]
+    [ProducesResponseType(typeof(LoanContractDetailResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
@@ -85,7 +87,7 @@ public class LoanContractsController : ControllerBase
 
 
     [HttpGet]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResponse<LoanContractListItemResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetAll(
         [FromQuery] PaginationRequest request,
@@ -118,12 +120,13 @@ public class LoanContractsController : ControllerBase
     }
     
     [HttpGet("{id:guid}/debt")]
+    [ProducesResponseType(typeof(decimal), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> GetDebt(Guid id,GetDebtRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetDebt(Guid id, [FromQuery] GetDebtRequest request, CancellationToken cancellationToken)
     {
-        var query = new GetDebtQuery(id,request.DebtDate);
+        var query = new GetDebtQuery(id,request.OnDate);
         var loanContractResult =  await _loanContractHandler.GetDebtAsync(query,cancellationToken);
         if (loanContractResult.IsFailed)
         {

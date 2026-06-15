@@ -1,13 +1,13 @@
-using LoanProcessing.Bootstrap.Models;
+using LoanProcessing.Bootstrap.Responses;
 using LoanProcessing.Domain.Contracts;
 
 namespace LoanProcessing.Bootstrap.Mappers;
 
 public static class LoanContractMapper
 {
-   public static LoanContractDetail ToDto(this LoanContract loanContract)
+   public static LoanContractDetailResponse ToDto(this LoanContract loanContract)
    {
-      return new LoanContractDetail(
+      return new LoanContractDetailResponse(
          loanContract.Id,
          loanContract.LoanApplicationId,
          loanContract.BorrowerId,

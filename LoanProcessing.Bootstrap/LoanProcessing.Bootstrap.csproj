@@ -20,6 +20,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <Folder Include="Common\" />
       <Folder Include="Errors\" />
       <Folder Include="Utils\" />
     </ItemGroup>

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
-namespace LoanProcessing.Bootstrap.Contracts.LoanContracts;
+
+namespace LoanProcessing.Bootstrap.Contracts.Common;
 
 public class PaginationRequest
 {

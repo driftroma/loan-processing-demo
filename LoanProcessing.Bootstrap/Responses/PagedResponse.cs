@@ -1,4 +1,4 @@
-namespace LoanProcessing.Bootstrap.Models;
+namespace LoanProcessing.Bootstrap.Responses;
 
 public sealed record PagedResponse<T>(
     IReadOnlyCollection<T> Items,

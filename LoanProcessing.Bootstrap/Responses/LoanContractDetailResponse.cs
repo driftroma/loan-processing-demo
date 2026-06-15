@@ -1,6 +1,6 @@
-namespace LoanProcessing.Bootstrap.Models;
+namespace LoanProcessing.Bootstrap.Responses;
 
-public class LoanContractDetail
+public class LoanContractDetailResponse
 {
     public Guid Id { get; private set;  }
     public Guid LoanApplicationId { get; private set;  }
@@ -13,7 +13,7 @@ public class LoanContractDetail
     public IReadOnlyCollection<PaymentScheduleItemDetail> PaymentScheduleItems { get; private set;  }
     public IReadOnlyCollection<PaymentDetail>  PaymentDetails { get; private set;  }
 
-    public LoanContractDetail(
+    public LoanContractDetailResponse(
         Guid id,
         Guid loanApplicationId,
         Guid borrowerId,
