@@ -145,4 +145,21 @@ public class LoanContractsController : ControllerBase
         
         return Ok(debt);
     }
+    
+    [HttpPost("{id}/close")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CloseContract(
+        [FromRoute] Guid id,
+        CloseContractRequest request,
+        CancellationToken cancellationToken)
+    {
+        var commandCloseContract = new CloseLoanContractCommand(
+            LoanContractId:id,
+            CloseDate: request.CloseDate);
+        var closeContractResult = await _loanContractHandler.CloseContractAsync(commandCloseContract,cancellationToken);
+        return closeContractResult.IsFailed ? this.ToActionResult(closeContractResult.Error!) : NoContent();
+    }
 }
