@@ -15,9 +15,19 @@ public static class LoanContractMapper
          loanContract.TermMonths,
          loanContract.StartDate,
          loanContract.CloseDate,
-         (LoanContractStatusDetail)loanContract.Status,
+         MapStatus(loanContract.Status),
          loanContract.ScheduleItems.Select(x => x.ToDto()).ToList(),
          loanContract.Payments.Select(x => x.ToDto()).ToList());
+   }
+   
+   private static LoanContractStatusDetail MapStatus(LoanContractStatus status)
+   {
+      return status switch
+      {
+         LoanContractStatus.Active => LoanContractStatusDetail.Active,
+         LoanContractStatus.Closed => LoanContractStatusDetail.Closed,
+         _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+      };
    }
 }
 
@@ -47,3 +57,5 @@ public static class PaymentScheduleItemMapper
       );
    }
 }
+
+

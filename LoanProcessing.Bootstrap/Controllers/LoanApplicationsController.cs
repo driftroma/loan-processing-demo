@@ -78,19 +78,7 @@ public class LoanApplicationsController : ControllerBase
             return this.ToActionResult(result.Error!);
         }
         var loanApplication = result.Value!;
-        var response = new LoanApplicationListItemResponse(
-            Id: loanApplication.Id,
-            BorrowerId: loanApplication.BorrowerId,
-            TermMonths: loanApplication.TermMonths,
-            RequestedAmount: loanApplication.RequestedAmount,
-            CreatedAt: loanApplication.CreatedAt,
-
-            SubmittedAt: loanApplication.SubmittedAt,
-            ApprovedAt: loanApplication.ApprovedAt,
-            RejectedAt: loanApplication.RejectedAt,
-            RejectionReason: loanApplication.RejectionReason,
-            Status: (LoanApplicationStatusDtoEnum)loanApplication.Status
-            );
+        var response = loanApplication.ToListItemResponse();
             
 
         return Ok(response);
@@ -120,17 +108,7 @@ public class LoanApplicationsController : ControllerBase
 
         var loanApplications = loanApplicationsResult.Value!;
         var response = loanApplications.ToPagedResponse(application =>
-            new LoanApplicationListItemResponse(
-                application.Id,
-                application.BorrowerId,
-                application.TermMonths,
-                application.RequestedAmount,
-                application.CreatedAt,
-                application.SubmittedAt,
-                application.ApprovedAt,
-                application.RejectedAt,
-                application.RejectionReason,
-                (LoanApplicationStatusDtoEnum)application.Status));
+            application.ToListItemResponse());
         
         return Ok(response);
     }

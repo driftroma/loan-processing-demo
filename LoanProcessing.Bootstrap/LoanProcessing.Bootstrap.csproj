@@ -19,10 +19,4 @@
       <ProjectReference Include="..\LoanProcessing.Infrastructure\LoanProcessing.Infrastructure.csproj" />
     </ItemGroup>
 
-    <ItemGroup>
-      <Folder Include="Common\" />
-      <Folder Include="Errors\" />
-      <Folder Include="Utils\" />
-    </ItemGroup>
-
 </Project>

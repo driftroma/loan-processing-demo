@@ -69,7 +69,6 @@ public class LoanContractsController : ControllerBase
     
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(LoanContractDetailResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
