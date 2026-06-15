@@ -63,8 +63,8 @@ public class LoanContractsController : ControllerBase
             LoanContractId:id,
             PaymentDate:request.PaymentDate,
             Amount:request.Amount);
-        var loanApplicationResult = await _loanContractHandler.RegisterPaymentAsync(commandRegisterPayment,cancellationToken);
-        return loanApplicationResult.IsFailed ? this.ToActionResult(loanApplicationResult.Error!) : NoContent();
+        var registerPaymentResult  = await _loanContractHandler.RegisterPaymentAsync(commandRegisterPayment,cancellationToken);
+        return registerPaymentResult .IsFailed ? this.ToActionResult(registerPaymentResult .Error!) : NoContent();
     }
     
     [HttpGet("{id:guid}")]
@@ -103,24 +103,12 @@ public class LoanContractsController : ControllerBase
 
         var contracts = contractsResult.Value!;
         var response = contracts.ToPagedResponse(contract =>
-            new LoanContractListItemResponse
-            (
-                contract.Id,
-                contract.LoanApplicationId,
-                contract.BorrowerId,
-                contract.Amount,
-                contract.TermMonths,
-                contract.StartDate,
-                contract.CloseDate,
-                (LoanContractStatusDto)contract.Status
-
-            ));
+            contract.ToListItemResponse());
         return Ok(response);
     }
     
     [HttpGet("{id:guid}/debt")]
     [ProducesResponseType(typeof(decimal), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetDebt(Guid id, [FromQuery] GetDebtRequest request, CancellationToken cancellationToken)

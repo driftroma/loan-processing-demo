@@ -1,3 +1,4 @@
+using LoanProcessing.Bootstrap.Contracts.LoanContracts;
 using LoanProcessing.Bootstrap.Responses;
 using LoanProcessing.Domain.Contracts;
 
@@ -26,6 +27,29 @@ public static class LoanContractMapper
       {
          LoanContractStatus.Active => LoanContractStatusDetail.Active,
          LoanContractStatus.Closed => LoanContractStatusDetail.Closed,
+         _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+      };
+   }
+   
+   public static LoanContractListItemResponse ToListItemResponse(this LoanContract contract)
+   {
+      return new LoanContractListItemResponse(
+         contract.Id,
+         contract.LoanApplicationId,
+         contract.BorrowerId,
+         contract.Amount,
+         contract.TermMonths,
+         contract.StartDate,
+         contract.CloseDate,
+         MapListStatus(contract.Status));
+   }
+   
+   private static LoanContractStatusDto MapListStatus(LoanContractStatus status)
+   {
+      return status switch
+      {
+         LoanContractStatus.Active => LoanContractStatusDto.Active,
+         LoanContractStatus.Closed => LoanContractStatusDto.Closed,
          _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
       };
    }

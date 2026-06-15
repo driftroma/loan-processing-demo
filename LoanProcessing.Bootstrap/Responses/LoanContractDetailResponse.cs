@@ -1,5 +1,3 @@
-using LoanProcessing.Domain.Contracts;
-
 namespace LoanProcessing.Bootstrap.Responses;
 
 public sealed record LoanContractDetailResponse(
