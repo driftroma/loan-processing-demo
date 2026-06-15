@@ -1,4 +1,4 @@
-namespace LoanProcessing.Application.LoanContracts;
+namespace LoanProcessing.Application.LoanContracts.Queries;
 
 public record GetDebtQuery(
     Guid LoanContractId,

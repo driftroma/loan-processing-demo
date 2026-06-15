@@ -60,41 +60,21 @@ public class LoanContractsController : ControllerBase
     }
     
     [HttpPost("{id}/payments")]
-    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> RegisterPayment(
         [FromRoute] Guid id,
-        CreateLoanContractRequest request,
+        RegisterPaymentRequest request,
         CancellationToken cancellationToken)
     {
-        var queryLoanApplication = new GetLoanApplicationByIdQuery(
-            request.LoanApplicationId);
-        var loanApplicationResult = await _loanApplicationHandler.GetLoanApplicationByIdAsync(
-            queryLoanApplication,
-            cancellationToken);
-        if (loanApplicationResult.IsFailed)
-        {
-            return this.ToActionResult(loanApplicationResult.Error!);
-        }
-        
-        var commandLoanContract = new CreateLoanContractCommand(
-            request.LoanApplicationId,
-            request.StartDate);
-        var loanContractResult = await _loanContractHandler.CreateFromApplicationAsync(
-            commandLoanContract,
-            cancellationToken);
-        if (loanContractResult.IsFailed)
-        {
-            return this.ToActionResult(loanContractResult.Error!);
-        }
-
-        var loanContractId = loanContractResult.Value!;
-        var response = new CreateLoanContractResponse(loanContractId);
-        return CreatedAtAction(
-            nameof(GetById),
-            new { id = loanContractId },
-            response);
+        var commandRegisterPayment = new RegisterPaymentCommand(
+            LoanContractId:id,
+            PaymentDate:request.PaymentDate,
+            Amount:request.Amount);
+        var loanApplicationResult = await _loanContractHandler.RegisterPaymentAsync(commandRegisterPayment,cancellationToken);
+        return loanApplicationResult.IsFailed ? this.ToActionResult(loanApplicationResult.Error!) : NoContent();
     }
     
     [HttpGet("{id:guid}")]
@@ -146,5 +126,23 @@ public class LoanContractsController : ControllerBase
 
             ));
         return Ok(response);
+    }
+    
+    [HttpGet("{id:guid}/debt")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetDebt(Guid id,GetDebtRequest request, CancellationToken cancellationToken)
+    {
+        var query = new GetDebtQuery(id,request.DebtDate);
+        var loanContractResult =  await _loanContractHandler.GetDebtAsync(query,cancellationToken);
+        if (loanContractResult.IsFailed)
+        {
+            return this.ToActionResult(loanContractResult.Error!);
+        }
+
+        var debt = loanContractResult.Value!;
+        
+        return Ok(debt);
     }
 }
