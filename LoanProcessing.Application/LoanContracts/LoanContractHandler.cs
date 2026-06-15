@@ -6,13 +6,13 @@ using LoanProcessing.Domain.Contracts;
 
 namespace LoanProcessing.Application.LoanContracts;
 
-public class LoanContractService : ILoanContractService
+public class LoanContractHandler : ILoanContractHandler
 {
     private readonly ILoanContractRepository _loanContractRepository;
     private readonly ILoanApplicationRepository  _loanApplicationRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public LoanContractService(
+    public LoanContractHandler(
         ILoanContractRepository loanContractRepository,
         ILoanApplicationRepository loanApplicationRepository,
         IUnitOfWork unitOfWork)

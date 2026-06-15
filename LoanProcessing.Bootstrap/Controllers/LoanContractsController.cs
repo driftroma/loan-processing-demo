@@ -13,13 +13,13 @@ namespace LoanProcessing.Bootstrap.Controllers;
 [Route("api/loan-contracts")]
 public class LoanContractsController : ControllerBase
 {
-    private readonly ILoanContractService _loanContractService;
-    private readonly ILoanApplicationService  _loanApplicationService;
+    private readonly ILoanContractHandler _loanContractHandler;
+    private readonly ILoanApplicationHandler  _loanApplicationHandler;
 
-    public LoanContractsController(ILoanContractService loanContractService, ILoanApplicationService loanApplicationService)
+    public LoanContractsController(ILoanContractHandler loanContractHandler, ILoanApplicationHandler loanApplicationHandler)
     {
-        _loanContractService = loanContractService;
-        _loanApplicationService = loanApplicationService;
+        _loanContractHandler = loanContractHandler;
+        _loanApplicationHandler = loanApplicationHandler;
     }
     
     [HttpPost]
@@ -32,7 +32,7 @@ public class LoanContractsController : ControllerBase
     {
         var queryLoanApplication = new GetLoanApplicationByIdQuery(
             request.LoanApplicationId);
-        var loanApplicationResult = await _loanApplicationService.GetLoanApplicationByIdAsync(
+        var loanApplicationResult = await _loanApplicationHandler.GetLoanApplicationByIdAsync(
             queryLoanApplication,
             cancellationToken);
         if (loanApplicationResult.IsFailed)
@@ -43,7 +43,45 @@ public class LoanContractsController : ControllerBase
         var commandLoanContract = new CreateLoanContractCommand(
             request.LoanApplicationId,
             request.StartDate);
-        var loanContractResult = await _loanContractService.CreateFromApplicationAsync(
+        var loanContractResult = await _loanContractHandler.CreateFromApplicationAsync(
+            commandLoanContract,
+            cancellationToken);
+        if (loanContractResult.IsFailed)
+        {
+            return this.ToActionResult(loanContractResult.Error!);
+        }
+
+        var loanContractId = loanContractResult.Value!;
+        var response = new CreateLoanContractResponse(loanContractId);
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = loanContractId },
+            response);
+    }
+    
+    [HttpPost("{id}/payments")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RegisterPayment(
+        [FromRoute] Guid id,
+        CreateLoanContractRequest request,
+        CancellationToken cancellationToken)
+    {
+        var queryLoanApplication = new GetLoanApplicationByIdQuery(
+            request.LoanApplicationId);
+        var loanApplicationResult = await _loanApplicationHandler.GetLoanApplicationByIdAsync(
+            queryLoanApplication,
+            cancellationToken);
+        if (loanApplicationResult.IsFailed)
+        {
+            return this.ToActionResult(loanApplicationResult.Error!);
+        }
+        
+        var commandLoanContract = new CreateLoanContractCommand(
+            request.LoanApplicationId,
+            request.StartDate);
+        var loanContractResult = await _loanContractHandler.CreateFromApplicationAsync(
             commandLoanContract,
             cancellationToken);
         if (loanContractResult.IsFailed)
@@ -65,7 +103,7 @@ public class LoanContractsController : ControllerBase
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
         var query = new GetLoanContractByIdQuery(id);
-        var loanContractResult =  await _loanContractService.GetLoanContractByIdAsync(query,cancellationToken);
+        var loanContractResult =  await _loanContractHandler.GetLoanContractByIdAsync(query,cancellationToken);
         if (loanContractResult.IsFailed)
         {
             return this.ToActionResult(loanContractResult.Error!);
@@ -87,7 +125,7 @@ public class LoanContractsController : ControllerBase
         var query = new GetAllLoanContractsQuery(
             request.PageNumber,
             request.PageSize);
-        var contractsResult = await _loanContractService.GetLoanContractsAsync(query,cancellationToken);
+        var contractsResult = await _loanContractHandler.GetLoanContractsAsync(query,cancellationToken);
         if (contractsResult.IsFailed)
         {
             return this.ToActionResult(contractsResult.Error!);

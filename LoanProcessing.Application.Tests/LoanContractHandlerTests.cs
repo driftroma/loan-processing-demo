@@ -8,7 +8,7 @@ using LoanProcessing.Domain.Contracts;
 
 namespace LoanProcessing.Application.Tests;
 
-public class LoanContractServiceTests
+public class LoanContractHandlerTests
 {
     private static readonly DateTime CreateApplicationDate = TestUtils.UtcDate (2026, 1, 1);
 
@@ -20,7 +20,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
 
         var loanApplication = CreateApprovedLoanApplication();
         var startDate = CreateApplicationDate.AddDays(3);
@@ -51,7 +51,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
         var createContractCommand = new CreateLoanContractCommand(
             LoanApplicationId: Guid.NewGuid(),
             StartDate: CreateApplicationDate);
@@ -72,7 +72,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
         var loanApplication = CreateValidLoanApplication();
         var submittedDate = CreateApplicationDate.AddDays(1);
         var startDate = CreateApplicationDate.AddDays(3);
@@ -103,7 +103,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
         const decimal amount = 50_000m;
         var paymentDate =  CreateApplicationDate.AddDays(4);
         var loanContract = CreateValidLoanContract();
@@ -136,7 +136,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
         var registerPaymentCommand = new RegisterPaymentCommand(
             LoanContractId: Guid.NewGuid(),
             PaymentDate:CreateApplicationDate,
@@ -159,7 +159,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
         const decimal paymentAmount = -1000;
         var paymentDate =  CreateApplicationDate.AddDays(4);
         var loanContract = CreateValidLoanContract();
@@ -190,7 +190,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
         var loanContract = CreateValidLoanContract();
         var firstScheduleItem = loanContract!.ScheduleItems.First();
         await loanContractRepository.AddAsync(loanContract!);
@@ -214,7 +214,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
         var getDebtQuery = new GetDebtQuery(
             LoanContractId: Guid.NewGuid(),
             OnDate:CreateApplicationDate);
@@ -234,7 +234,7 @@ public class LoanContractServiceTests
         var applicationRepository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
 
-        var service = new LoanContractService(
+        var service = new LoanContractHandler(
             contractRepository,
             applicationRepository,
             unitOfWork);
@@ -266,7 +266,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
         const decimal paymentAmount = 100_000m;
         var paymentDate =  CreateApplicationDate.AddDays(4);
         var loanContract = CreateValidLoanContract();
@@ -292,7 +292,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
         var closeDate = CreateApplicationDate.AddDays(5);
         var loanContract = CreateValidLoanContract();
         var closeContractCommand = new CloseLoanContractCommand(
@@ -317,7 +317,7 @@ public class LoanContractServiceTests
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
 
-        var service = new LoanContractService(
+        var service = new LoanContractHandler(
             loanContractRepository,
             loanApplicationRepository,
             unitOfWork);
@@ -345,7 +345,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
         var loanContract = CreateValidLoanContract();
         Assert.NotNull(loanContract);
         await loanContractRepository.AddAsync(loanContract!);
@@ -370,7 +370,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
         
         var getLoanContractQuery = new GetLoanContractByIdQuery(Guid.NewGuid());
         //act
@@ -392,7 +392,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
         var loanContract = CreateValidLoanContract();
         Assert.NotNull(loanContract);
         await loanContractRepository.AddAsync(loanContract!);
@@ -425,7 +425,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
         var loanContract = CreateValidLoanContract();
         Assert.NotNull(loanContract);
         await loanContractRepository.AddAsync(loanContract!);
@@ -450,7 +450,7 @@ public class LoanContractServiceTests
         var loanApplicationRepository = new FakeLoanApplicationRepository();
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var loanContractService = new LoanContractService(loanContractRepository,loanApplicationRepository,unitOfWork);
+        var loanContractService = new LoanContractHandler(loanContractRepository,loanApplicationRepository,unitOfWork);
         var loanContract = CreateValidLoanContract();
         Assert.NotNull(loanContract);
         await loanContractRepository.AddAsync(loanContract!);

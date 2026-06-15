@@ -41,10 +41,10 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     {
         builder.ConfigureServices(services =>
         {
-            services.RemoveAll<ILoanApplicationService>();
-            services.RemoveAll<ILoanContractService>();
+            services.RemoveAll<ILoanApplicationHandler>();
+            services.RemoveAll<ILoanContractHandler>();
 
-            var loanApplicationServiceMock = new Mock<ILoanApplicationService>();
+            var loanApplicationServiceMock = new Mock<ILoanApplicationHandler>();
 
             loanApplicationServiceMock
                 .Setup(x => x.GetLoanApplicationByIdAsync(
@@ -91,7 +91,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                     return Result<PagedResult<LoanApplication>>.Success(pagedResult);
                 });
             
-            var loanContractServiceMock = new Mock<ILoanContractService>();
+            var loanContractServiceMock = new Mock<ILoanContractHandler>();
 
             loanContractServiceMock
                 .Setup(x => x.CreateFromApplicationAsync(

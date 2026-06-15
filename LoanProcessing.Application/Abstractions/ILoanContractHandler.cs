@@ -6,7 +6,7 @@ using LoanProcessing.Domain.Contracts;
 
 namespace LoanProcessing.Application.Abstractions;
 
-public interface ILoanContractService
+public interface ILoanContractHandler
 {
     Task<Result<Guid>> CreateFromApplicationAsync(
         CreateLoanContractCommand command,

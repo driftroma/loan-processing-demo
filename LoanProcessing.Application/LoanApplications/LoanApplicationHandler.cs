@@ -7,12 +7,12 @@ using LoanProcessing.Domain.Applications;
 
 namespace LoanProcessing.Application.LoanApplications;
 
-public class LoanApplicationService : ILoanApplicationService
+public class LoanApplicationHandler : ILoanApplicationHandler
 {
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public LoanApplicationService(
+    public LoanApplicationHandler(
         ILoanApplicationRepository loanApplicationRepository,
         IUnitOfWork unitOfWork)
     {

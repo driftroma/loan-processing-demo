@@ -13,11 +13,11 @@ namespace LoanProcessing.Bootstrap.Controllers;
 [Route("api/loan-applications")]
 public class LoanApplicationsController : ControllerBase
 {
-    private readonly ILoanApplicationService _loanApplicationService;
+    private readonly ILoanApplicationHandler _loanApplicationHandler;
 
-    public LoanApplicationsController(ILoanApplicationService loanApplicationService)
+    public LoanApplicationsController(ILoanApplicationHandler loanApplicationHandler)
     {
-        _loanApplicationService = loanApplicationService;
+        _loanApplicationHandler = loanApplicationHandler;
     }
     
     /// <summary>
@@ -40,7 +40,7 @@ public class LoanApplicationsController : ControllerBase
             request.RequestedAmount,
             request.CreatedAt);
 
-        var result = await _loanApplicationService.CreateAsync(command, cancellationToken);
+        var result = await _loanApplicationHandler.CreateAsync(command, cancellationToken);
 
         if (result.IsFailed)
         {
@@ -70,7 +70,7 @@ public class LoanApplicationsController : ControllerBase
     {
         var query = new GetLoanApplicationByIdQuery(id);
 
-        var result = await _loanApplicationService.GetLoanApplicationByIdAsync(query,cancellationToken);
+        var result = await _loanApplicationHandler.GetLoanApplicationByIdAsync(query,cancellationToken);
 
         if (result.IsFailed)
         {
@@ -110,7 +110,7 @@ public class LoanApplicationsController : ControllerBase
     {
         var query = new GetAllLoanApplicationsQuery(request.PageNumber, request.PageSize);
 
-        var loanApplicationsResult = await _loanApplicationService.GetLoanApplicationsAsync(query, cancellationToken);
+        var loanApplicationsResult = await _loanApplicationHandler.GetLoanApplicationsAsync(query, cancellationToken);
 
         if (loanApplicationsResult.IsFailed)
         {
@@ -154,7 +154,7 @@ public class LoanApplicationsController : ControllerBase
             id,
             request.SubmitDate);
 
-        var result = await _loanApplicationService.SubmitAsync(command, cancellationToken);
+        var result = await _loanApplicationHandler.SubmitAsync(command, cancellationToken);
 
         if (result.IsFailed)
         {
@@ -185,7 +185,7 @@ public class LoanApplicationsController : ControllerBase
             id,
             request.ApproveDate);
 
-        var result = await _loanApplicationService.ApproveAsync(command, cancellationToken);
+        var result = await _loanApplicationHandler.ApproveAsync(command, cancellationToken);
 
         if (result.IsFailed)
         {
@@ -217,7 +217,7 @@ public class LoanApplicationsController : ControllerBase
             request.RejectDate,
             request.RejectReason);
 
-        var result = await _loanApplicationService.RejectAsync(command, cancellationToken);
+        var result = await _loanApplicationHandler.RejectAsync(command, cancellationToken);
 
         if (result.IsFailed)
         {

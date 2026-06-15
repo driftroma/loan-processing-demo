@@ -8,7 +8,7 @@ using LoanProcessing.Domain.Applications;
 
 namespace LoanProcessing.Application.Tests;
 
-public class LoanApplicationServiceTests
+public class LoanApplicationHandlerTests
 {
     private static readonly DateTime CreateApplicationDate = TestUtils.UtcDate (2026, 1, 1);
     private const string TestReason = "testReason";
@@ -21,7 +21,7 @@ public class LoanApplicationServiceTests
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
 
-        var service = new LoanApplicationService(repository, unitOfWork);
+        var service = new LoanApplicationHandler(repository, unitOfWork);
 
         var command = new CreateLoanApplicationCommand(
             BorrowerId: Guid.NewGuid(),
@@ -49,7 +49,7 @@ public class LoanApplicationServiceTests
     {
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var service = new LoanApplicationService(repository, unitOfWork);
+        var service = new LoanApplicationHandler(repository, unitOfWork);
 
         var command = new CreateLoanApplicationCommand(
             BorrowerId: Guid.Empty,
@@ -75,7 +75,7 @@ public class LoanApplicationServiceTests
         //arrange
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var service = new LoanApplicationService(repository, unitOfWork);
+        var service = new LoanApplicationHandler(repository, unitOfWork);
         var loanApplication = CreateDraftLoanApplication();
         await repository.AddAsync(loanApplication);
         var submittedDate = CreateApplicationDate.AddDays(1);
@@ -98,7 +98,7 @@ public class LoanApplicationServiceTests
         //arrange
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var service = new LoanApplicationService(repository, unitOfWork);
+        var service = new LoanApplicationHandler(repository, unitOfWork);
         var submittedDate = CreateApplicationDate.AddDays(1);
         
         var submitCommand = new SubmitLoanApplicationCommand(
@@ -124,7 +124,7 @@ public class LoanApplicationServiceTests
         //arrange
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var service = new LoanApplicationService(repository, unitOfWork);
+        var service = new LoanApplicationHandler(repository, unitOfWork);
         var loanApplication = CreateDraftLoanApplication();
         var submittedDate = CreateApplicationDate.AddDays(1);
         var approvedDate = CreateApplicationDate.AddDays(2);
@@ -150,7 +150,7 @@ public class LoanApplicationServiceTests
         //arrange
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var service = new LoanApplicationService(repository, unitOfWork);
+        var service = new LoanApplicationHandler(repository, unitOfWork);
         var loanApplication = CreateDraftLoanApplication();
         var approvedDate = CreateApplicationDate.AddDays(2);
         await repository.AddAsync(loanApplication);
@@ -178,7 +178,7 @@ public class LoanApplicationServiceTests
         //arrange
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var service = new LoanApplicationService(repository, unitOfWork);
+        var service = new LoanApplicationHandler(repository, unitOfWork);
         var loanApplication = CreateDraftLoanApplication();
         var submittedDate = CreateApplicationDate.AddDays(1);
         var rejectedDate = CreateApplicationDate.AddDays(2);
@@ -205,7 +205,7 @@ public class LoanApplicationServiceTests
     {
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var service = new LoanApplicationService(repository, unitOfWork);
+        var service = new LoanApplicationHandler(repository, unitOfWork);
 
         var command = new RejectLoanApplicationCommand(
             LoanApplicationId: Guid.NewGuid(),
@@ -229,7 +229,7 @@ public class LoanApplicationServiceTests
         //arrange
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var service = new LoanApplicationService(repository, unitOfWork);
+        var service = new LoanApplicationHandler(repository, unitOfWork);
         var loanApplication = CreateDraftLoanApplication();
         await repository.AddAsync(loanApplication);
         var getLoanApplicationQuery = new GetLoanApplicationByIdQuery(loanApplication.Id);
@@ -254,7 +254,7 @@ public class LoanApplicationServiceTests
         //arrange
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var service = new LoanApplicationService(repository, unitOfWork);
+        var service = new LoanApplicationHandler(repository, unitOfWork);
         var getLoanApplicationQuery = new GetLoanApplicationByIdQuery(Guid.NewGuid());
 
         //act
@@ -274,7 +274,7 @@ public class LoanApplicationServiceTests
         const int pageSize = 10;
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var service = new LoanApplicationService(repository, unitOfWork);
+        var service = new LoanApplicationHandler(repository, unitOfWork);
         var loanApplication = CreateDraftLoanApplication();
         await repository.AddAsync(loanApplication);
         var getLoanApplicationsQuery = new GetAllLoanApplicationsQuery(pageNumber,pageSize);
@@ -303,7 +303,7 @@ public class LoanApplicationServiceTests
         const int pageSize = 10;
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var service = new LoanApplicationService(repository, unitOfWork);
+        var service = new LoanApplicationHandler(repository, unitOfWork);
         var loanApplication = CreateDraftLoanApplication();
         await repository.AddAsync(loanApplication);
         var getLoanApplicationsQuery = new GetAllLoanApplicationsQuery(pageNumber,pageSize);
@@ -324,7 +324,7 @@ public class LoanApplicationServiceTests
         const int pageSize = 0;
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var service = new LoanApplicationService(repository, unitOfWork);
+        var service = new LoanApplicationHandler(repository, unitOfWork);
         var loanApplication = CreateDraftLoanApplication();
         await repository.AddAsync(loanApplication);
         var getLoanApplicationsQuery = new GetAllLoanApplicationsQuery(pageNumber,pageSize);

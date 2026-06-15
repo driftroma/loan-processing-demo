@@ -28,8 +28,8 @@ public class Program
         });
 
         // Application services
-        builder.Services.AddScoped<ILoanApplicationService, LoanApplicationService>();
-        builder.Services.AddScoped<ILoanContractService, LoanContractService>();
+        builder.Services.AddScoped<ILoanApplicationHandler, LoanApplicationHandler>();
+        builder.Services.AddScoped<ILoanContractHandler, LoanContractHandler>();
 
         // Infrastructure: DbContext, repositories, UnitOfWork
         builder.Services.AddLoanProcessingInfrastructure(builder.Configuration);
