@@ -137,11 +137,12 @@ public class LoanApplicationsController : ControllerBase
     /// <summary>
     /// Submit
     /// </summary>
+    /// <param name="id"></param>
     /// <param name="request"></param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
     [HttpPost("{id}/submit")]
-    [ProducesResponseType(typeof(CreateLoanApplicationResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Submit([FromRoute] Guid id,
@@ -166,11 +167,12 @@ public class LoanApplicationsController : ControllerBase
    /// <summary>
    /// 
    /// </summary>
+   /// <param name="id"></param>
    /// <param name="request"></param>
    /// <param name="cancellationToken"></param>
    /// <returns></returns>
     [HttpPost("{id}/approve")]
-    [ProducesResponseType(typeof(CreateLoanApplicationResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Approve(
@@ -196,11 +198,12 @@ public class LoanApplicationsController : ControllerBase
     /// <summary>
     /// Reject
     /// </summary>
+    /// <param name="id"></param>
     /// <param name="request"></param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
     [HttpPost("{id}/reject")]
-    [ProducesResponseType(typeof(CreateLoanApplicationResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Reject(
