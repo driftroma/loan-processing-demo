@@ -1,10 +1,9 @@
 using LoanProcessing.Application.Abstractions;
-using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Application.LoanContracts;
 using LoanProcessing.Application.LoanContracts.Queries;
+using LoanProcessing.Application.Mappers;
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
 using LoanProcessing.Bootstrap.Extension;
-using LoanProcessing.Bootstrap.Utlis;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanProcessing.Bootstrap.Controllers;
@@ -14,32 +13,21 @@ namespace LoanProcessing.Bootstrap.Controllers;
 public class LoanContractsController : ControllerBase
 {
     private readonly ILoanContractHandler _loanContractHandler;
-    private readonly ILoanApplicationHandler  _loanApplicationHandler;
 
-    public LoanContractsController(ILoanContractHandler loanContractHandler, ILoanApplicationHandler loanApplicationHandler)
+    public LoanContractsController(ILoanContractHandler loanContractHandler)
     {
         _loanContractHandler = loanContractHandler;
-        _loanApplicationHandler = loanApplicationHandler;
     }
     
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> CreateContract(
         CreateLoanContractRequest request,
         CancellationToken cancellationToken)
     {
-        var queryLoanApplication = new GetLoanApplicationByIdQuery(
-            request.LoanApplicationId);
-        var loanApplicationResult = await _loanApplicationHandler.GetLoanApplicationByIdAsync(
-            queryLoanApplication,
-            cancellationToken);
-        if (loanApplicationResult.IsFailed)
-        {
-            return this.ToActionResult(loanApplicationResult.Error!);
-        }
-        
         var commandLoanContract = new CreateLoanContractCommand(
             request.LoanApplicationId,
             request.StartDate);

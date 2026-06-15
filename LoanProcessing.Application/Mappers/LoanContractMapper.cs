@@ -1,7 +1,7 @@
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
 using LoanProcessing.Domain.Contracts;
 
-namespace LoanProcessing.Bootstrap.Utlis;
+namespace LoanProcessing.Application.Mappers;
 
 public static class LoanContractMapper
 {
