@@ -9,6 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LoanProcessing.Api.Tests;
 
+
+[Collection(ApiTestcontainerCollection.Name)]
 public class LoanContractsApiTestcontainerTests
     : IClassFixture<ApiTestcontainerWebApplicationFactory>
 {
