@@ -28,7 +28,7 @@ public sealed record PaymentScheduleItemDetail(
     decimal AmountDue
 );
 
-public  enum LoanContractStatusDetail
+public enum LoanContractStatusDetail
 {
     Active,
     Closed

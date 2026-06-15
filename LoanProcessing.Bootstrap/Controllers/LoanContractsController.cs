@@ -63,8 +63,12 @@ public class LoanContractsController : ControllerBase
             LoanContractId:id,
             PaymentDate:request.PaymentDate,
             Amount:request.Amount);
-        var registerPaymentResult  = await _loanContractHandler.RegisterPaymentAsync(commandRegisterPayment,cancellationToken);
-        return registerPaymentResult .IsFailed ? this.ToActionResult(registerPaymentResult .Error!) : NoContent();
+        var registerPaymentResult  = await _loanContractHandler.RegisterPaymentAsync(
+            commandRegisterPayment,
+            cancellationToken);
+        return registerPaymentResult .IsFailed 
+            ? this.ToActionResult(registerPaymentResult .Error!) 
+            : NoContent();
     }
     
     [HttpGet("{id:guid}")]
