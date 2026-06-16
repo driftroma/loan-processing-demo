@@ -9,11 +9,6 @@ public class LoanApplicationTests
     const int TermMonth = 60;
     const decimal RequestAmount = 100_000m;
     const string RejectionReason = "test reason";
-    // static readonly DateTime CreatedDate = TestUtils.UtcDate(2000, 2, 1);
-    // static readonly DateTime SubmittedDate = TestUtils.UtcDate(2000, 2, 2);
-    // static readonly DateTime RejectedDate = TestUtils.UtcDate(2000, 2, 3);
-    // static readonly DateTime ApprovedDate = TestUtils.UtcDate(2000, 2, 3);
-    
     static readonly DateTime CreatedDate = TestUtils.UtcDate(2000, 2, 1);
     static readonly DateTime SubmittedDate = TestUtils.UtcDate(2000, 2, 2);
     static readonly DateTime RejectedDate = TestUtils.UtcDate(2000, 2, 3);

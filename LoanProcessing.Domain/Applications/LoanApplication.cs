@@ -5,8 +5,8 @@ namespace LoanProcessing.Domain.Applications;
 public class LoanApplication
 {
     public Guid Id { get;private set; }
-    public Guid  BorrowerId { get;private set;}
-    public int TermMonths { get;private set;}
+    public Guid BorrowerId { get;private set; }
+    public int TermMonths { get;private set; }
     public decimal RequestedAmount { get;private set; }
     public DateTime CreatedAt { get; }
     public DateTime? SubmittedAt { get;private set; }
