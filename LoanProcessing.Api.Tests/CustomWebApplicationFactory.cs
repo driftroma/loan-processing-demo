@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.Common;
 using LoanProcessing.Application.LoanApplications.Commands;
+using LoanProcessing.Application.LoanApplications.Dtos;
+using LoanProcessing.Application.LoanApplications.Mappers;
 using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Application.LoanContracts;
 using LoanProcessing.Bootstrap;
@@ -61,10 +63,10 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 {
                     if (_loanApplications.TryGetValue(query.LoanApplicationId, out var loanApplication))
                     {
-                        return Result<LoanApplication>.Success(loanApplication);
+                        return Result<LoanApplicationDetailDto>.Success(loanApplication.ToDetailDto());
                     }
 
-                    return Result<LoanApplication>.Failed(NotFoundErrors.LoanApplicationNotFound);
+                    return Result<LoanApplicationDetailDto>.Failed(NotFoundErrors.LoanApplicationNotFound);
                 });
 
             loanApplicationServiceMock
@@ -105,20 +107,22 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 {
                     var totalCount = _loanApplications.Count;
 
-                    var items = _loanApplications.Values
+                    var itemsDomain = _loanApplications.Values
                         .OrderBy(x => x.CreatedAt)
                         .Skip((query.PageNumber - 1) * query.PageSize)
                         .Take(query.PageSize)
                         .ToList();
-
-                    var pagedResult = new PagedResult<LoanApplication>(
-                        Items: items,
+                    var itemsDto = itemsDomain
+                        .Select(x => x.ToListItemDto())
+                        .ToList();
+                    var pagedResult = new PagedResult<LoanApplicationListItemDto>(
+                        Items: itemsDto,
                         PageNumber: query.PageNumber,
                         PageSize: query.PageSize,
                         TotalCount: totalCount);
 
 
-                    return Result<PagedResult<LoanApplication>>.Success(pagedResult);
+                    return Result<PagedResult<LoanApplicationListItemDto>>.Success(pagedResult);
                 });
             
             var loanContractServiceMock = new Mock<ILoanContractHandler>();

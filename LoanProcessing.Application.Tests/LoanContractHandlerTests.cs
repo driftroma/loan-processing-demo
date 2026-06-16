@@ -1,5 +1,6 @@
 ﻿using LoanProcessing.Application.Common;
 using LoanProcessing.Application.LoanContracts;
+using LoanProcessing.Application.LoanContracts.enums;
 using LoanProcessing.Application.LoanContracts.Queries;
 using LoanProcessing.Application.Tests.Fake;
 using LoanProcessing.Common;
@@ -353,14 +354,14 @@ public class LoanContractHandlerTests
         //act
         var getLoanContractResult = await loanContractService.GetLoanContractByIdAsync(getLoanContractQuery);
         Assert.True(getLoanContractResult.IsSuccess);
-        var loanContractExisted = getLoanContractResult.Value;
+        var loanContractDto = getLoanContractResult.Value;
         //assert
-        Assert.NotNull(loanContractExisted);
-        Assert.Equal(loanContract.Id, loanContractExisted.Id);
-        Assert.Equal(loanContract.StartDate, loanContractExisted.StartDate);
-        Assert.Equal(loanContract.TermMonths, loanContractExisted.TermMonths);
-        Assert.Equal(loanContract.Status, loanContractExisted.Status);
-        Assert.Equal(loanContract.Amount, loanContractExisted.Amount);
+        Assert.NotNull(loanContractDto);
+        Assert.Equal(loanContract.Id, loanContractDto.Id);
+        Assert.Equal(loanContract.StartDate, loanContractDto.StartDate);
+        Assert.Equal(loanContract.TermMonths, loanContractDto.TermMonths);
+        Assert.Equal(LoanContractStatusDto.Active, loanContractDto.Status);
+        Assert.Equal(loanContract.Amount, loanContractDto.Amount);
     }
     
     [Fact]
@@ -375,7 +376,6 @@ public class LoanContractHandlerTests
         var getLoanContractQuery = new GetLoanContractByIdQuery(Guid.NewGuid());
         //act
         var getLoanContractResult = await loanContractService.GetLoanContractByIdAsync(getLoanContractQuery);
-        
         //assert
         Assert.True(getLoanContractResult.IsFailed);
         Assert.Equal(NotFoundErrors.LoanContractNotFound.Code,getLoanContractResult.Error.Code );
@@ -403,14 +403,14 @@ public class LoanContractHandlerTests
         var loanContractsPaged = getLoanContractResult.Value;
         Assert.NotNull(loanContractsPaged);
         Assert.NotEmpty(loanContractsPaged.Items);
-        var loanContractExisted = loanContractsPaged.Items.Single();
+        var loanContractDto = loanContractsPaged.Items.Single();
         //assert
-        Assert.NotNull(loanContractExisted);
-        Assert.Equal(loanContract.Id, loanContractExisted.Id);
-        Assert.Equal(loanContract.StartDate, loanContractExisted.StartDate);
-        Assert.Equal(loanContract.TermMonths, loanContractExisted.TermMonths);
-        Assert.Equal(loanContract.Status, loanContractExisted.Status);
-        Assert.Equal(loanContract.Amount, loanContractExisted.Amount);
+        Assert.NotNull(loanContractDto);
+        Assert.Equal(loanContract.Id, loanContractDto.Id);
+        Assert.Equal(loanContract.StartDate, loanContractDto.StartDate);
+        Assert.Equal(loanContract.TermMonths, loanContractDto.TermMonths);
+        Assert.Equal(LoanContractStatusDto.Active, loanContractDto.Status);
+        Assert.Equal(loanContract.Amount, loanContractDto.Amount);
         Assert.Equal(pageNumber, loanContractsPaged.PageNumber);
         Assert.Equal(pageSize, loanContractsPaged.PageSize);
         Assert.Equal(1, loanContractsPaged.TotalCount);

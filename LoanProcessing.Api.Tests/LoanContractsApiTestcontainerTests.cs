@@ -2,8 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using LoanProcessing.Api.Tests.Helper;
+using LoanProcessing.Application.LoanContracts.Dtos;
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
-using LoanProcessing.Bootstrap.Responses;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
@@ -77,7 +77,7 @@ public class LoanContractsApiTestcontainerTests
         getResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var loadedContract = await getResponse.Content
-            .ReadFromJsonAsync<LoanContractDetailResponse>();
+            .ReadFromJsonAsync<LoanContractDetailDto>();
 
         loadedContract.Should().NotBeNull();
 

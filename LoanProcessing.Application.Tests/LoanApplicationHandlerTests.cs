@@ -1,6 +1,7 @@
 ﻿using LoanProcessing.Application.Common;
 using LoanProcessing.Application.LoanApplications;
 using LoanProcessing.Application.LoanApplications.Commands;
+using LoanProcessing.Application.LoanApplications.enums;
 using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Application.Tests.Fake;
 using LoanProcessing.Common;
@@ -237,15 +238,15 @@ public class LoanApplicationHandlerTests
         //act
         var getLoanApplicationResult = await service.GetLoanApplicationByIdAsync(getLoanApplicationQuery);
         Assert.True(getLoanApplicationResult.IsSuccess);
-        var loanApplicationExisted = getLoanApplicationResult.Value!;
+        var loanApplicationDto = getLoanApplicationResult.Value!;
         
         //assert
         Assert.True(getLoanApplicationResult.IsSuccess);
-        Assert.Equal(loanApplication.Id,loanApplicationExisted.Id );
-        Assert.Equal(loanApplication.TermMonths,loanApplicationExisted.TermMonths );
-        Assert.Equal(loanApplication.RequestedAmount,loanApplicationExisted.RequestedAmount );
-        Assert.Equal(loanApplication.CreatedAt,loanApplicationExisted.CreatedAt );
-        Assert.Equal(loanApplication.Status,loanApplicationExisted.Status );
+        Assert.Equal(loanApplication.Id,loanApplicationDto .Id );
+        Assert.Equal(loanApplication.TermMonths,loanApplicationDto .TermMonths );
+        Assert.Equal(loanApplication.RequestedAmount,loanApplicationDto .RequestedAmount );
+        Assert.Equal(loanApplication.CreatedAt,loanApplicationDto .CreatedAt );
+        Assert.Equal(LoanApplicationStatusDto.Draft, loanApplicationDto .Status);
     }
     
     [Fact]
