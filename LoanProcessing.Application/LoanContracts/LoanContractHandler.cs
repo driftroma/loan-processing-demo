@@ -1,5 +1,7 @@
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.Common;
+using LoanProcessing.Application.LoanContracts.Dtos;
+using LoanProcessing.Application.LoanContracts.Mappers;
 using LoanProcessing.Application.LoanContracts.Queries;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Contracts;
@@ -93,45 +95,48 @@ public class LoanContractHandler : ILoanContractHandler
         return Result.Success();
     }
     
-    public async Task<Result<PagedResult<LoanContract>>> GetLoanContractsAsync(
+    public async Task<Result<PagedResult<LoanContractListItemDto>>> GetLoanContractsAsync(
         GetAllLoanContractsQuery query,
         CancellationToken cancellationToken = default)
     {
         if (query.PageNumber <= 0)
         {
-            return Result<PagedResult<LoanContract>>.Failed(
+            return Result<PagedResult<LoanContractListItemDto>>.Failed(
                 PagedResultErrors.InvalidPageNumber);
         }
 
         if (query.PageSize <= 0 || query.PageSize > 100)
         {
-            return Result<PagedResult<LoanContract>>.Failed(
+            return Result<PagedResult<LoanContractListItemDto>>.Failed(
                 PagedResultErrors.InvalidPageSize);
         }
 
         var totalCount = await _loanContractRepository.GetCountAsync(cancellationToken);
         var loanContracts = await _loanContractRepository.GetPageAsync(
             pageNumber:query.PageNumber,pageSize:query.PageSize, cancellationToken);
+        var items = loanContracts
+            .Select(contract => contract.ToListItemDto())
+            .ToList();
         
-        return Result<PagedResult<LoanContract>>.Success(
-            new PagedResult<LoanContract>(
-            loanContracts,
-            PageNumber: query.PageNumber,
-            PageSize: query.PageSize,
-            TotalCount: totalCount));
+        return Result<PagedResult<LoanContractListItemDto>>.Success(
+            new PagedResult<LoanContractListItemDto>(
+                items,
+                PageNumber: query.PageNumber,
+                PageSize: query.PageSize,
+                TotalCount: totalCount));
     }
 
-    public async Task<Result<LoanContract>> GetLoanContractByIdAsync(
+    public async Task<Result<LoanContractDetailDto>> GetLoanContractByIdAsync(
         GetLoanContractByIdQuery query, 
         CancellationToken cancellationToken = default)
     {
-        var contractResult = await _loanContractRepository.GetByIdAsync(
+        var loanContract = await _loanContractRepository.GetByIdAsync(
             query.LoanContractId,
             cancellationToken);
-        if (contractResult == null)
+        if (loanContract == null)
         {
-            return Result<LoanContract>.Failed(NotFoundErrors.LoanContractNotFound);
+            return Result<LoanContractDetailDto>.Failed(NotFoundErrors.LoanContractNotFound);
         }
-        return Result<LoanContract>.Success(contractResult);
+        return Result<LoanContractDetailDto>.Success(loanContract.ToDetailDto());
     }
 }

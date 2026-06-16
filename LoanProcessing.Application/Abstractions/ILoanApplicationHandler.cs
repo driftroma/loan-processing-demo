@@ -1,8 +1,8 @@
 using LoanProcessing.Application.Common;
 using LoanProcessing.Application.LoanApplications.Commands;
+using LoanProcessing.Application.LoanApplications.Dtos;
 using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Common;
-using LoanProcessing.Domain.Applications;
 
 namespace LoanProcessing.Application.Abstractions;
 
@@ -20,10 +20,10 @@ public interface ILoanApplicationHandler
     Task<Result> ApproveAsync(
         ApproveLoanApplicationCommand command
         , CancellationToken cancellationToken = default);
-    Task<Result<LoanApplication>> GetLoanApplicationByIdAsync(
+    Task<Result<LoanApplicationDetailDto>> GetLoanApplicationByIdAsync(
         GetLoanApplicationByIdQuery query,
         CancellationToken cancellationToken = default);
-    Task<Result<PagedResult<LoanApplication>>> GetLoanApplicationsAsync(
+    Task<Result<PagedResult<LoanApplicationListItemDto>>> GetLoanApplicationsAsync(
         GetAllLoanApplicationsQuery query,
         CancellationToken cancellationToken = default);
 }

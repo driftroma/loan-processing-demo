@@ -1,6 +1,8 @@
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.Common;
 using LoanProcessing.Application.LoanApplications.Commands;
+using LoanProcessing.Application.LoanApplications.Dtos;
+using LoanProcessing.Application.LoanApplications.Mappers;
 using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
@@ -94,41 +96,44 @@ public class LoanApplicationHandler : ILoanApplicationHandler
         return Result.Success();
     }
     
-    public async Task<Result<LoanApplication>> GetLoanApplicationByIdAsync(
+    public async Task<Result<LoanApplicationDetailDto>> GetLoanApplicationByIdAsync(
         GetLoanApplicationByIdQuery query,
         CancellationToken cancellationToken = default)
     {
         var loanApplication = await _loanApplicationRepository.GetByIdAsync(query.LoanApplicationId, cancellationToken);
         if (loanApplication is null)
         {
-            return Result<LoanApplication>.Failed(NotFoundErrors.LoanApplicationNotFound);
+            return Result<LoanApplicationDetailDto>.Failed(NotFoundErrors.LoanApplicationNotFound);
         }
 
-        return  Result<LoanApplication>.Success(loanApplication);
+        return  Result<LoanApplicationDetailDto>.Success(loanApplication.ToDetailDto());
     }
     
-    public async Task<Result<PagedResult<LoanApplication>>> GetLoanApplicationsAsync(
+    public async Task<Result<PagedResult<LoanApplicationListItemDto>>> GetLoanApplicationsAsync(
         GetAllLoanApplicationsQuery query,
         CancellationToken cancellationToken = default)
     {
         if (query.PageNumber <= 0)
         {
-            return Result<PagedResult<LoanApplication>>.Failed(
+            return Result<PagedResult<LoanApplicationListItemDto>>.Failed(
                 PagedResultErrors.InvalidPageNumber);
         }
 
         if (query.PageSize <= 0 || query.PageSize > 100)
         {
-            return Result<PagedResult<LoanApplication>>.Failed(
+            return Result<PagedResult<LoanApplicationListItemDto>>.Failed(
                 PagedResultErrors.InvalidPageSize);
         }
 
         var totalCount  = await _loanApplicationRepository.CountAsync(cancellationToken);
         var loanApplications = await _loanApplicationRepository.GetPageAsync(
             query.PageNumber, query.PageSize, cancellationToken);
+        var items = loanApplications
+            .Select(application => application.ToListItemDto())
+            .ToList();
 
-        return Result<PagedResult<LoanApplication>>.Success(new PagedResult<LoanApplication>(
-            loanApplications,
+        return Result<PagedResult<LoanApplicationListItemDto>>.Success(new PagedResult<LoanApplicationListItemDto>(
+            items,
             PageNumber: query.PageNumber,
             PageSize: query.PageSize,
             TotalCount: totalCount));

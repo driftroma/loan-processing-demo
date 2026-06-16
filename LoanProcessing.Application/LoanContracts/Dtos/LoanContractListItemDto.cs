@@ -1,0 +1,14 @@
+using LoanProcessing.Application.LoanContracts.enums;
+
+namespace LoanProcessing.Application.LoanContracts.Dtos;
+
+public sealed record LoanContractListItemDto(
+    Guid Id,
+    Guid LoanApplicationId,
+    Guid BorrowerId,
+    decimal Amount,
+    int TermMonths,
+    DateTime StartDate,
+    DateTime? CloseDate,
+    LoanContractStatusDto Status);
+
