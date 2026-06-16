@@ -32,7 +32,7 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         var response = await client.GetAsync($"/api/loan-applications/{loanApplication.Id}");
 
         // Assert
-        response.EnsureSuccessStatusCode();
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var result = await response.Content.ReadFromJsonAsync<LoanApplicationListItemResponse>();
 

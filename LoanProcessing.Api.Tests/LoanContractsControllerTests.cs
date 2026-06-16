@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using LoanProcessing.Api.Tests.Helper;
-using LoanProcessing.Application.Common;
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
 using LoanProcessing.Common;
 
@@ -22,9 +21,6 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
     {
         // Arrange
         _factory.Clear();
-
-        _factory.SetCreateContractResult(
-            Result<Guid>.Failed(NotFoundErrors.LoanApplicationNotFound));
 
         var client = _factory.CreateClient();
 
@@ -97,11 +93,19 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
     {
         // Arrange
         _factory.Clear();
-        
+
+        var loanApplication = ApplicationHelper.CreateDraftApplication();
+        _factory.AddLoanApplication(loanApplication);
+
+        var expectedContractId = Guid.NewGuid();
+
+        _factory.SetCreateContractResult(
+            Result<Guid>.Success(expectedContractId));
+
         var client = _factory.CreateClient();
 
         var request = new CreateLoanContractRequest(
-            LoanApplicationId: Guid.NewGuid(),
+            LoanApplicationId: loanApplication.Id,
             StartDate: new DateTime(2026, 1, 2, 10, 0, 0, DateTimeKind.Utc));
 
         // Act
@@ -111,6 +115,12 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var result = await response.Content
+            .ReadFromJsonAsync<CreateLoanContractResponse>();
+
+        result.Should().NotBeNull();
+        result!.Id.Should().Be(expectedContractId);
     }
     
 }

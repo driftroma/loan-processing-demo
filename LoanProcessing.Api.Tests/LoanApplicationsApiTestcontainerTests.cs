@@ -217,4 +217,55 @@ public class LoanApplicationsApiTestcontainerTests
         result.Status.Should().Be(LoanApplicationStatusDtoEnum.Approved);
     }
     
+    [Fact]
+    public async Task Reject_ShouldReturn204_AndChangeStatus_WhenApplicationSubmitted()
+    {
+        // Arrange
+        await _factory.ResetDatabaseAsync();
+        var loanApplication = ApplicationHelper.CreateDraftApplication();
+        var submitAt = loanApplication.CreatedAt.AddDays(1);
+        var rejectAt = submitAt.AddDays(1);
+        var reason = "test reason";
+        loanApplication.Submit(submitAt);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider
+                .GetRequiredService<LoanProcessingDbContext>();
+
+            dbContext.Set<LoanApplication>().Add(loanApplication);
+
+            await dbContext.SaveChangesAsync();
+        }
+
+        var client = _factory.CreateClient();
+
+        // Act
+        var requestSubmit = new RejectLoanApplicationRequest(rejectAt,reason);
+        var responseSubmit = await client.PostAsJsonAsync(
+            $"/api/loan-applications/{loanApplication.Id}/reject",requestSubmit);
+        responseSubmit.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        
+        var getApplicationResponse = await client.GetAsync(
+            $"/api/loan-applications/{loanApplication.Id}");
+        
+        // Assert
+        getApplicationResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await getApplicationResponse.Content
+            .ReadFromJsonAsync<LoanApplicationListItemResponse>();
+
+        result.Should().NotBeNull();
+
+        result!.Id.Should().Be(loanApplication.Id);
+        result.BorrowerId.Should().Be(loanApplication.BorrowerId);
+        result.TermMonths.Should().Be(loanApplication.TermMonths);
+        result.RequestedAmount.Should().Be(loanApplication.RequestedAmount);
+        result.CreatedAt.Should().Be(loanApplication.CreatedAt);
+        result.SubmittedAt.Should().Be(submitAt);
+        result.ApprovedAt.Should().BeNull();
+        result.RejectedAt.Should().Be(rejectAt);
+        result.RejectionReason.Should().Be(reason);
+        result.Status.Should().Be(LoanApplicationStatusDtoEnum.Rejected);
+    }
+    
 }

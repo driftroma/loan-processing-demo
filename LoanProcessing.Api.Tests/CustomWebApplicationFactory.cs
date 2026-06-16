@@ -21,22 +21,10 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
     private Result<Guid>? _createContractResult;
     private Result? _submitResult;
-    private Result? _approveResult;
-    private Result? _rejectResult;
 
     public void SetSubmitResult(Result result)
     {
         _submitResult = result;
-    }
-
-    public void SetApproveResult(Result result)
-    {
-        _approveResult = result;
-    }
-
-    public void SetRejectResult(Result result)
-    {
-        _rejectResult = result;
     }
 
     public void AddLoanApplication(LoanApplication loanApplication)
@@ -54,8 +42,6 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         _loanApplications.Clear();
         _createContractResult = null;
         _submitResult = null;
-        _approveResult = null;
-        _rejectResult = null;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
