@@ -176,7 +176,7 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
     }
     
     [Fact]
-    public async Task Submit_ShouldReturn204_WhenSuccess()
+    public async Task Submit_ShouldReturn204_WhenHandlerReturnsSuccess()
     {
         // Arrange
         _factory.Clear();
