@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using LoanProcessing.Api.Tests.Helper;
 using LoanProcessing.Application.Common;
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
 using LoanProcessing.Common;
-using LoanProcessing.Domain.Applications;
 
 namespace LoanProcessing.Api.Tests;
 
@@ -42,26 +42,16 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
     }
     
     [Fact]
-    public async Task CreateContract_ShouldReturn400_WhenServiceReturnsValidationError()
+    public async Task CreateContract_ShouldReturn400_WhenHandlerReturnsValidationError()
     {
         // Arrange
         _factory.Clear();
-
-        var createApplicationResult = LoanApplication.Create(
-            borrowerId: Guid.NewGuid(),
-            termMonths: 12,
-            requestedAmount: 1000m,
-            createdAt: new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc));
-
-        createApplicationResult.IsSuccess.Should().BeTrue();
-
-        var loanApplication = createApplicationResult.Value!;
-
+        
+        var loanApplication = ApplicationHelper.CreateDraftApplication();
         _factory.AddLoanApplication(loanApplication);
-
         _factory.SetCreateContractResult(
             Result<Guid>.Failed(LoanErrors.LoanApplicationApprovedAtMissing));
-
+        
         var client = _factory.CreateClient();
 
         var request = new CreateLoanContractRequest(
@@ -78,23 +68,12 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
     }
     
     [Fact]
-    public async Task CreateContract_ShouldReturn409_WhenServiceReturnsConflictError()
+    public async Task CreateContract_ShouldReturn409_WhenHandlerReturnsConflictError()
     {
         // Arrange
         _factory.Clear();
-
-        var createApplicationResult = LoanApplication.Create(
-            borrowerId: Guid.NewGuid(),
-            termMonths: 12,
-            requestedAmount: 1000m,
-            createdAt: new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc));
-
-        createApplicationResult.IsSuccess.Should().BeTrue();
-
-        var loanApplication = createApplicationResult.Value!;
-
+        var loanApplication = ApplicationHelper.CreateDraftApplication();
         _factory.AddLoanApplication(loanApplication);
-
         _factory.SetCreateContractResult(
             Result<Guid>.Failed(LoanErrors.LoanApplicationStatusInvalid));
 
@@ -111,6 +90,27 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+    
+    [Fact]
+    public async Task CreateContract_ShouldReturn201_WhenSuccess()
+    {
+        // Arrange
+        _factory.Clear();
+        
+        var client = _factory.CreateClient();
+
+        var request = new CreateLoanContractRequest(
+            LoanApplicationId: Guid.NewGuid(),
+            StartDate: new DateTime(2026, 1, 2, 10, 0, 0, DateTimeKind.Utc));
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "/api/loan-contracts",
+            request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
     }
     
 }

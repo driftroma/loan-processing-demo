@@ -20,6 +20,24 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     private readonly ConcurrentDictionary<Guid, LoanApplication> _loanApplications = new();
 
     private Result<Guid>? _createContractResult;
+    private Result? _submitResult;
+    private Result? _approveResult;
+    private Result? _rejectResult;
+
+    public void SetSubmitResult(Result result)
+    {
+        _submitResult = result;
+    }
+
+    public void SetApproveResult(Result result)
+    {
+        _approveResult = result;
+    }
+
+    public void SetRejectResult(Result result)
+    {
+        _rejectResult = result;
+    }
 
     public void AddLoanApplication(LoanApplication loanApplication)
     {
@@ -35,6 +53,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     {
         _loanApplications.Clear();
         _createContractResult = null;
+        _submitResult = null;
+        _approveResult = null;
+        _rejectResult = null;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -62,10 +83,33 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
             loanApplicationServiceMock
                 .Setup(x => x.CreateAsync(
-                    It.Is<CreateLoanApplicationCommand>(command =>
-                        command.TermMonths < 1),
+                    It.IsAny<CreateLoanApplicationCommand>(),
                     It.IsAny<CancellationToken>()))
-                .ReturnsAsync(Result<Guid>.Failed(LoanApplicationErrors.TermMonthInvalid));
+                .ReturnsAsync((CreateLoanApplicationCommand command, CancellationToken _) =>
+                {
+                    var createResult = LoanApplication.Create(
+                        borrowerId: command.BorrowerId,
+                        termMonths: command.TermMonths,
+                        requestedAmount: command.RequestedAmount,
+                        createdAt: command.CreatedAt);
+
+                    if (createResult.IsFailed)
+                    {
+                        return Result<Guid>.Failed(createResult.Error);
+                    }
+
+                    var loanApplication = createResult.Value!;
+
+                    _loanApplications[loanApplication.Id] = loanApplication;
+
+                    return Result<Guid>.Success(loanApplication.Id);
+                });
+            loanApplicationServiceMock
+                .Setup(x => x.SubmitAsync(
+                    It.IsAny<SubmitLoanApplicationCommand>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(() =>
+                    _submitResult ?? Result.Success());
             
             loanApplicationServiceMock
                 .Setup(x => x.GetLoanApplicationsAsync(

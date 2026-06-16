@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using LoanProcessing.Api.Tests.Helper;
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
 using LoanProcessing.Bootstrap.Responses;
 using LoanProcessing.Domain.Applications;
@@ -26,21 +27,11 @@ public class LoanContractsApiTestcontainerTests
     {
         // Arrange
         await _factory.ResetDatabaseAsync();
-
-        var createdAt = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
-        var submittedAt = createdAt.AddDays(1);
+        
+        var loanApplication = ApplicationHelper.CreateDraftApplication();
+        var submittedAt = loanApplication.CreatedAt.AddDays(1);
         var approvedAt = submittedAt.AddDays(1);
         var contractStartDate = approvedAt.AddDays(1);
-
-        var createApplicationResult = LoanApplication.Create(
-            borrowerId: Guid.NewGuid(),
-            termMonths: 12,
-            requestedAmount: 1000m,
-            createdAt: createdAt);
-
-        createApplicationResult.IsSuccess.Should().BeTrue();
-
-        var loanApplication = createApplicationResult.Value!;
 
         var submitResult = loanApplication.Submit(submittedAt);
         submitResult.IsSuccess.Should().BeTrue();

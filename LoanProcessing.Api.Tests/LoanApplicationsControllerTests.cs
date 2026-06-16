@@ -1,9 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using LoanProcessing.Api.Tests.Helper;
 using LoanProcessing.Bootstrap.Contracts.LoanApplications;
 using LoanProcessing.Bootstrap.Responses;
-using LoanProcessing.Domain.Applications;
+using LoanProcessing.Common;
 
 namespace LoanProcessing.Api.Tests;
 
@@ -22,15 +23,7 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         // Arrange
         _factory.Clear();
 
-        var createResult = LoanApplication.Create(
-            borrowerId: Guid.NewGuid(),
-            termMonths: 12,
-            requestedAmount: 1000m,
-            createdAt: DateTime.UtcNow);
-
-        createResult.IsSuccess.Should().BeTrue();
-
-        var loanApplication = createResult.Value!;
+        var loanApplication = ApplicationHelper.CreateDraftApplication();
         _factory.AddLoanApplication(loanApplication);
 
         var client = _factory.CreateClient();
@@ -88,29 +81,19 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
+    
     [Fact]
     public async Task GetAll_ShouldReturn200_WithPagedResponse()
     {
         // Arrange
         _factory.Clear();
+        
+        var createdAtFirst = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+        var createdAtSecond = createdAtFirst.AddDays(1);
 
-        var firstApplicationResult = LoanApplication.Create(
-            borrowerId: Guid.NewGuid(),
-            termMonths: 12,
-            requestedAmount: 1000m,
-            createdAt: new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc));
 
-        var secondApplicationResult = LoanApplication.Create(
-            borrowerId: Guid.NewGuid(),
-            termMonths: 24,
-            requestedAmount: 2000m,
-            createdAt: new DateTime(2026, 1, 2, 10, 0, 0, DateTimeKind.Utc));
-
-        firstApplicationResult.IsSuccess.Should().BeTrue();
-        secondApplicationResult.IsSuccess.Should().BeTrue();
-
-        var firstApplication = firstApplicationResult.Value!;
-        var secondApplication = secondApplicationResult.Value!;
+        var firstApplication = ApplicationHelper.CreateDraftApplication(createdAtFirst);
+        var secondApplication = ApplicationHelper.CreateDraftApplication(createdAtSecond,12,2000m);
 
         _factory.AddLoanApplication(firstApplication);
         _factory.AddLoanApplication(secondApplication);
@@ -141,6 +124,79 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
                 firstApplication.Id,
                 secondApplication.Id
             });
+    }
+    
+    [Fact]
+    public async Task Create_ShouldReturn201_WhenRequestValid()
+    {
+        // Arrange
+        _factory.Clear();
+
+        var createdAt = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+
+        var createRequest = new CreateLoanApplicationRequest(
+            BorrowerId: Guid.NewGuid(),
+            TermMonths: 12,
+            RequestedAmount: 1200m,
+            CreatedAt: createdAt);
+
+        var client = _factory.CreateClient();
+
+        // Act
+        var createResponse = await client.PostAsJsonAsync(
+            "/api/loan-applications",
+            createRequest);
+
+        // Assert create
+        createResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var created = await createResponse.Content
+            .ReadFromJsonAsync<CreateLoanApplicationResponse>();
+
+        created.Should().NotBeNull();
+        created!.Id.Should().NotBeEmpty();
+
+        // Act get
+        var getResponse = await client.GetAsync(
+            $"/api/loan-applications/{created.Id}");
+
+        // Assert get
+        getResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var loaded = await getResponse.Content
+            .ReadFromJsonAsync<LoanApplicationListItemResponse>();
+
+        loaded.Should().NotBeNull();
+        loaded!.Id.Should().Be(created.Id);
+        loaded.BorrowerId.Should().Be(createRequest.BorrowerId);
+        loaded.TermMonths.Should().Be(createRequest.TermMonths);
+        loaded.RequestedAmount.Should().Be(createRequest.RequestedAmount);
+        loaded.CreatedAt.Should().Be(createRequest.CreatedAt);
+        loaded.Status.Should().Be(LoanApplicationStatusDtoEnum.Draft);
+    }
+    
+    [Fact]
+    public async Task Submit_ShouldReturn204_WhenSuccess()
+    {
+        // Arrange
+        _factory.Clear();
+
+        _factory.SetSubmitResult(Result.Success());
+
+        var client = _factory.CreateClient();
+
+        var loanApplicationId = Guid.NewGuid();
+
+        var submitRequest = new SubmitLoanApplicationRequest(
+            SubmittedAt: new DateTime(2026, 1, 2, 10, 0, 0, DateTimeKind.Utc));
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            $"/api/loan-applications/{loanApplicationId}/submit",
+            submitRequest);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
     
 }

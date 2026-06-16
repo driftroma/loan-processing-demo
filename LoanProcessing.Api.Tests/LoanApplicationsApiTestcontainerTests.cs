@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
-using FluentAssertions.Extensions;
+using LoanProcessing.Api.Tests.Helper;
 using LoanProcessing.Bootstrap.Contracts.LoanApplications;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Infrastructure.Persistence;
@@ -78,17 +78,9 @@ public class LoanApplicationsApiTestcontainerTests
         // Arrange
         await _factory.ResetDatabaseAsync();
 
-        var createdAt = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
 
-        var createResult = LoanApplication.Create(
-            borrowerId: Guid.NewGuid(),
-            termMonths: 12,
-            requestedAmount: 1000m,
-            createdAt: createdAt);
 
-        createResult.IsSuccess.Should().BeTrue();
-
-        var loanApplication = createResult.Value!;
+        var loanApplication = ApplicationHelper.CreateDraftApplication();
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -131,19 +123,8 @@ public class LoanApplicationsApiTestcontainerTests
     {
         // Arrange
         await _factory.ResetDatabaseAsync();
-
-        var createdAt = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
-        var submitAt = createdAt.AddDays(1);
-
-        var createResult = LoanApplication.Create(
-            borrowerId: Guid.NewGuid(),
-            termMonths: 12,
-            requestedAmount: 1000m,
-            createdAt: createdAt);
-
-        createResult.IsSuccess.Should().BeTrue();
-
-        var loanApplication = createResult.Value!;
+        var loanApplication = ApplicationHelper.CreateDraftApplication();
+        var submitAt = loanApplication.CreatedAt.AddDays(1);
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -165,8 +146,6 @@ public class LoanApplicationsApiTestcontainerTests
         
         var getApplicationResponse = await client.GetAsync(
             $"/api/loan-applications/{loanApplication.Id}");
-
-        // Assert
         
         // Assert
         getApplicationResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -192,20 +171,10 @@ public class LoanApplicationsApiTestcontainerTests
     {
         // Arrange
         await _factory.ResetDatabaseAsync();
-
-        var createdAt = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
-        var submitAt = createdAt.AddDays(1);
+        
+        var loanApplication = ApplicationHelper.CreateDraftApplication();
+        var submitAt = loanApplication.CreatedAt.AddDays(1);
         var approveAt = submitAt.AddDays(1);
-
-        var createResult = LoanApplication.Create(
-            borrowerId: Guid.NewGuid(),
-            termMonths: 12,
-            requestedAmount: 1000m,
-            createdAt: createdAt);
-
-        createResult.IsSuccess.Should().BeTrue();
-
-        var loanApplication = createResult.Value!;
         loanApplication.Submit(submitAt);
 
         using (var scope = _factory.Services.CreateScope())
@@ -228,8 +197,6 @@ public class LoanApplicationsApiTestcontainerTests
         
         var getApplicationResponse = await client.GetAsync(
             $"/api/loan-applications/{loanApplication.Id}");
-
-        // Assert
         
         // Assert
         getApplicationResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -249,4 +216,5 @@ public class LoanApplicationsApiTestcontainerTests
         result.RejectionReason.Should().BeNull();
         result.Status.Should().Be(LoanApplicationStatusDtoEnum.Approved);
     }
+    
 }
