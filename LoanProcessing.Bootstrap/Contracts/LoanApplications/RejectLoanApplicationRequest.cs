@@ -1,5 +1,5 @@
 namespace LoanProcessing.Bootstrap.Contracts.LoanApplications;
 
 public record RejectLoanApplicationRequest(
-    DateTime RejectDate,
+    DateTime RejectedAt,
     string RejectReason);

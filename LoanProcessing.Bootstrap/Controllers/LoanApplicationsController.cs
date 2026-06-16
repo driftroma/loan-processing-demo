@@ -132,7 +132,7 @@ public class LoanApplicationsController : ControllerBase
     {
         var command = new SubmitLoanApplicationCommand(
             id,
-            request.SubmitDate);
+            request.SubmittedAt);
 
         var result = await _loanApplicationHandler.SubmitAsync(command, cancellationToken);
 
@@ -164,7 +164,7 @@ public class LoanApplicationsController : ControllerBase
     {
         var command = new ApproveLoanApplicationCommand(
             id,
-            request.ApproveDate);
+            request.ApprovedAt);
 
         var result = await _loanApplicationHandler.ApproveAsync(command, cancellationToken);
 
@@ -196,7 +196,7 @@ public class LoanApplicationsController : ControllerBase
     {
         var command = new RejectLoanApplicationCommand(
             id,
-            request.RejectDate,
+            request.RejectedAt,
             request.RejectReason);
 
         var result = await _loanApplicationHandler.RejectAsync(command, cancellationToken);
