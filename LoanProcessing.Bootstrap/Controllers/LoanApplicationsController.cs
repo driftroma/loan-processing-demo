@@ -21,12 +21,6 @@ public class LoanApplicationsController : ControllerBase
         _loanApplicationHandler = loanApplicationHandler;
     }
     
-    /// <summary>
-    /// Create
-    /// </summary>
-    /// <param name="request"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
     [HttpPost]
     [ProducesResponseType(typeof(CreateLoanApplicationResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -56,12 +50,7 @@ public class LoanApplicationsController : ControllerBase
             response);
     }
     
-    /// <summary>
-    /// Get
-    /// </summary>
-    /// <param name="id"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+   
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(LoanApplicationListItemResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -78,18 +67,11 @@ public class LoanApplicationsController : ControllerBase
             return this.ToActionResult(result.Error!);
         }
         var loanApplication = result.Value!;
-        var response = loanApplication.ToListItemResponse();
-            
-
-        return Ok(response);
+        
+        return Ok(loanApplication);
     }
     
-    /// <summary>
-    /// GetAll
-    /// </summary>
-    /// <param name="request"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+   
     [HttpGet]
     [ProducesResponseType(typeof(PagedResponse<LoanApplicationListItemResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -105,21 +87,13 @@ public class LoanApplicationsController : ControllerBase
         {
             return this.ToActionResult(loanApplicationsResult.Error!);
         }
-
-        var loanApplications = loanApplicationsResult.Value!;
-        var response = loanApplications.ToPagedResponse(application =>
-            application.ToListItemResponse());
+        
+        var response = loanApplicationsResult.Value!.ToPagedResponse(x => x);
         
         return Ok(response);
     }
     
-    /// <summary>
-    /// Submit
-    /// </summary>
-    /// <param name="id"></param>
-    /// <param name="request"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+   
     [HttpPost("{id}/submit")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -144,13 +118,7 @@ public class LoanApplicationsController : ControllerBase
         return NoContent();
     }
     
-   /// <summary>
-   /// Approve
-   /// </summary>
-   /// <param name="id"></param>
-   /// <param name="request"></param>
-   /// <param name="cancellationToken"></param>
-   /// <returns></returns>
+  
     [HttpPost("{id}/approve")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -176,13 +144,7 @@ public class LoanApplicationsController : ControllerBase
         return NoContent();
     }
     
-    /// <summary>
-    /// Reject
-    /// </summary>
-    /// <param name="id"></param>
-    /// <param name="request"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    
     [HttpPost("{id}/reject")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
