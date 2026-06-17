@@ -636,14 +636,3 @@ Content-Type: application/json
 * integration testing с PostgreSQL через Testcontainers;
 * честное ограничение demo scope без избыточной архитектуры.
 
----
-
-## Краткое объяснение проекта для интервью
-
-Loan Processing Demo — это учебный backend-проект на .NET 9, где я реализовал простой жизненный цикл кредитной заявки и договора.
-
-Я разделил проект на Domain, Application, Infrastructure и API. В Domain находятся основные бизнес-правила: заявка может пройти путь Draft → Submitted → Approved или Rejected, договор создаётся только из Approved-заявки, график платежей создаётся внутри договора, платежи регистрируются через договор, а задолженность рассчитывается как derived state.
-
-Application слой не меняет состояние напрямую, а загружает агрегаты, вызывает доменные методы и сохраняет изменения через UnitOfWork. Infrastructure реализует EF Core/PostgreSQL persistence, а API содержит тонкие controllers, request/response DTO и маппинг ошибок в HTTP responses.
-
-Проект не пытается быть настоящей банковской системой. Я специально не добавлял scoring, проценты, CQRS, очереди и микросервисы, чтобы сфокусироваться на моделировании, границах агрегатов, инкапсуляции и минимальном vertical slice.
