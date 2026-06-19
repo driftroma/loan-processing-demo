@@ -393,6 +393,89 @@ public class LoanApplicationTests
         Assert.True(loanApplication.CanCreateContract);
     }
     
+    [Fact]
+    public void MarkContractCreated_ShouldChangeStatus_WhenApplicationIsApproved()
+    {
+        // Arrange
+        var application = GenerateDraftLoanApplication();
+
+        var submitResult = application.Submit(SubmittedDate);
+        Assert.True(submitResult.IsSuccess, submitResult.Message);
+
+        var approveResult = application.Approve(ApprovedDate);
+        Assert.True(approveResult.IsSuccess, approveResult.Message);
+
+        // Act
+        var result = application.MarkContractCreated();
+
+        // Assert
+        Assert.True(result.IsSuccess, result.Message);
+        Assert.Equal(LoanApplicationStatus.ContractCreated, application.Status);
+    }
+    
+    [Fact]
+    public void MarkContractCreated_ShouldFail_WhenApplicationIsDraft()
+    {
+        // Arrange
+        var application = GenerateDraftLoanApplication();
+
+        // Act
+        var result = application.MarkContractCreated();
+
+        // Assert
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            LoanApplicationErrors.CanNotCreatedNotApproved.Code,
+            result.Error!.Code);
+
+        Assert.Equal(LoanApplicationStatus.Draft, application.Status);
+    }
+    
+    [Fact]
+    public void MarkContractCreated_ShouldFail_WhenApplicationIsSubmitted()
+    {
+        // Arrange
+        var application = GenerateDraftLoanApplication();
+
+        var submitResult = application.Submit(SubmittedDate);
+        Assert.True(submitResult.IsSuccess, submitResult.Message);
+
+        // Act
+        var result = application.MarkContractCreated();
+
+        // Assert
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            LoanApplicationErrors.CanNotCreatedNotApproved.Code,
+            result.Error!.Code);
+
+        Assert.Equal(LoanApplicationStatus.Submitted, application.Status);
+    }
+
+    [Fact]
+    public void MarkContractCreated_ShouldFail_WhenApplicationIsRejected()
+    {
+        // Arrange
+        var application = GenerateDraftLoanApplication();
+
+        var submitResult = application.Submit(SubmittedDate);
+        Assert.True(submitResult.IsSuccess, submitResult.Message);
+
+        var rejectResult = application.Reject(RejectedDate, RejectionReason);
+        Assert.True(rejectResult.IsSuccess, rejectResult.Message);
+
+        // Act
+        var result = application.MarkContractCreated();
+
+        // Assert
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            LoanApplicationErrors.CanNotCreatedNotApproved.Code,
+            result.Error!.Code);
+
+        Assert.Equal(LoanApplicationStatus.Rejected, application.Status);
+    }
+    
     private LoanApplication GenerateDraftLoanApplication()
     {
         var result = LoanApplication.Create(BorrowerId,TermMonth,RequestAmount,CreatedDate);

@@ -314,6 +314,105 @@ public class LoanContractRepositoryTests
         Assert.Equal(PostgresErrorCodes.UniqueViolation, exception.SqlState);
     }
     
+    [Fact]
+    public async Task LoanContractConfiguration_ShouldRejectDuplicateLoanApplicationId()
+    {
+        // Arrange
+        await _fixture.ResetDatabaseAsync();
+
+        const int termMonths = 12;
+        const decimal amount = 1200m;
+
+        var application = TestDataFactory.CreateApprovedApplication(
+            _createdAt,
+            _submittedAt,
+            _approvedAt,
+            requestedAmount: amount,
+            termMonths: termMonths);
+
+        var contract = TestDataFactory.CreateContractFromApprovedApplication(
+            application,
+            _startDate);
+
+        await using (var dbContext = _fixture.CreateDbContext())
+        {
+            dbContext.LoanApplications.Add(application);
+            dbContext.LoanContracts.Add(contract);
+
+            await dbContext.SaveChangesAsync();
+        }
+
+        await using var assertDbContext = _fixture.CreateDbContext();
+
+        // Act
+        var exception = await Assert.ThrowsAsync<PostgresException>(async () =>
+        {
+            await assertDbContext.Database.ExecuteSqlInterpolatedAsync($"""
+                                                                        insert into loans.loan_contracts
+                                                                            ("Id", "LoanApplicationId", "BorrowerId", "Amount", "TermMonths", "StartDate", "Status")
+                                                                        values
+                                                                            ({Guid.NewGuid()},
+                                                                             {application.Id},
+                                                                             {application.BorrowerId},
+                                                                             {amount},
+                                                                             {termMonths},
+                                                                             {_startDate.AddDays(1)},
+                                                                             {"Active"});
+                                                                        """);
+        });
+
+        // Assert
+        Assert.Equal(PostgresErrorCodes.UniqueViolation, exception.SqlState);
+    }
+    
+    [Fact]
+    public async Task LoanContractRepository_ExistsByApplicationIdAsync_ShouldReturnTrue_WhenContractExists()
+    {
+        // Arrange
+        await _fixture.ResetDatabaseAsync();
+
+        var application = TestDataFactory.CreateApprovedApplication(
+            _createdAt,
+            _submittedAt,
+            _approvedAt);
+
+        var contract = TestDataFactory.CreateContractFromApprovedApplication(
+            application,
+            _startDate);
+
+        await using (var dbContext = _fixture.CreateDbContext())
+        {
+            dbContext.LoanApplications.Add(application);
+            dbContext.LoanContracts.Add(contract);
+
+            await dbContext.SaveChangesAsync();
+        }
+
+        await using var assertDbContext = _fixture.CreateDbContext();
+        var repository = new LoanContractRepository(assertDbContext);
+
+        // Act
+        var existsContract = await repository.GetByLoanApplicationIdAsync(application.Id);
+
+        // Assert
+        Assert.NotNull(existsContract);
+    }
+    
+    [Fact]
+    public async Task LoanContractRepository_ExistsByApplicationIdAsync_ShouldReturnFalse_WhenContractDoesNotExist()
+    {
+        // Arrange
+        await _fixture.ResetDatabaseAsync();
+
+        await using var dbContext = _fixture.CreateDbContext();
+        var repository = new LoanContractRepository(dbContext);
+
+        // Act
+        var existsContract = await repository.GetByLoanApplicationIdAsync(Guid.NewGuid());
+
+        // Assert
+        Assert.Null(existsContract);
+    }
     
     [Fact]
     public async Task LoanContractConfiguration_DeleteContract_DeletesPaymentsAndScheduleItems()

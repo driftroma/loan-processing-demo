@@ -64,7 +64,16 @@ public class LoanApplication
             createdAt);
         return Result<LoanApplication>.Success(application);
     }
-    
+
+    public Result MarkContractCreated()
+    {
+        if (Status == LoanApplicationStatus.Approved)
+        {
+            Status = LoanApplicationStatus.ContractCreated;
+            return Result.Success();
+        }
+        return Result.Failed(LoanApplicationErrors.CanNotCreatedNotApproved);
+    }
     public Result Submit(DateTime submittedAt)
     {
         if (!CanSubmit)

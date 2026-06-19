@@ -28,6 +28,12 @@ public class LoanContractHandler : ILoanContractHandler
         CreateLoanContractCommand command,
         CancellationToken cancellationToken = default)
     {
+        var duplicateContractResult = await EnsureContractNotExist(command.LoanApplicationId, cancellationToken);
+        if (duplicateContractResult.IsFailed)
+        {
+            return Result<Guid>.Failed(duplicateContractResult.Error);
+        }
+       
         var loanApplication = await _loanApplicationRepository.GetByIdAsync(command.LoanApplicationId, cancellationToken);
         if (loanApplication is null)
         {
@@ -41,8 +47,24 @@ public class LoanContractHandler : ILoanContractHandler
 
         var loanContract = createContractResult.Value!;
         await _loanContractRepository.AddAsync(loanContract, cancellationToken);
+        var markApplicationResult = loanApplication.MarkContractCreated();
+
+        if (markApplicationResult.IsFailed)
+        {
+            return Result<Guid>.Failed(markApplicationResult.Error!);
+        }
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<Guid>.Success(loanContract.Id);
+    }
+    private async Task<Result> EnsureContractNotExist(Guid loanApplicationId, CancellationToken token)
+    {
+        var loanContract = await _loanContractRepository.GetByLoanApplicationIdAsync(loanApplicationId, cancellationToken: token);
+        if (loanContract is not null)
+        {
+            return Result.Failed(LoanErrors.LoanContractAlreadyExist);
+        }
+        return Result.Success();
+
     }
 
     public async Task<Result> RegisterPaymentAsync(

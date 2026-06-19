@@ -16,6 +16,13 @@ public class FakeLoanContractRepository : ILoanContractRepository
         return Task.FromResult(contract);
     }
 
+    public Task<LoanContract?> GetByLoanApplicationIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var existContract = _items.Values
+            .FirstOrDefault(x => x.LoanApplicationId == id);
+        return Task.FromResult(existContract);
+    }
+
     public Task AddAsync(LoanContract loanContract,CancellationToken cancellationToken = default)
     {
         _items[loanContract.Id] = loanContract;

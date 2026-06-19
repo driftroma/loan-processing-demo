@@ -56,4 +56,9 @@ public static class LoanErrors
         Code: "LoanContract.ClosedDateEarlierThanLastPaymentDate",
         Message: "Дата закрытия договора не может быть раньше даты последнего платежа.",
         Type: ErrorType.Conflict);
+    
+    public static readonly AppError LoanContractAlreadyExist = new(
+        Code: "LoanContract.LoanContractAlreadyExist",
+        Message: "По заявке уже создан кредитный договор.",
+        Type: ErrorType.Conflict);
 }

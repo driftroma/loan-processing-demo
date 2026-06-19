@@ -28,7 +28,8 @@ public class LoanContractConfiguration : IEntityTypeConfiguration<LoanContract>
             .IsRequired();
         builder.Property(x => x.LoanApplicationId)
             .IsRequired();
-        builder.HasIndex(x => x.LoanApplicationId);
+        builder.HasIndex(x => x.LoanApplicationId)
+            .IsUnique();
         
         builder.HasMany(x => x.Payments)
             .WithOne()

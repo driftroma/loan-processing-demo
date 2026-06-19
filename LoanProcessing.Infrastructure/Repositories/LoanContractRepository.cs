@@ -24,6 +24,14 @@ public class LoanContractRepository : ILoanContractRepository
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken: cancellationToken);
     }
 
+    public async Task<LoanContract?> GetByLoanApplicationIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.LoanContracts
+            .Include(x => x.ScheduleItems)
+            .Include(x => x.Payments)
+            .FirstOrDefaultAsync(x => x.LoanApplicationId == id, cancellationToken: cancellationToken);
+    }
+
     public async Task AddAsync(
         LoanContract loanContract,
         CancellationToken cancellationToken = default)

@@ -95,7 +95,8 @@ namespace LoanProcessing.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LoanApplicationId");
+                    b.HasIndex("LoanApplicationId")
+                        .IsUnique();
 
                     b.ToTable("loan_contracts", "loans");
                 });
