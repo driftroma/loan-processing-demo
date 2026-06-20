@@ -31,7 +31,13 @@ public class FakeLoanContractRepository : ILoanContractRepository
 
     public Task<IReadOnlyCollection<LoanContract>> GetPageAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
-        return Task.FromResult<IReadOnlyCollection<LoanContract>>(_items.Values.ToList());
+        var result = _items.Values
+            .OrderByDescending(x => x.StartDate)
+            .ThenBy(x => x.Id)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+        return Task.FromResult<IReadOnlyCollection<LoanContract>>(result);
     }
 
     public Task<int> GetCountAsync(CancellationToken cancellationToken = default)

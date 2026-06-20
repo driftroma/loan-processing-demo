@@ -551,7 +551,68 @@ public class LoanContractHandlerTests
         
     }
 
+    [Fact]
+    public async Task GetContracts_ShouldReturnSecondPage_WhenMultipleItemsExist()
+    {
+        // arrange
+        var loanApplicationRepository = new FakeLoanApplicationRepository();
+        var loanContractRepository = new FakeLoanContractRepository();
+        var unitOfWork = new FakeUnitOfWork();
 
+        var service = new LoanContractHandler(
+            loanContractRepository,
+            loanApplicationRepository,
+            unitOfWork);
+
+        var first = CreateLoanContract(new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc));
+        var second = CreateLoanContract(new DateTime(2026, 1, 2, 10, 0, 0, DateTimeKind.Utc));
+        var third = CreateLoanContract(new DateTime(2026, 1, 3, 10, 0, 0, DateTimeKind.Utc));
+        var fourth = CreateLoanContract(new DateTime(2026, 1, 4, 10, 0, 0, DateTimeKind.Utc));
+        var fifth = CreateLoanContract(new DateTime(2026, 1, 5, 10, 0, 0, DateTimeKind.Utc));
+
+        await loanContractRepository.AddAsync(third);
+        await loanContractRepository.AddAsync(first);
+        await loanContractRepository.AddAsync(fifth);
+        await loanContractRepository.AddAsync(second);
+        await loanContractRepository.AddAsync(fourth);
+
+        var secondPageQuery = new GetAllLoanContractsQuery(
+            PageNumber: 2,
+            PageSize: 2);
+
+        var thirdPageQuery = new GetAllLoanContractsQuery(
+            PageNumber: 3,
+            PageSize: 2);
+
+        // act
+        var secondPageResult = await service.GetLoanContractsAsync(secondPageQuery);
+        var thirdPageResult = await service.GetLoanContractsAsync(thirdPageQuery);
+
+        // assert
+        Assert.True(secondPageResult.IsSuccess);
+        Assert.True(thirdPageResult.IsSuccess);
+
+        var secondPage = secondPageResult.Value!;
+        var thirdPage = thirdPageResult.Value!;
+
+        Assert.Equal(5, secondPage.TotalCount);
+        Assert.Equal(2, secondPage.PageNumber);
+        Assert.Equal(2, secondPage.PageSize);
+        Assert.Equal(2, secondPage.Items.Count);
+
+        Assert.Equal(
+            new[] { third.Id, second.Id },
+            secondPage.Items.Select(x => x.Id).ToArray());
+
+        Assert.Equal(5, thirdPage.TotalCount);
+        Assert.Equal(3, thirdPage.PageNumber);
+        Assert.Equal(2, thirdPage.PageSize);
+        Assert.Single(thirdPage.Items);
+
+        Assert.Equal(
+            new[] { first.Id },
+            thirdPage.Items.Select(x => x.Id).ToArray());
+    }
 
     #endregion
    
@@ -589,6 +650,36 @@ public class LoanContractHandlerTests
         Assert.True(result.IsSuccess);
 
         return result.Value!;
+    }
+    private static LoanContract CreateLoanContract(DateTime startDate)
+    {
+        var createdAt = startDate.AddDays(-3);
+        var submittedAt = startDate.AddDays(-2);
+        var approvedAt = startDate.AddDays(-1);
+
+        var applicationResult = LoanApplication.Create(
+            borrowerId: Guid.NewGuid(),
+            termMonths: 12,
+            requestedAmount: 100_000m,
+            createdAt: createdAt);
+
+        Assert.True(applicationResult.IsSuccess);
+
+        var application = applicationResult.Value!;
+
+        var submitResult = application.Submit(submittedAt);
+        Assert.True(submitResult.IsSuccess);
+
+        var approveResult = application.Approve(approvedAt);
+        Assert.True(approveResult.IsSuccess);
+
+        var contractResult = LoanContract.CreateFromApprovedApplication(
+            application,
+            startDate);
+
+        Assert.True(contractResult.IsSuccess);
+
+        return contractResult.Value!;
     }
    
 }
