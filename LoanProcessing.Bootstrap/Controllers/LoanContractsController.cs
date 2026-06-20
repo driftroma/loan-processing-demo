@@ -1,6 +1,5 @@
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.LoanContracts;
-using LoanProcessing.Application.LoanContracts.Dtos;
 using LoanProcessing.Application.LoanContracts.Queries;
 using LoanProcessing.Bootstrap.Contracts.Common;
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
@@ -73,7 +72,7 @@ public class LoanContractsController : ControllerBase
     }
     
     [HttpGet("{id:guid}")]
-    [ProducesResponseType(typeof(LoanContractDetailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(LoanContractDetailResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
@@ -86,12 +85,12 @@ public class LoanContractsController : ControllerBase
 
         var loanContract = loanContractResult.Value!;
         
-        return Ok(loanContract);
+        return Ok(loanContract.ToResponse());
     }
 
 
     [HttpGet]
-    [ProducesResponseType(typeof(PagedResponse<LoanContractListItemDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResponse<LoanContractListItemResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetAll(
         [FromQuery] PaginationRequest request,
@@ -106,7 +105,8 @@ public class LoanContractsController : ControllerBase
             return this.ToActionResult(contractsResult.Error!);
         }
         
-        var response = contractsResult.Value!.ToPagedResponse(x => x);
+        var response = contractsResult.Value!
+            .ToPagedResponse(x => x.ToResponse());
         return Ok(response);
     }
     

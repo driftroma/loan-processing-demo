@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using LoanProcessing.Api.Tests.Helper;
 using LoanProcessing.Bootstrap.Contracts.LoanApplications;
+using LoanProcessing.Bootstrap.Contracts.LoanApplications.Enums;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -102,7 +103,7 @@ public class LoanApplicationsApiTestcontainerTests
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var result = await response.Content
-            .ReadFromJsonAsync<LoanApplicationListItemResponse>();
+            .ReadFromJsonAsync<LoanApplicationDetailResponse>();
 
         result.Should().NotBeNull();
 
@@ -115,7 +116,7 @@ public class LoanApplicationsApiTestcontainerTests
         result.ApprovedAt.Should().BeNull();
         result.RejectedAt.Should().BeNull();
         result.RejectionReason.Should().BeNull();
-        result.Status.Should().Be(LoanApplicationStatusDtoEnum.Draft);
+        result.Status.Should().Be(LoanApplicationStatusResponse.Draft);
     }
     
     [Fact]
@@ -150,7 +151,7 @@ public class LoanApplicationsApiTestcontainerTests
         // Assert
         getApplicationResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var result = await getApplicationResponse.Content
-            .ReadFromJsonAsync<LoanApplicationListItemResponse>();
+            .ReadFromJsonAsync<LoanApplicationDetailResponse>();
 
         result.Should().NotBeNull();
 
@@ -163,7 +164,7 @@ public class LoanApplicationsApiTestcontainerTests
         result.ApprovedAt.Should().BeNull();
         result.RejectedAt.Should().BeNull();
         result.RejectionReason.Should().BeNull();
-        result.Status.Should().Be(LoanApplicationStatusDtoEnum.Submitted);
+        result.Status.Should().Be(LoanApplicationStatusResponse.Submitted);
     }
     
     [Fact]
@@ -201,7 +202,7 @@ public class LoanApplicationsApiTestcontainerTests
         // Assert
         getApplicationResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var result = await getApplicationResponse.Content
-            .ReadFromJsonAsync<LoanApplicationListItemResponse>();
+            .ReadFromJsonAsync<LoanApplicationDetailResponse>();
 
         result.Should().NotBeNull();
 
@@ -214,7 +215,7 @@ public class LoanApplicationsApiTestcontainerTests
         result.ApprovedAt.Should().Be(approveAt);
         result.RejectedAt.Should().BeNull();
         result.RejectionReason.Should().BeNull();
-        result.Status.Should().Be(LoanApplicationStatusDtoEnum.Approved);
+        result.Status.Should().Be(LoanApplicationStatusResponse.Approved);
     }
     
     [Fact]
@@ -252,7 +253,7 @@ public class LoanApplicationsApiTestcontainerTests
         // Assert
         getApplicationResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var result = await getApplicationResponse.Content
-            .ReadFromJsonAsync<LoanApplicationListItemResponse>();
+            .ReadFromJsonAsync<LoanApplicationDetailResponse>();
 
         result.Should().NotBeNull();
 
@@ -265,7 +266,7 @@ public class LoanApplicationsApiTestcontainerTests
         result.ApprovedAt.Should().BeNull();
         result.RejectedAt.Should().Be(rejectAt);
         result.RejectionReason.Should().Be(reason);
-        result.Status.Should().Be(LoanApplicationStatusDtoEnum.Rejected);
+        result.Status.Should().Be(LoanApplicationStatusResponse.Rejected);
     }
     
 }

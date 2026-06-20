@@ -52,7 +52,7 @@ public class LoanApplicationsController : ControllerBase
     
    
     [HttpGet("{id:guid}")]
-    [ProducesResponseType(typeof(LoanApplicationListItemResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(LoanApplicationDetailResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(
         Guid id,
@@ -68,7 +68,7 @@ public class LoanApplicationsController : ControllerBase
         }
         var loanApplication = result.Value!;
         
-        return Ok(loanApplication);
+        return Ok(loanApplication.ToResponse());
     }
     
    
@@ -88,7 +88,8 @@ public class LoanApplicationsController : ControllerBase
             return this.ToActionResult(loanApplicationsResult.Error!);
         }
         
-        var response = loanApplicationsResult.Value!.ToPagedResponse(x => x);
+        var response = loanApplicationsResult.Value!
+            .ToPagedResponse(x => x.ToResponse());
         
         return Ok(response);
     }

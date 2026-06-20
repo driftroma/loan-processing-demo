@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using LoanProcessing.Api.Tests.Helper;
 using LoanProcessing.Bootstrap.Contracts.LoanApplications;
+using LoanProcessing.Bootstrap.Contracts.LoanApplications.Enums;
 using LoanProcessing.Bootstrap.Responses;
 using LoanProcessing.Common;
 
@@ -34,14 +35,14 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var result = await response.Content.ReadFromJsonAsync<LoanApplicationListItemResponse>();
+        var result = await response.Content.ReadFromJsonAsync<LoanApplicationDetailResponse>();
 
         result.Should().NotBeNull();
         result!.Id.Should().Be(loanApplication.Id);
         result.BorrowerId.Should().Be(loanApplication.BorrowerId);
         result.TermMonths.Should().Be(loanApplication.TermMonths);
         result.RequestedAmount.Should().Be(loanApplication.RequestedAmount);
-        result.Status.Should().Be(LoanApplicationStatusDtoEnum.Draft);
+        result.Status.Should().Be(LoanApplicationStatusResponse.Draft);
     }
     
     [Fact]
@@ -164,7 +165,7 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         getResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var loaded = await getResponse.Content
-            .ReadFromJsonAsync<LoanApplicationListItemResponse>();
+            .ReadFromJsonAsync<LoanApplicationDetailResponse>();
 
         loaded.Should().NotBeNull();
         loaded!.Id.Should().Be(created.Id);
@@ -172,7 +173,7 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         loaded.TermMonths.Should().Be(createRequest.TermMonths);
         loaded.RequestedAmount.Should().Be(createRequest.RequestedAmount);
         loaded.CreatedAt.Should().Be(createRequest.CreatedAt);
-        loaded.Status.Should().Be(LoanApplicationStatusDtoEnum.Draft);
+        loaded.Status.Should().Be(LoanApplicationStatusResponse.Draft);
     }
     
     [Fact]

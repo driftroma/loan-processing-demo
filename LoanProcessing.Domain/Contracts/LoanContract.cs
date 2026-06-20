@@ -139,6 +139,10 @@ public class LoanContract
     {
         if (loanApplication is null)
             return Result.Failed(LoanErrors.LoanApplicationIsNull);
+        if (startDate == default)
+        {
+            return Result.Failed(LoanErrors.StartDateEmpty);
+        }
         
         if (startDate.Kind != DateTimeKind.Utc)
             return Result.Failed(LoanErrors.UtcFormatDateInvalid);
@@ -148,10 +152,7 @@ public class LoanContract
             return Result.Failed(LoanErrors.LoanApplicationStatusInvalid);
         }
 
-        if (startDate == default)
-        {
-            return Result.Failed(LoanErrors.StartDateEmpty);
-        }
+       
         if (loanApplication.ApprovedAt is null)
         {
             return Result.Failed(LoanErrors.LoanApplicationApprovedAtMissing);
@@ -202,6 +203,11 @@ public class LoanContract
         if (Status == LoanContractStatus.Closed)
         {
             return  Result.Failed(LoanErrors.LoanContractIsClosed );
+        }
+
+        if (paymentDate == default)
+        {
+            return Result.Failed(PaymentErrors.PaymentDateEmpty);
         }
         
         if (paymentDate.Kind != DateTimeKind.Utc)

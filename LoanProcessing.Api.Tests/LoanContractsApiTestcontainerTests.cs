@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using LoanProcessing.Api.Tests.Helper;
-using LoanProcessing.Application.LoanContracts.Dtos;
 using LoanProcessing.Bootstrap.Contracts.LoanContracts;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Infrastructure.Persistence;
@@ -77,14 +76,14 @@ public class LoanContractsApiTestcontainerTests
         getResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var loadedContract = await getResponse.Content
-            .ReadFromJsonAsync<LoanContractDetailDto>();
+            .ReadFromJsonAsync<LoanContractDetailResponse>();
 
         loadedContract.Should().NotBeNull();
 
         loadedContract!.Id.Should().Be(createContractResponse.Id);
         loadedContract.LoanApplicationId.Should().Be(loanApplication.Id);
         loadedContract.BorrowerId.Should().Be(loanApplication.BorrowerId);
-        loadedContract.Amount.Should().Be(loanApplication.RequestedAmount);
+        loadedContract.RequestedAmount.Should().Be(loanApplication.RequestedAmount);
         loadedContract.TermMonths.Should().Be(loanApplication.TermMonths);
         loadedContract.StartDate.Should().Be(contractStartDate);
         loadedContract.CloseDate.Should().BeNull();
@@ -92,7 +91,7 @@ public class LoanContractsApiTestcontainerTests
         loadedContract.PaymentScheduleItems.Should().NotBeNull();
         loadedContract.PaymentScheduleItems.Should().HaveCount(loanApplication.TermMonths);
 
-        loadedContract.PaymentDetails.Should().NotBeNull();
-        loadedContract.PaymentDetails.Should().BeEmpty();
+        loadedContract.Payments.Should().NotBeNull();
+        loadedContract.Payments.Should().BeEmpty();
     }
 }

@@ -1,22 +1,11 @@
+using LoanProcessing.Bootstrap.Contracts.LoanApplications.Enums;
+
 namespace LoanProcessing.Bootstrap.Contracts.LoanApplications;
 
-public record LoanApplicationListItemResponse(
+public sealed record LoanApplicationListItemResponse(
     Guid Id,
     Guid BorrowerId,
-    int TermMonths,
     decimal RequestedAmount,
+    int TermMonths,
     DateTime CreatedAt,
-    DateTime? SubmittedAt,
-    DateTime? ApprovedAt,
-    DateTime? RejectedAt,
-    string? RejectionReason,
-    LoanApplicationStatusDtoEnum Status
-);
-
-public enum LoanApplicationStatusDtoEnum
-{
-    Draft,
-    Submitted,
-    Approved,
-    Rejected
-}
+    LoanApplicationStatusResponse Status);
