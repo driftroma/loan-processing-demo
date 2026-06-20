@@ -36,6 +36,10 @@ public class LoanContract
     {
         if (onDate == default)
             return Result<decimal>.Failed(PaymentErrors.PaymentDateEmpty);
+        
+        if (onDate.Kind != DateTimeKind.Utc)
+            return Result<decimal>.Failed(LoanErrors.UtcFormatDateInvalid);
+        
         var scheduledAmount  = ScheduleItems.Where(x => x.DueDate <= onDate).Sum(x => x.AmountDue);
         var paidAmount  = Payments.Where(x => x.PaidAt <= onDate).Sum(x => x.Amount);
         var debt = Math.Max(0,scheduledAmount  - paidAmount);
@@ -127,7 +131,10 @@ public class LoanContract
     {
         if (loanApplication is null)
             return Result.Failed(LoanErrors.LoanApplicationIsNull);
-
+        
+        if (startDate.Kind != DateTimeKind.Utc)
+            return Result.Failed(LoanErrors.UtcFormatDateInvalid);
+        
         if (!loanApplication.CanCreateContract)
         {
             return Result.Failed(LoanErrors.LoanApplicationStatusInvalid);
@@ -161,6 +168,10 @@ public class LoanContract
         {
             return Result.Failed(LoanErrors.LoanContractClosedDateIsEmpty );
         }
+        
+        if (closeDate.Kind != DateTimeKind.Utc)
+            return Result.Failed(LoanErrors.UtcFormatDateInvalid);
+        
         if (closeDate < StartDate)
         {
             return Result.Failed(LoanErrors.LoanContractClosedDateEarlierStartDate );
@@ -184,6 +195,10 @@ public class LoanContract
         {
             return  Result.Failed(LoanErrors.LoanContractIsClosed );
         }
+        
+        if (paymentDate.Kind != DateTimeKind.Utc)
+            return Result.Failed(LoanErrors.UtcFormatDateInvalid);
+        
         if (IsFullyPaid)
         {
             return Result.Failed(LoanErrors.LoanIsPaidOff);

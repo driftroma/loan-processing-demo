@@ -61,4 +61,9 @@ public static class LoanErrors
         Code: "LoanContract.LoanContractAlreadyExist",
         Message: "По заявке уже создан кредитный договор.",
         Type: ErrorType.Conflict);
+    
+    public static readonly AppError UtcFormatDateInvalid = new(
+        Code: "LoanContract.UtcFormatDateInvalid",
+        Message: "Дата создания должна быть в UTC.",
+        Type: ErrorType.Validation);
 }
