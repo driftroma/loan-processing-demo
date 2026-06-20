@@ -5,5 +5,6 @@ public enum LoanApplicationStatusDto
     Draft,
     Submitted,
     Approved,
-    Rejected
+    Rejected,
+    ContractCreated
 }

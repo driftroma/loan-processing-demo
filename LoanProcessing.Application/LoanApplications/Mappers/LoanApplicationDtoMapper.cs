@@ -40,6 +40,7 @@ public static class LoanApplicationDtoMapper
             LoanApplicationStatus.Submitted => LoanApplicationStatusDto.Submitted,
             LoanApplicationStatus.Approved => LoanApplicationStatusDto.Approved,
             LoanApplicationStatus.Rejected => LoanApplicationStatusDto.Rejected,
+            LoanApplicationStatus.ContractCreated => LoanApplicationStatusDto.ContractCreated,
             _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
         };
     }

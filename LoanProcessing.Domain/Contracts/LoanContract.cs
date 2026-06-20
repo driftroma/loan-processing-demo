@@ -1,5 +1,6 @@
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
+using LoanProcessing.Domain.Rules;
 
 namespace LoanProcessing.Domain.Contracts;
 
@@ -116,6 +117,13 @@ public class LoanContract
         decimal contractAmount,
         int termMonths)
     {
+
+        var checkPrecisionResult = MoneyPrecisionRule.EnsureMoneyPrecision(contractAmount);
+        if (checkPrecisionResult.IsFailed)
+        {
+            return  checkPrecisionResult;
+        }
+        
         if (!scheduleItems.Any())
             return Result.Failed(PaymentScheduleItemErrors.ScheduleIsEmpty);
 
@@ -199,6 +207,13 @@ public class LoanContract
         if (paymentDate.Kind != DateTimeKind.Utc)
             return Result.Failed(LoanErrors.UtcFormatDateInvalid);
         
+
+        var checkPrecisionResult = MoneyPrecisionRule.EnsureMoneyPrecision(amount);
+        if (checkPrecisionResult.IsFailed)
+        {
+            return  checkPrecisionResult;
+        }
+        
         if (IsFullyPaid)
         {
             return Result.Failed(LoanErrors.LoanIsPaidOff);
@@ -233,6 +248,7 @@ public class LoanContract
         int termMonth,
         Guid contractId)
     {
+        
         List<PaymentScheduleItem> scheduleItems  = new List<PaymentScheduleItem>();
         var monthlyPayment  = Math.Round(contractAmount / termMonth, 2, MidpointRounding.AwayFromZero);
         var totalBeforeLastMonth  = monthlyPayment  * (termMonth - 1);
@@ -260,8 +276,13 @@ public class LoanContract
         decimal contractAmount,
         int termMonths)
     {
+        
         const decimal minimalInstallment = 0.01m;
-
+        var checkPrecisionResult = MoneyPrecisionRule.EnsureMoneyPrecision(contractAmount);
+        if (checkPrecisionResult.IsFailed)
+        {
+            return  Result.Failed(checkPrecisionResult.Error);
+        }
         if (contractAmount < termMonths * minimalInstallment)
             return Result.Failed(LoanErrors.AmountTooSmallForTerm);
 

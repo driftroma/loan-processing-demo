@@ -1,4 +1,5 @@
 using LoanProcessing.Common;
+using LoanProcessing.Domain.Rules;
 
 namespace LoanProcessing.Domain.Applications;
 
@@ -49,6 +50,13 @@ public class LoanApplication
         {
             return Result<LoanApplication>.Failed(LoanApplicationErrors.RequestedAmountInvalid);
         }
+        
+        var checkPrecisionResult = MoneyPrecisionRule.EnsureMoneyPrecision(requestedAmount);
+        if (checkPrecisionResult.IsFailed)
+        {
+            return  Result<LoanApplication>.Failed(checkPrecisionResult.Error);
+        }
+        
         if (createdAt == default)
         {
             return Result<LoanApplication>.Failed(LoanApplicationErrors.CreatedAtEmpty);

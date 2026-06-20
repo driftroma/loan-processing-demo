@@ -1,4 +1,6 @@
 using LoanProcessing.Common;
+using LoanProcessing.Domain.Applications;
+using LoanProcessing.Domain.Rules;
 
 namespace LoanProcessing.Domain.Contracts;
 
@@ -19,9 +21,19 @@ public class Payment
 
         if (paidAt == default)
             throw new ArgumentException(PaymentErrors.PaymentDateEmpty.Message);
+        
+        if (paidAt.Kind != DateTimeKind.Utc)
+            throw new ArgumentException(LoanErrors.UtcFormatDateInvalid.Message);
 
         if (amount <= 0)
             throw new ArgumentException(PaymentErrors.PaymentAmountIsNegative.Message);
+        
+        var checkPrecisionResult = MoneyPrecisionRule.EnsureMoneyPrecision(amount);
+        if (checkPrecisionResult.IsFailed)
+        {
+            throw new ArgumentException(checkPrecisionResult.Error.Message);
+        }
+        
         Id = Guid.NewGuid();
         
         LoanContractId = loanContractId;

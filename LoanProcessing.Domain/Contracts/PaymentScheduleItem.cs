@@ -1,4 +1,5 @@
 using LoanProcessing.Common;
+using LoanProcessing.Domain.Rules;
 
 namespace LoanProcessing.Domain.Contracts;
 
@@ -27,10 +28,21 @@ public class PaymentScheduleItem
         {
             throw new ArgumentException(PaymentScheduleItemErrors.PaymentDateEmpty.Message);
         }
+        
+        if (dueDate.Kind != DateTimeKind.Utc)
+            throw new ArgumentException(LoanErrors.UtcFormatDateInvalid.Message);
+        
         if (amountDue <= 0)
         {
             throw new ArgumentException(PaymentScheduleItemErrors.AmountInvalid.Message);
         }
+        
+        var checkPrecisionResult = MoneyPrecisionRule.EnsureMoneyPrecision(amountDue);
+        if (checkPrecisionResult.IsFailed)
+        {
+            throw new ArgumentException(checkPrecisionResult.Error.Message);
+        }
+        
         Id = Guid.NewGuid();
         InstallmentNumber = installmentNumber;
         DueDate = dueDate;

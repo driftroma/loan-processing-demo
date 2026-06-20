@@ -66,4 +66,6 @@ public static class LoanErrors
         Code: "LoanContract.UtcFormatDateInvalid",
         Message: "Дата создания должна быть в UTC.",
         Type: ErrorType.Validation);
+    
+    
 }
