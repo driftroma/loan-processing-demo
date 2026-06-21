@@ -1,3 +1,3 @@
 namespace LoanProcessing.Bootstrap.Contracts.LoanContracts;
 
-public record CloseContractRequest(DateTime CloseDate);
+public sealed record CloseContractRequest(DateTime CloseDate);

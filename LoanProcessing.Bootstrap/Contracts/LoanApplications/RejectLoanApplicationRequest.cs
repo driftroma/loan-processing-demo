@@ -3,8 +3,8 @@ using LoanProcessing.Domain.Applications;
 
 namespace LoanProcessing.Bootstrap.Contracts.LoanApplications;
 
-public record RejectLoanApplicationRequest(
+public sealed record RejectLoanApplicationRequest(
     DateTime RejectedAt,
-    [property: Required]
-    [property: MaxLength(LoanApplicationLimits.RejectionReasonMaxLength)]
+    [Required]
+    [MaxLength(LoanApplicationLimits.RejectionReasonMaxLength)]
     string RejectReason);

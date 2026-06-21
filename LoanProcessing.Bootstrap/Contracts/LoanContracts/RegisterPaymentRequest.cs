@@ -1,5 +1,5 @@
 namespace LoanProcessing.Bootstrap.Contracts.LoanContracts;
 
-public record RegisterPaymentRequest(
+public sealed record RegisterPaymentRequest(
     DateTime PaymentDate,
     decimal Amount);

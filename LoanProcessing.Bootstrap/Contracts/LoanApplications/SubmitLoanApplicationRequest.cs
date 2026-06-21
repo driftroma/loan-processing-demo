@@ -1,4 +1,4 @@
 namespace LoanProcessing.Bootstrap.Contracts.LoanApplications;
 
-public record SubmitLoanApplicationRequest(
+public sealed record SubmitLoanApplicationRequest(
     DateTime SubmittedAt);

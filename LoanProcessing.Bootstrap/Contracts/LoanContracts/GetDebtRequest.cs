@@ -1,3 +1,3 @@
 namespace LoanProcessing.Bootstrap.Contracts.LoanContracts;
 
-public record GetDebtRequest (DateTime OnDate);
+public sealed record GetDebtRequest (DateTime OnDate);
