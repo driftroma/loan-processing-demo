@@ -89,6 +89,48 @@ public class LoanContractHandlerTests
 }
     
     [Fact]
+    public async Task CreateFromApplicationAsync_ShouldReturnConflict_WhenSaveChangesReturnsDuplicateContractError()
+    {
+        // arrange
+        var loanApplicationRepository = new FakeLoanApplicationRepository();
+        var loanContractRepository = new FakeLoanContractRepository();
+
+        var unitOfWork = new FakeUnitOfWork
+        {
+            SaveResult = Result.Failed(LoanErrors.LoanContractAlreadyExist)
+        };
+
+        var handler = new LoanContractHandler(
+            loanContractRepository,
+            loanApplicationRepository,
+            unitOfWork);
+
+        var application = CreateApprovedLoanApplication();
+
+        await loanApplicationRepository.AddAsync(application);
+
+        var command = new CreateLoanContractCommand(
+            LoanApplicationId: application.Id,
+            StartDate: application.ApprovedAt!.Value.AddDays(1));
+
+        // act
+        var result = await handler.CreateFromApplicationAsync(command);
+
+        // assert
+        Assert.True(result.IsFailed);
+
+        Assert.Equal(
+            LoanErrors.LoanContractAlreadyExist.Code,
+            result.Error!.Code);
+
+        Assert.Equal(
+            LoanErrors.LoanContractAlreadyExist.Type,
+            result.Error.Type);
+
+        Assert.Equal(1, unitOfWork.SaveChangesCallCount);
+    }
+    
+    [Fact]
     public async Task CreateFromApplicationAsync_ShouldFail_WhenContractAlreadyExistsForApplication()
     {
         // Arrange

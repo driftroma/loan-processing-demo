@@ -35,7 +35,11 @@ public class LoanApplicationHandler : ILoanApplicationHandler
 
         var loanApplication = createResult.Value!;
         await _loanApplicationRepository.AddAsync(loanApplication, cancellationToken);
-        await  _unitOfWork.SaveChangesAsync(cancellationToken);
+        var saveResult = await _unitOfWork.SaveChangesAsync(cancellationToken);
+        if (saveResult.IsFailed)
+        {
+            return Result<Guid>.Failed(saveResult.Error!);
+        }
         return Result<Guid>.Success(loanApplication.Id);
     }
 
@@ -54,7 +58,11 @@ public class LoanApplicationHandler : ILoanApplicationHandler
             return result;
         }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        var saveResult = await _unitOfWork.SaveChangesAsync(cancellationToken);
+        if (saveResult.IsFailed)
+        {
+            return Result.Failed(saveResult.Error!);
+        }
         return Result.Success();
     }
 
@@ -73,7 +81,11 @@ public class LoanApplicationHandler : ILoanApplicationHandler
             return result;
         }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        var saveResult = await _unitOfWork.SaveChangesAsync(cancellationToken);
+        if (saveResult.IsFailed)
+        {
+            return Result.Failed(saveResult.Error!);
+        }
         return Result.Success();
     }
 
@@ -92,7 +104,11 @@ public class LoanApplicationHandler : ILoanApplicationHandler
             return result;
         }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        var saveResult = await _unitOfWork.SaveChangesAsync(cancellationToken);
+        if (saveResult.IsFailed)
+        {
+            return Result.Failed(saveResult.Error!);
+        }
         return Result.Success();
     }
     

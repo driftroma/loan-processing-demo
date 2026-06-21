@@ -44,16 +44,18 @@ public class LoanContractHandler : ILoanContractHandler
         {
             return Result<Guid>.Failed(createContractResult.Error);
         }
-
         var loanContract = createContractResult.Value!;
-        await _loanContractRepository.AddAsync(loanContract, cancellationToken);
         var markApplicationResult = loanApplication.MarkContractCreated();
-
         if (markApplicationResult.IsFailed)
         {
             return Result<Guid>.Failed(markApplicationResult.Error!);
         }
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _loanContractRepository.AddAsync(loanContract, cancellationToken);
+        var saveResult = await _unitOfWork.SaveChangesAsync(cancellationToken);
+        if (saveResult.IsFailed)
+        {
+            return Result<Guid>.Failed(saveResult.Error!);
+        }
         return Result<Guid>.Success(loanContract.Id);
     }
     private async Task<Result> EnsureContractNotExist(
@@ -83,7 +85,11 @@ public class LoanContractHandler : ILoanContractHandler
         {
             return result;
         }
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        var saveResult = await _unitOfWork.SaveChangesAsync(cancellationToken);
+        if (saveResult.IsFailed)
+        {
+            return Result.Failed(saveResult.Error!);
+        }
         return Result.Success();
     }
 
@@ -115,7 +121,11 @@ public class LoanContractHandler : ILoanContractHandler
         {
             return result;
         }
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        var saveResult = await _unitOfWork.SaveChangesAsync(cancellationToken);
+        if (saveResult.IsFailed)
+        {
+            return Result.Failed(saveResult.Error!);
+        }
         return Result.Success();
     }
     

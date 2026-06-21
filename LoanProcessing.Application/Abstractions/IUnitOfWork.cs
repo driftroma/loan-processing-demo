@@ -1,6 +1,8 @@
+using LoanProcessing.Common;
+
 namespace LoanProcessing.Application.Abstractions;
 
 public interface IUnitOfWork
 {
-    Task SaveChangesAsync(CancellationToken cancellationToken = default);
+    Task<Result> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
