@@ -24,7 +24,11 @@ public class LoanApplication
     {
     }
     
-    private LoanApplication (Guid borrowerId, int termMonth, decimal requestedAmount, DateTime createdAt)
+    private LoanApplication (
+        Guid borrowerId,
+        int termMonth,
+        decimal requestedAmount,
+        DateTime createdAt)
     {
         Id = Guid.NewGuid();
         BorrowerId = borrowerId;
@@ -35,7 +39,11 @@ public class LoanApplication
     }
     
 
-    public static Result<LoanApplication> Create(Guid borrowerId, int termMonths, decimal requestedAmount,DateTime createdAt)
+    public static Result<LoanApplication> Create(
+        Guid borrowerId,
+        int termMonths,
+        decimal requestedAmount,
+        DateTime createdAt)
     {
         if (borrowerId == Guid.Empty)
         {
@@ -82,7 +90,8 @@ public class LoanApplication
         }
         return Result.Failed(LoanApplicationErrors.CanNotCreatedNotApproved);
     }
-    public Result Submit(DateTime submittedAt)
+    public Result Submit(
+        DateTime submittedAt)
     {
         if (!CanSubmit)
         {
@@ -101,7 +110,9 @@ public class LoanApplication
         return Result.Success();
     }
     
-    public Result Reject(DateTime rejectedAt,string reason)
+    public Result Reject(
+        DateTime rejectedAt,
+        string reason)
     {
         if (!CanReject)
         {
@@ -135,7 +146,8 @@ public class LoanApplication
         return Result.Success();
     }
     
-    public Result Approve(DateTime approvedAt)
+    public Result Approve(
+        DateTime approvedAt)
     {
         if (!CanApprove)
         {

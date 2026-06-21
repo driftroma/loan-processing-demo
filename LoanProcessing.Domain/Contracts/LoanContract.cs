@@ -72,9 +72,10 @@ public class LoanContract
         Status = LoanContractStatus.Active;
     }
 
-    public static Result<LoanContract> CreateFromApprovedApplication(LoanApplication loanApplication, DateTime startDate)
+    public static Result<LoanContract> CreateFromApprovedApplication(
+        LoanApplication loanApplication,
+        DateTime startDate)
     {
-        
         var canCreateResult = EnsureCanCreateFrom(loanApplication, startDate);
         if (canCreateResult.IsFailed)
             return Result<LoanContract>.Failed(canCreateResult.Error!);
@@ -135,7 +136,9 @@ public class LoanContract
         return Result.Success();
     }
 
-    private static Result EnsureCanCreateFrom(LoanApplication? loanApplication, DateTime startDate)
+    private static Result EnsureCanCreateFrom(
+        LoanApplication? loanApplication,
+        DateTime startDate)
     {
         if (loanApplication is null)
             return Result.Failed(LoanErrors.LoanApplicationIsNull);
@@ -166,7 +169,8 @@ public class LoanContract
         return Result.Success();
     }
 
-    public Result CloseLoanContract(DateTime closeDate )
+    public Result CloseLoanContract(
+        DateTime closeDate )
     {
         
         if (Status == LoanContractStatus.Closed)
@@ -198,7 +202,9 @@ public class LoanContract
         return Result.Success();
     }
 
-    public Result RegisterPayment(DateTime paymentDate,decimal amount)
+    public Result RegisterPayment(
+        DateTime paymentDate,
+        decimal amount)
     {
         if (Status == LoanContractStatus.Closed)
         {
@@ -251,22 +257,30 @@ public class LoanContract
     private static List<PaymentScheduleItem> BuildSchedule(
         DateTime startDate,
         decimal contractAmount,
-        int termMonth,
+        int termMonths,
         Guid contractId)
     {
         
-        List<PaymentScheduleItem> scheduleItems  = new List<PaymentScheduleItem>();
-        var monthlyPayment  = Math.Round(contractAmount / termMonth, 2, MidpointRounding.AwayFromZero);
-        var totalBeforeLastMonth  = monthlyPayment  * (termMonth - 1);
-       
-        for (int installmentNumber  = 1; installmentNumber  <= termMonth; installmentNumber ++)
+        var scheduleItems = new List<PaymentScheduleItem>();
+
+        var totalCentsDecimal = contractAmount * 100m;
+        var totalCents = (long)totalCentsDecimal;
+
+        var baseInstallmentCents = totalCents / termMonths;
+        var remainderCents = totalCents % termMonths;
+
+        for (var installmentNumber = 1; installmentNumber <= termMonths; installmentNumber++)
         {
-            // 3. Для последнего месяца просто берем остаток от исходной суммы
-            var amountDue  = (installmentNumber  == termMonth) 
-                ? contractAmount - totalBeforeLastMonth  
-                : monthlyPayment ;
+            var installmentCents = baseInstallmentCents;
+
+            if (installmentNumber == termMonths)
+            {
+                installmentCents += remainderCents;
+            }
+
+            var amountDue = installmentCents / 100m;
             var dueDate = startDate.AddMonths(installmentNumber);
-            
+
             scheduleItems.Add(
                 new PaymentScheduleItem(
                     installmentNumber,
@@ -274,15 +288,14 @@ public class LoanContract
                     amountDue,
                     contractId));
         }
-        
-        return scheduleItems ;
+
+        return scheduleItems;
     }
     
     private static Result EnsureScheduleCanBeBuilt(
         decimal contractAmount,
         int termMonths)
     {
-        
         const decimal minimalInstallment = 0.01m;
         var checkPrecisionResult = MoneyPrecisionRule.EnsureMoneyPrecision(contractAmount);
         if (checkPrecisionResult.IsFailed)

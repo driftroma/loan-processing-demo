@@ -1,5 +1,4 @@
 using LoanProcessing.Common;
-using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Rules;
 
 namespace LoanProcessing.Domain.Contracts;
@@ -14,7 +13,10 @@ public class Payment
     private Payment()
     {
     }
-    internal Payment(Guid loanContractId, DateTime paidAt, decimal amount)
+    internal Payment(
+        Guid loanContractId,
+        DateTime paidAt,
+        decimal amount)
     {
         if (loanContractId == Guid.Empty)
             throw new ArgumentException(PaymentErrors.LoanContractIdEmpty.Message);

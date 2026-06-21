@@ -56,7 +56,9 @@ public class LoanContractHandler : ILoanContractHandler
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<Guid>.Success(loanContract.Id);
     }
-    private async Task<Result> EnsureContractNotExist(Guid loanApplicationId, CancellationToken token)
+    private async Task<Result> EnsureContractNotExist(
+        Guid loanApplicationId,
+        CancellationToken token)
     {
         var loanContract = await _loanContractRepository.GetByLoanApplicationIdAsync(loanApplicationId, cancellationToken: token);
         if (loanContract is not null)

@@ -14,7 +14,11 @@ public class PaymentScheduleItem
     private PaymentScheduleItem()
     {
     }
-    internal PaymentScheduleItem(int installmentNumber, DateTime dueDate, decimal amountDue,Guid loanContractId)
+    internal PaymentScheduleItem(
+        int installmentNumber,
+        DateTime dueDate,
+        decimal amountDue,
+        Guid loanContractId)
     {
         if (loanContractId == Guid.Empty)
             throw new ArgumentException(PaymentErrors.LoanContractIdEmpty.Message);

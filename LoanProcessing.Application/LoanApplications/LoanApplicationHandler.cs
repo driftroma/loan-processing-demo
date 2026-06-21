@@ -132,7 +132,8 @@ public class LoanApplicationHandler : ILoanApplicationHandler
             .Select(application => application.ToListItemDto())
             .ToList();
 
-        return Result<PagedResult<LoanApplicationListItemDto>>.Success(new PagedResult<LoanApplicationListItemDto>(
+        return Result<PagedResult<LoanApplicationListItemDto>>.Success(
+            new PagedResult<LoanApplicationListItemDto>(
             items,
             PageNumber: query.PageNumber,
             PageSize: query.PageSize,

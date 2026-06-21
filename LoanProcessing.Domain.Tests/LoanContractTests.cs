@@ -181,6 +181,96 @@ public class LoanContractTests
         Assert.Equal(LoanErrors.AmountTooSmallForTerm.Type, result.Error.Type);
     }
     
+    [Fact]
+    public void BuildSchedule_EachInstallment_ShouldBePositive()
+    {
+        // arrange
+        const int termMonths = 4;
+        const decimal amount = 0.06m;
+
+        var application = CreateApprovedLoanApplication(
+            requestedAmount: amount,
+            termMonths: termMonths);
+        Assert.NotNull(application.ApprovedAt);
+        // act
+        var result = LoanContract.CreateFromApprovedApplication(
+            application,
+            application.ApprovedAt.Value);
+
+        // assert
+        Assert.True(result.IsSuccess);
+
+        var contract = result.Value!;
+
+        Assert.Equal(termMonths, contract.ScheduleItems.Count);
+
+        Assert.All(
+            contract.ScheduleItems,
+            item => Assert.True(item.AmountDue > 0m));
+
+        Assert.Equal(amount, contract.TotalScheduledAmount);
+    }
+    
+    [Fact]
+    public void BuildSchedule_ShouldRejectAmount_WhenCannotDistributePositiveInstallments()
+    {
+        // arrange
+        const int termMonths = 4;
+        const decimal amount = 0.03m;
+        
+        var application = CreateApprovedLoanApplication(
+            requestedAmount: amount,
+            termMonths: termMonths);
+        Assert.NotNull(application.ApprovedAt);
+        // act
+        var result = LoanContract.CreateFromApprovedApplication(
+            application,
+            application.ApprovedAt.Value);
+
+        // assert
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            LoanErrors.AmountTooSmallForTerm.Code,
+            result.Error!.Code);
+        Assert.Equal(
+            LoanErrors.AmountTooSmallForTerm.Type,
+            result.Error.Type);
+    }
+    
+    [Fact]
+    public void BuildSchedule_ShouldPutRoundingDifferenceIntoLastInstallment()
+    {
+        // arrange
+        const int termMonths = 3;
+        const decimal amount = 1000m;
+
+        var application = CreateApprovedLoanApplication(
+            requestedAmount: amount,
+            termMonths: termMonths);
+        Assert.NotNull(application.ApprovedAt);
+        // act
+        var result = LoanContract.CreateFromApprovedApplication(
+            application,
+            application.ApprovedAt.Value);
+
+        // assert
+        Assert.True(result.IsSuccess);
+
+        var contract = result.Value!;
+
+        var orderedSchedule = contract.ScheduleItems
+            .OrderBy(x => x.InstallmentNumber)
+            .ToList();
+
+        Assert.Equal(3, orderedSchedule.Count);
+
+        Assert.Equal(333.33m, orderedSchedule[0].AmountDue);
+        Assert.Equal(333.33m, orderedSchedule[1].AmountDue);
+        Assert.Equal(333.34m, orderedSchedule[2].AmountDue);
+
+        Assert.Equal(amount, contract.TotalScheduledAmount);
+    }
+    
     
     #endregion
    
@@ -539,7 +629,7 @@ public class LoanContractTests
     #endregion
 
     #region Private
-    private LoanApplication GenerateSubmittedLoanApplication()
+    private static LoanApplication GenerateSubmittedLoanApplication()
     {
         DateTime submittedDate = TestUtils.UtcDate(2000, 2, 2);
         var loanApplication = GenerateDraftLoanApplication();
@@ -548,7 +638,7 @@ public class LoanContractTests
         return loanApplication;
     }
 
-    private LoanApplication GenerateApprovedLoanApplication()
+    private static LoanApplication GenerateApprovedLoanApplication()
     {
         DateTime submittedDate = TestUtils.UtcDate(2000, 2, 2);
         var loanApplication = GenerateDraftLoanApplication();
@@ -558,7 +648,7 @@ public class LoanContractTests
         return loanApplication;
     }
     
-    private LoanApplication GenerateRejectedLoanApplication()
+    private static LoanApplication GenerateRejectedLoanApplication()
     {
         DateTime submittedDate = TestUtils.UtcDate(2000, 2, 2);
         DateTime rejectedDate = TestUtils.UtcDate(2000, 2, 2);
@@ -569,7 +659,7 @@ public class LoanContractTests
         return loanApplication;
     }
     
-    private LoanApplication GenerateDraftLoanApplication()
+    private static LoanApplication GenerateDraftLoanApplication()
     {
         Guid borrowerId = new Guid("26266E77-4955-4F8C-8CE5-E78CD06BEA62");
         DateTime createdDate = TestUtils.UtcDate(2000, 2, 1);
@@ -577,7 +667,7 @@ public class LoanContractTests
         Assert.True(result.IsSuccess);
         return result.Value!;
     }
-    private LoanApplication GenerateValidLoanApplicationWithTooSmallTerm()
+    private static LoanApplication GenerateValidLoanApplicationWithTooSmallTerm()
     {
         Guid borrowerId = new Guid("26266E77-4955-4F8C-8CE5-E78CD06BEA62");
         DateTime createdDate = TestUtils.UtcDate(2000, 2, 1);
@@ -595,7 +685,7 @@ public class LoanContractTests
         return application;
     }
     
-    private LoanContract GenerateValidLoanContract()
+    private static LoanContract GenerateValidLoanContract()
     {
         var loanApplication = GenerateApprovedLoanApplication();
         var result = LoanContract.CreateFromApprovedApplication(
@@ -605,6 +695,32 @@ public class LoanContractTests
         Assert.True(result.IsSuccess);
 
         return result.Value!;
+    }
+    private static LoanApplication CreateApprovedLoanApplication(
+        decimal requestedAmount,
+        int termMonths)
+    {
+        var createdAt = TestUtils.UtcDate(2026, 1, 1);
+        var submittedAt = createdAt.AddDays(1);
+        var approvedAt = submittedAt.AddDays(1);
+
+        var createResult = LoanApplication.Create(
+            borrowerId: Guid.NewGuid(),
+            termMonths: termMonths,
+            requestedAmount: requestedAmount,
+            createdAt: createdAt);
+
+        Assert.True(createResult.IsSuccess);
+
+        var application = createResult.Value!;
+
+        var submitResult = application.Submit(submittedAt);
+        Assert.True(submitResult.IsSuccess);
+
+        var approveResult = application.Approve(approvedAt);
+        Assert.True(approveResult.IsSuccess);
+
+        return application;
     }
     
 
