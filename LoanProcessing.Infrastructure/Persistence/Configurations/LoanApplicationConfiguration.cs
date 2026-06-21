@@ -25,7 +25,7 @@ public class LoanApplicationConfiguration : IEntityTypeConfiguration<LoanApplica
         builder.Property(x => x.ApprovedAt);
         builder.Property(x => x.RejectedAt);
         builder.Property(x => x.RejectionReason)
-            .HasMaxLength(500);
+            .HasMaxLength(LoanApplicationLimits.RejectionReasonMaxLength);
         builder.Property(x => x.Status)
             .HasConversion<string>()
             .HasMaxLength(50)

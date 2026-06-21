@@ -71,5 +71,10 @@ public static class LoanApplicationErrors
         Code: "LoanApplication.CanNotCreatedNotApproved",
         Message: "Для закрытия заявки необходим статус approved.",
         Type: ErrorType.Validation);
+    
+    public static readonly AppError RejectionReasonTooLong = new(
+        Code: "LoanApplication.RejectionReasonTooLong",
+        Message: "Причина отклонения заявки не может быть длиннее 500 символов.",
+        Type: ErrorType.Validation);
 }
 

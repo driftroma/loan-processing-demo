@@ -111,6 +111,10 @@ public class LoanApplication
         {
             return Result.Failed(LoanApplicationErrors.EmptyReasonForRejected);
         }
+        if (reason.Length > LoanApplicationLimits.RejectionReasonMaxLength)
+        {
+            return Result.Failed(LoanApplicationErrors.RejectionReasonTooLong);
+        }
         if (SubmittedAt is null)
         {
             return Result.Failed(LoanApplicationErrors.SubmittedAtMissing);

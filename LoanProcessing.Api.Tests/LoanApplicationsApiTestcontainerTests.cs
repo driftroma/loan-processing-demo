@@ -72,6 +72,39 @@ public class LoanApplicationsApiTestcontainerTests
         savedApplication.Status.Should().Be(LoanApplicationStatus.Draft);
     }
     
+    [Fact]
+    public async Task Api_ShouldReturn400_WhenRequestViolatesValidationContract()
+    {
+        // arrange
+        await _factory.ResetDatabaseAsync();
+
+        var client = _factory.CreateClient();
+
+        var request = new CreateLoanApplicationRequest(
+            BorrowerId: Guid.NewGuid(),
+            TermMonths: 12,
+            RequestedAmount: 1000.123m,
+            CreatedAt: new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc));
+
+        // act
+        var response = await client.PostAsJsonAsync(
+            "/api/loan-applications",
+            request);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        using var scope = _factory.Services.CreateScope();
+
+        var dbContext = scope.ServiceProvider
+            .GetRequiredService<LoanProcessingDbContext>();
+
+        var applicationsCount = await dbContext.Set<LoanApplication>()
+            .CountAsync();
+
+        applicationsCount.Should().Be(0);
+    }
+    
     
     [Fact]
     public async Task GetById_ShouldReturn200_WhenApplicationExistsInDatabase()

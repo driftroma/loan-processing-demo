@@ -108,6 +108,29 @@ public class LoanApplicationTests
     }
     
     [Fact]
+    public void Create_WithTooPreciseAmount_ShouldReturnValidationError()
+    {
+        // arrange
+        var createdAt = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+
+        // act
+        var result = LoanApplication.Create(
+            borrowerId: Guid.NewGuid(),
+            termMonths: 12,
+            requestedAmount: 1000.123m,
+            createdAt: createdAt);
+
+        // assert
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            MoneyErrors.PrecisionError.Code,
+            result.Error!.Code);
+        Assert.Equal(
+            MoneyErrors.PrecisionError.Type,
+            result.Error.Type);
+    }
+    
+    [Fact]
     public void Submit_ShouldChangeStatusToSubmitted_WhenApplicationIsDraft()
     {
         // 2. Act
@@ -355,6 +378,37 @@ public class LoanApplicationTests
     }
     
     [Fact]
+    public void RejectApplication_WithTooLongReason_ShouldReturnValidationError()
+    {
+        // arrange
+        var application = CreateSubmittedLoanApplication();
+
+        var rejectedAt = application.SubmittedAt!.Value.AddDays(1);
+
+        var tooLongReason = new string(
+            'x',
+            LoanApplicationLimits.RejectionReasonMaxLength + 1);
+
+        // act
+        var result = application.Reject(
+            rejectedAt,
+            tooLongReason);
+
+        // assert
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            LoanApplicationErrors.RejectionReasonTooLong.Code,
+            result.Error!.Code);
+        Assert.Equal(
+            LoanApplicationErrors.RejectionReasonTooLong.Type,
+            result.Error.Type);
+
+        Assert.Equal(LoanApplicationStatus.Submitted, application.Status);
+        Assert.Null(application.RejectedAt);
+        Assert.Null(application.RejectionReason);
+    }
+    
+    [Fact]
     public void ApprovedApplication_ShouldNotBeRejected()
     {
         // 2. Act
@@ -476,10 +530,32 @@ public class LoanApplicationTests
         Assert.Equal(LoanApplicationStatus.Rejected, application.Status);
     }
     
-    private LoanApplication GenerateDraftLoanApplication()
+    private static LoanApplication GenerateDraftLoanApplication()
     {
         var result = LoanApplication.Create(BorrowerId,TermMonth,RequestAmount,CreatedDate);
         Assert.True(result.IsSuccess);
         return result.Value!;
+    }
+    
+    private static LoanApplication CreateSubmittedLoanApplication()
+    {
+        var createdAt = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+        var submittedAt = createdAt.AddDays(1);
+
+        var createResult = LoanApplication.Create(
+            borrowerId: Guid.NewGuid(),
+            termMonths: 12,
+            requestedAmount: 100_000m,
+            createdAt: createdAt);
+
+        Assert.True(createResult.IsSuccess);
+
+        var application = createResult.Value!;
+
+        var submitResult = application.Submit(submittedAt);
+
+        Assert.True(submitResult.IsSuccess);
+
+        return application;
     }
 }
