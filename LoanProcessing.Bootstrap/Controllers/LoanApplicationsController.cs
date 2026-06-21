@@ -95,7 +95,7 @@ public class LoanApplicationsController : ControllerBase
     }
     
    
-    [HttpPost("{id}/submit")]
+    [HttpPost("{id:guid}/submit")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -120,7 +120,7 @@ public class LoanApplicationsController : ControllerBase
     }
     
   
-    [HttpPost("{id}/approve")]
+    [HttpPost("{id:guid}/approve")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -146,7 +146,7 @@ public class LoanApplicationsController : ControllerBase
     }
     
     
-    [HttpPost("{id}/reject")]
+    [HttpPost("{id:guid}/reject")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

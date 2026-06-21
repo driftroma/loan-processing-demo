@@ -49,7 +49,7 @@ public class LoanContractsController : ControllerBase
             response);
     }
     
-    [HttpPost("{id}/payments")]
+    [HttpPost("{id:guid}/payments")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -128,7 +128,7 @@ public class LoanContractsController : ControllerBase
         return Ok(debt);
     }
     
-    [HttpPost("{id}/close")]
+    [HttpPost("{id:guid}/close")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
