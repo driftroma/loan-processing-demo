@@ -69,7 +69,7 @@ public static class LoanApplicationErrors
     
     public static readonly AppError CanNotCreatedNotApproved = new(
         Code: "LoanApplication.CanNotCreatedNotApproved",
-        Message: "Для закрытия заявки необходим статус approved.",
+        Message: "Для создания заявки необходим статус approved.",
         Type: ErrorType.Validation);
     
     public static readonly AppError RejectionReasonTooLong = new(

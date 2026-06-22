@@ -1,6 +1,6 @@
 namespace LoanProcessing.Common;
 
-public class MoneyErrors
+public static class MoneyErrors
 {
     public static readonly AppError PrecisionError = new(
         Code: "Money.PrecisionError",

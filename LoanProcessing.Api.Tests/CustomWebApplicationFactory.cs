@@ -108,7 +108,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                     var totalCount = _loanApplications.Count;
 
                     var itemsDomain = _loanApplications.Values
-                        .OrderBy(x => x.CreatedAt)
+                        .OrderByDescending(x => x.CreatedAt)
                         .Skip((query.PageNumber - 1) * query.PageSize)
                         .Take(query.PageSize)
                         .ToList();
