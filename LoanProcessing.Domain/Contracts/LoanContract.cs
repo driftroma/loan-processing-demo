@@ -14,6 +14,7 @@ public class LoanContract
     public DateTime StartDate  { get; private set; }
     public DateTime? CloseDate  { get; private set; }
     public LoanContractStatus Status { get; private set; }
+    public long Version { get; private set; }
     private readonly List<PaymentScheduleItem> _scheduleItems;
     private readonly List<Payment> _payments;
     private DateTime? LastPaymentDate =>
@@ -71,7 +72,10 @@ public class LoanContract
         StartDate = startDate;
         Status = LoanContractStatus.Active;
     }
-
+    private void IncrementVersion()
+    {
+        Version++;
+    }
     public static Result<LoanContract> CreateFromApprovedApplication(
         LoanApplication loanApplication,
         DateTime startDate)
@@ -199,6 +203,7 @@ public class LoanContract
         }
         Status = LoanContractStatus.Closed;
         CloseDate = closeDate;
+        IncrementVersion();
         return Result.Success();
     }
 
@@ -250,6 +255,7 @@ public class LoanContract
         
         var payment = new Payment(Id, paymentDate, amount);
         _payments.Add(payment);
+        IncrementVersion();
         return Result.Success();
 
     }

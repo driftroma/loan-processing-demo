@@ -403,6 +403,54 @@ public class LoanContractTests
         Assert.Equal(LoanErrors.LoanIsPaidOff.Type, result.Error.Type);
     }
     
+    [Fact]
+    public void RegisterPayment_ShouldIncrementVersion()
+    {
+        var contract = CreateValidLoanContract();
+
+        var initialVersion = contract.Version;
+
+        var result = contract.RegisterPayment(
+            contract.StartDate.AddDays(1),
+            1000m);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(initialVersion + 1, contract.Version);
+    }
+    
+    [Fact]
+    public void RegisterPayment_ShouldNotIncrementVersion_WhenPaymentInvalid()
+    {
+        var contract = CreateValidLoanContract();
+
+        var initialVersion = contract.Version;
+
+        var result = contract.RegisterPayment(
+            contract.StartDate.AddDays(1),
+            -1000m);
+
+        Assert.True(result.IsFailed);
+        Assert.Equal(initialVersion, contract.Version);
+    }
+    
+    [Fact]
+    public void CloseLoanContract_ShouldIncrementVersion()
+    {
+        var contract = CreateValidLoanContract();
+
+        contract.RegisterPayment(
+            contract.StartDate.AddDays(1),
+            contract.RemainingAmount);
+
+        var versionAfterPayment = contract.Version;
+
+        var result = contract.CloseLoanContract(
+            contract.StartDate.AddDays(1));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(versionAfterPayment + 1, contract.Version);
+    }
+    
     
 
     #endregion
@@ -721,6 +769,20 @@ public class LoanContractTests
         Assert.True(approveResult.IsSuccess);
 
         return application;
+    }
+    private static LoanContract CreateValidLoanContract()
+    {
+        var application = CreateApprovedLoanApplication(100_000m,12);
+
+        var startDate = application.ApprovedAt!.Value.AddDays(1);
+
+        var result = LoanContract.CreateFromApprovedApplication(
+            application,
+            startDate);
+
+        Assert.True(result.IsSuccess);
+
+        return result.Value!;
     }
     
 

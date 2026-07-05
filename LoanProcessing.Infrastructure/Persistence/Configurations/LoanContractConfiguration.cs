@@ -30,7 +30,9 @@ public class LoanContractConfiguration : IEntityTypeConfiguration<LoanContract>
             .IsRequired();
         builder.HasIndex(x => x.LoanApplicationId)
             .IsUnique();
-        
+        builder.Property(x => x.Version)
+            .IsConcurrencyToken()
+            .IsRequired();
         builder.HasMany(x => x.Payments)
             .WithOne()
             .HasForeignKey(x => x.LoanContractId)

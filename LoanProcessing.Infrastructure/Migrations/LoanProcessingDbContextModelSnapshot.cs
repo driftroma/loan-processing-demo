@@ -93,6 +93,10 @@ namespace LoanProcessing.Infrastructure.Migrations
                     b.Property<int>("TermMonths")
                         .HasColumnType("integer");
 
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
                     b.HasKey("Id");
 
                     b.HasIndex("LoanApplicationId")

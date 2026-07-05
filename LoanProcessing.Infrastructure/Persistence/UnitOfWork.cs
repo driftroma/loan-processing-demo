@@ -26,6 +26,10 @@ public class UnitOfWork : IUnitOfWork
 
             return Result.Success();
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Result.Failed(LoanErrors.LoanContractConcurrencyConflict);
+        }
         catch (DbUpdateException exception)
             when (IsLoanContractLoanApplicationUniqueViolation(exception))
         {

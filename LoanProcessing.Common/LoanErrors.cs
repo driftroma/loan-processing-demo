@@ -67,5 +67,10 @@ public static class LoanErrors
         Message: "Дата создания должна быть в UTC.",
         Type: ErrorType.Validation);
     
+    public static readonly AppError LoanContractConcurrencyConflict = new(
+        Code: "LoanContract.ConcurrencyConflict",
+        Message: "Договор был изменён другим запросом. Повторите операцию.",
+        Type: ErrorType.Conflict);
+    
     
 }
