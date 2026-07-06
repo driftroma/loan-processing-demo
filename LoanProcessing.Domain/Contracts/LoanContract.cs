@@ -235,10 +235,6 @@ public class LoanContract
         {
             return Result.Failed(LoanErrors.LoanIsPaidOff);
         }
-        if (paymentDate == default)
-        {
-            return Result.Failed(PaymentErrors.PaymentDateEmpty);
-        }
         if (paymentDate < StartDate)
         {
             return Result.Failed(PaymentErrors.PaymentDateEarlierStartDateOfContract);
