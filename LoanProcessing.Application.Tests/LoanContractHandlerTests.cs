@@ -664,7 +664,8 @@ public class LoanContractHandlerTests
             Guid.NewGuid(),
             12,
             100_000m,
-            CreateApplicationDate);
+            CreateApplicationDate,
+            "abc");
 
         Assert.True(result.IsSuccess);
 
@@ -703,7 +704,8 @@ public class LoanContractHandlerTests
             borrowerId: Guid.NewGuid(),
             termMonths: 12,
             requestedAmount: 100_000m,
-            createdAt: createdAt);
+            createdAt: createdAt,
+            idempotencyKey:"abc");
 
         Assert.True(applicationResult.IsSuccess);
 

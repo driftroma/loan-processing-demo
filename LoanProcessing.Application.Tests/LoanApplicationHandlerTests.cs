@@ -28,7 +28,8 @@ public class LoanApplicationHandlerTests
             BorrowerId: Guid.NewGuid(),
             TermMonths: 12,
             RequestedAmount: 100_000m,
-            CreatedAt: CreateApplicationDate);
+            CreatedAt: CreateApplicationDate,
+            IdempotencyKey:"abc");
         //act
         var result = await service.CreateAsync(command);
         
@@ -56,7 +57,8 @@ public class LoanApplicationHandlerTests
             BorrowerId: Guid.Empty,
             TermMonths: 12,
             RequestedAmount: 100_000m,
-            CreatedAt: CreateApplicationDate);
+            CreatedAt: CreateApplicationDate,
+            IdempotencyKey:"abc");
 
         var result = await service.CreateAsync(command);
 
@@ -452,7 +454,8 @@ public class LoanApplicationHandlerTests
             borrowerId: Guid.NewGuid(),
             termMonths: 12,
             requestedAmount: 100_000m,
-            createdAt: createdAt);
+            createdAt: createdAt,
+            idempotencyKey:"abc");
 
         Assert.True(result.IsSuccess);
 
@@ -465,7 +468,8 @@ public class LoanApplicationHandlerTests
             Guid.NewGuid(),
             12,
             100_000m,
-            CreateApplicationDate);
+            CreateApplicationDate,
+            idempotencyKey:"abc");
 
         Assert.True(result.IsSuccess);
 

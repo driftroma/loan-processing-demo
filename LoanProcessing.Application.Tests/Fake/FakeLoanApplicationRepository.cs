@@ -35,4 +35,10 @@ public class FakeLoanApplicationRepository : ILoanApplicationRepository
     {
         return Task.FromResult(_items.Count);
     }
+
+    public Task<LoanApplication?> GetByIdempotencyKeyAsync(Guid borrowerId, string idempotencyKey, CancellationToken cancellationToken = default)
+    {
+        var result = _items.Values.FirstOrDefault(x => x.BorrowerId == borrowerId && x.IdempotencyKey == idempotencyKey);
+        return Task.FromResult(result);
+    }
 }

@@ -37,6 +37,11 @@ namespace LoanProcessing.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<DateTime?>("RejectedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -59,7 +64,15 @@ namespace LoanProcessing.Infrastructure.Migrations
                     b.Property<int>("TermMonths")
                         .HasColumnType("integer");
 
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("BorrowerId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_loan_applications_borrower_id_idempotency_key");
 
                     b.ToTable("loan_applications", "loans");
                 });

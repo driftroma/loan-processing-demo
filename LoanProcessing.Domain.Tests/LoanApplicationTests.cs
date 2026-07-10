@@ -13,6 +13,7 @@ public class LoanApplicationTests
     static readonly DateTime SubmittedDate = TestUtils.UtcDate(2000, 2, 2);
     static readonly DateTime RejectedDate = TestUtils.UtcDate(2000, 2, 3);
     static readonly DateTime ApprovedDate = TestUtils.UtcDate(2000, 2, 3);
+    static readonly string  IdempotencyKey = "abc";
     
     
     [Fact]
@@ -32,7 +33,7 @@ public class LoanApplicationTests
         var borrowerId = Guid.Empty;
         
         // 3. Act & Assert
-        var createApplicationResult =  LoanApplication.Create(borrowerId,TermMonth,RequestAmount,CreatedDate);
+        var createApplicationResult =  LoanApplication.Create(borrowerId,TermMonth, RequestAmount,CreatedDate,IdempotencyKey);
         Assert.True(createApplicationResult.IsFailed);
         Assert.Equal(LoanApplicationErrors.BorrowerIdInvalid.Code, createApplicationResult.Error.Code);
         Assert.Equal(LoanApplicationErrors.BorrowerIdInvalid.Type, createApplicationResult.Error.Type);
@@ -46,7 +47,7 @@ public class LoanApplicationTests
         var requestAmount = 0;
         
         // 3. Act & Assert
-        var createApplicationResult = LoanApplication.Create(BorrowerId,TermMonth,requestAmount,CreatedDate);
+        var createApplicationResult = LoanApplication.Create(BorrowerId,TermMonth,requestAmount,CreatedDate,IdempotencyKey);
         Assert.True(createApplicationResult.IsFailed);
         Assert.Equal(LoanApplicationErrors.RequestedAmountInvalid.Code, createApplicationResult.Error.Code);
         Assert.Equal(LoanApplicationErrors.RequestedAmountInvalid.Type, createApplicationResult.Error.Type);
@@ -60,7 +61,7 @@ public class LoanApplicationTests
         var requestAmount = -100;
         
         // 3. Act & Assert
-        var createApplicationResult = LoanApplication.Create(BorrowerId,TermMonth,requestAmount,CreatedDate);
+        var createApplicationResult = LoanApplication.Create(BorrowerId,TermMonth,requestAmount,CreatedDate,IdempotencyKey);
         Assert.True(createApplicationResult.IsFailed);
         Assert.Equal(LoanApplicationErrors.RequestedAmountInvalid.Code, createApplicationResult.Error.Code);
         Assert.Equal(LoanApplicationErrors.RequestedAmountInvalid.Type, createApplicationResult.Error.Type);
@@ -73,7 +74,7 @@ public class LoanApplicationTests
         DateTime createdDate = default;
         
         // 3. Act & Assert
-        var createApplicationResult = LoanApplication.Create(BorrowerId,TermMonth,RequestAmount,createdDate);
+        var createApplicationResult = LoanApplication.Create(BorrowerId,TermMonth,RequestAmount,createdDate,IdempotencyKey);
         Assert.True(createApplicationResult.IsFailed);
         Assert.Equal(LoanApplicationErrors.CreatedAtEmpty.Code, createApplicationResult.Error.Code);
         Assert.Equal(LoanApplicationErrors.CreatedAtEmpty.Type, createApplicationResult.Error.Type);
@@ -87,7 +88,7 @@ public class LoanApplicationTests
         
         
         // 3. Act & Assert
-        var createApplicationResult = LoanApplication.Create(BorrowerId,termMonth,RequestAmount,CreatedDate);
+        var createApplicationResult = LoanApplication.Create(BorrowerId,termMonth,RequestAmount,CreatedDate,IdempotencyKey);
         Assert.True(createApplicationResult.IsFailed);
         Assert.Equal(LoanApplicationErrors.TermMonthInvalid.Code, createApplicationResult.Error.Code);
         Assert.Equal(LoanApplicationErrors.TermMonthInvalid.Type, createApplicationResult.Error.Type);
@@ -101,7 +102,7 @@ public class LoanApplicationTests
         
         
         // 3. Act & Assert
-        var createApplicationResult = LoanApplication.Create(BorrowerId,termMonth,RequestAmount,CreatedDate);
+        var createApplicationResult = LoanApplication.Create(BorrowerId,termMonth,RequestAmount,CreatedDate,IdempotencyKey);
         Assert.True(createApplicationResult.IsFailed);
         Assert.Equal(LoanApplicationErrors.TermMonthInvalid.Code, createApplicationResult.Error.Code);
         Assert.Equal(LoanApplicationErrors.TermMonthInvalid.Type, createApplicationResult.Error.Type);
@@ -118,7 +119,8 @@ public class LoanApplicationTests
             borrowerId: Guid.NewGuid(),
             termMonths: 12,
             requestedAmount: 1000.123m,
-            createdAt: createdAt);
+            createdAt: createdAt,
+            idempotencyKey:"abc");
 
         // assert
         Assert.True(result.IsFailed);
@@ -532,7 +534,7 @@ public class LoanApplicationTests
     
     private static LoanApplication GenerateDraftLoanApplication()
     {
-        var result = LoanApplication.Create(BorrowerId,TermMonth,RequestAmount,CreatedDate);
+        var result = LoanApplication.Create(BorrowerId,TermMonth,RequestAmount,CreatedDate,IdempotencyKey);
         Assert.True(result.IsSuccess);
         return result.Value!;
     }
@@ -546,7 +548,8 @@ public class LoanApplicationTests
             borrowerId: Guid.NewGuid(),
             termMonths: 12,
             requestedAmount: 100_000m,
-            createdAt: createdAt);
+            createdAt: createdAt,
+            idempotencyKey:"abc");
 
         Assert.True(createResult.IsSuccess);
 

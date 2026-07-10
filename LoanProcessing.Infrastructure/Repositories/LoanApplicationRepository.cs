@@ -47,4 +47,17 @@ public class LoanApplicationRepository : ILoanApplicationRepository
     {
         return  _dbContext.LoanApplications.CountAsync(cancellationToken);
     }
+    
+    public async Task<LoanApplication?> GetByIdempotencyKeyAsync(
+        Guid borrowerId,
+        string idempotencyKey,
+        CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.LoanApplications
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                x => x.BorrowerId == borrowerId &&
+                     x.IdempotencyKey == idempotencyKey,
+                cancellationToken: cancellationToken);
+    }
 }

@@ -30,5 +30,14 @@ public class LoanApplicationConfiguration : IEntityTypeConfiguration<LoanApplica
             .HasConversion<string>()
             .HasMaxLength(50)
             .IsRequired();
+        builder.Property(x => x.Version)
+            .IsConcurrencyToken()
+            .IsRequired();
+        builder.Property(x => x.IdempotencyKey)
+            .HasMaxLength(100)
+            .IsRequired();
+        builder.HasIndex(x => new {x.BorrowerId,x.IdempotencyKey})
+            .IsUnique()
+            .HasDatabaseName("UX_loan_applications_borrower_id_idempotency_key");;
     }
 }

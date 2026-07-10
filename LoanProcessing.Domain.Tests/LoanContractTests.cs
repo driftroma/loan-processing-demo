@@ -711,7 +711,7 @@ public class LoanContractTests
     {
         Guid borrowerId = new Guid("26266E77-4955-4F8C-8CE5-E78CD06BEA62");
         DateTime createdDate = TestUtils.UtcDate(2000, 2, 1);
-        var result =   LoanApplication.Create(borrowerId,TermMonth,RequestAmount,createdDate);
+        var result =   LoanApplication.Create(borrowerId,TermMonth,RequestAmount,createdDate,"abc");
         Assert.True(result.IsSuccess);
         return result.Value!;
     }
@@ -723,7 +723,8 @@ public class LoanContractTests
             borrowerId,
             60,
             0.50m,
-            createdDate);
+            createdDate,
+            "abc");
         Assert.True(result.IsSuccess);
         var application = result.Value!;
         application.Submit(createdDate.AddDays(1));
@@ -756,7 +757,8 @@ public class LoanContractTests
             borrowerId: Guid.NewGuid(),
             termMonths: termMonths,
             requestedAmount: requestedAmount,
-            createdAt: createdAt);
+            createdAt: createdAt,
+            idempotencyKey:"abc");
 
         Assert.True(createResult.IsSuccess);
 

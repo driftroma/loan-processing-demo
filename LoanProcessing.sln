@@ -1,6 +1,6 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LoanProcessing.Bootstrap", "LoanProcessing.Bootstrap\LoanProcessing.Bootstrap.csproj", "{8A2D9265-64D5-4394-98D2-7CAA34599F46}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LoanProcessing.Api", "LoanProcessing.Api\LoanProcessing.Api.csproj", "{8A2D9265-64D5-4394-98D2-7CAA34599F46}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{D9E9BD3F-6DBD-4D1C-AFF8-32809867FD9A}"
 EndProject

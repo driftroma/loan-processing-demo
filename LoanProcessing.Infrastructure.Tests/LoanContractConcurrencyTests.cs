@@ -97,7 +97,8 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
             borrowerId: Guid.NewGuid(),
             termMonths: 12,
             requestedAmount: 100_000m,
-            createdAt: new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            createdAt: new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            idempotencyKey:"abc");
 
         Assert.True(result.IsSuccess, result.Error?.Message ?? result.Error?.Code);
 

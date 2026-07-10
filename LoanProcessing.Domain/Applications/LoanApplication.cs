@@ -15,6 +15,8 @@ public class LoanApplication
     public DateTime? RejectedAt { get;private set; } 
     public string? RejectionReason { get;private set; }
     public LoanApplicationStatus Status { get; private set; }
+    public string IdempotencyKey { get; private set; } = null!;
+    public long Version { get; private set; }
     public bool CanApprove => Status == LoanApplicationStatus.Submitted;
     public bool CanReject => Status == LoanApplicationStatus.Submitted;
     public bool CanSubmit => Status == LoanApplicationStatus.Draft;
@@ -28,7 +30,8 @@ public class LoanApplication
         Guid borrowerId,
         int termMonth,
         decimal requestedAmount,
-        DateTime createdAt)
+        DateTime createdAt,
+        string idempotencyKey)
     {
         Id = Guid.NewGuid();
         BorrowerId = borrowerId;
@@ -36,19 +39,29 @@ public class LoanApplication
         RequestedAmount = requestedAmount;
         Status = LoanApplicationStatus.Draft;
         CreatedAt = createdAt;
+        IdempotencyKey = idempotencyKey;
     }
     
-
+    private void IncrementVersion()
+    {
+        Version++;
+    }
     public static Result<LoanApplication> Create(
         Guid borrowerId,
         int termMonths,
         decimal requestedAmount,
-        DateTime createdAt)
+        DateTime createdAt,
+        string idempotencyKey)
     {
         if (borrowerId == Guid.Empty)
         {
             return Result<LoanApplication>.Failed(LoanApplicationErrors.BorrowerIdInvalid);
         }
+        if (string.IsNullOrWhiteSpace(idempotencyKey))
+            return Result<LoanApplication>.Failed(LoanApplicationErrors.IdempotencyKeyEmpty);
+
+        if (idempotencyKey.Length > 100)
+            return Result<LoanApplication>.Failed(LoanApplicationErrors.IdempotencyKeyTooLong);
         if (termMonths < 1)
         {
             return Result<LoanApplication>.Failed(LoanApplicationErrors.TermMonthInvalid);
@@ -77,7 +90,8 @@ public class LoanApplication
             borrowerId,
             termMonths,
             requestedAmount,
-            createdAt);
+            createdAt,
+            idempotencyKey);
         return Result<LoanApplication>.Success(application);
     }
 
@@ -86,6 +100,7 @@ public class LoanApplication
         if (Status == LoanApplicationStatus.Approved)
         {
             Status = LoanApplicationStatus.ContractCreated;
+            IncrementVersion();
             return Result.Success();
         }
         return Result.Failed(LoanApplicationErrors.CanNotCreatedNotApproved);
@@ -107,6 +122,7 @@ public class LoanApplication
         }
         Status = LoanApplicationStatus.Submitted;
         SubmittedAt = submittedAt;
+        IncrementVersion();
         return Result.Success();
     }
     
@@ -138,11 +154,11 @@ public class LoanApplication
         {
             return Result.Failed(LoanApplicationErrors.RejectedAtInvalid);
         }
-
-       
+        
         Status = LoanApplicationStatus.Rejected;
         RejectedAt = rejectedAt;
         RejectionReason = reason;
+        IncrementVersion();
         return Result.Success();
     }
     
@@ -167,6 +183,7 @@ public class LoanApplication
         }
         Status = LoanApplicationStatus.Approved;
         ApprovedAt = approvedAt;
+        IncrementVersion();
         return Result.Success();
     }
 }

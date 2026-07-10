@@ -76,5 +76,30 @@ public static class LoanApplicationErrors
         Code: "LoanApplication.RejectionReasonTooLong",
         Message: "Причина отклонения заявки не может быть длиннее 500 символов.",
         Type: ErrorType.Validation);
+    
+    public static readonly AppError IdempotencyKeyEmpty = new(
+        Code: "LoanApplication.IdempotencyKeyEmpty",
+        Message: "Ключ идемпотентности обязателен.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError IdempotencyKeyTooLong = new(
+        Code: "LoanApplication.IdempotencyKeyTooLong",
+        Message: "Ключ идемпотентности слишком длинный.",
+        Type: ErrorType.Validation);
+
+    public static readonly AppError IdempotencyKeyAlreadyExists = new(
+        Code: "LoanApplication.IdempotencyKeyAlreadyExists",
+        Message: "Заявка с таким ключом идемпотентности уже существует.",
+        Type: ErrorType.Conflict);
+
+    public static readonly AppError IdempotencyKeyPayloadConflict = new(
+        Code: "LoanApplication.IdempotencyKeyPayloadConflict",
+        Message: "Ключ идемпотентности уже использовался с другим содержимым запроса.",
+        Type: ErrorType.Conflict);
+
+    public static readonly AppError LoanApplicationConcurrencyConflict = new(
+        Code: "LoanApplication.ConcurrencyConflict",
+        Message: "Кредитная заявка была изменена другим процессом.",
+        Type: ErrorType.Conflict);
 }
 

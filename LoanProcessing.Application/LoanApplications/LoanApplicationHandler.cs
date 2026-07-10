@@ -26,8 +26,25 @@ public class LoanApplicationHandler : ILoanApplicationHandler
         CreateLoanApplicationCommand command,
         CancellationToken cancellationToken = default)
     {
-        var createResult = LoanApplication.Create(command.BorrowerId,
-            command.TermMonths, command.RequestedAmount, command.CreatedAt);
+        var existingApplication = await _loanApplicationRepository.GetByIdempotencyKeyAsync(
+            command.BorrowerId,
+            command.IdempotencyKey);
+        if (existingApplication is not null)
+        {
+            if (!IsSameCreateRequest(existingApplication, command))
+            {
+                return Result<Guid>.Failed(
+                    LoanApplicationErrors.IdempotencyKeyPayloadConflict); 
+            }
+            return Result<Guid>.Success(existingApplication.Id);
+        }
+        var createResult = LoanApplication.Create(
+            command.BorrowerId,
+            command.TermMonths,
+            command.RequestedAmount,
+            command.CreatedAt,
+            command.IdempotencyKey);
+        
         if (createResult.IsFailed)
         {
             return Result<Guid>.Failed(createResult.Error);
@@ -38,7 +55,26 @@ public class LoanApplicationHandler : ILoanApplicationHandler
         var saveResult = await _unitOfWork.SaveChangesAsync(cancellationToken);
         if (saveResult.IsFailed)
         {
-            return Result<Guid>.Failed(saveResult.Error!);
+            if (saveResult.Error!.Code ==
+                LoanApplicationErrors.IdempotencyKeyAlreadyExists.Code)
+            {
+                var duplicateApplication =
+                    await _loanApplicationRepository.GetByIdempotencyKeyAsync(
+                        command.BorrowerId,
+                        command.IdempotencyKey,
+                        cancellationToken);
+
+                if (duplicateApplication is not null &&
+                    IsSameCreateRequest(duplicateApplication, command))
+                {
+                    return Result<Guid>.Success(duplicateApplication.Id);
+                }
+
+                return Result<Guid>.Failed(
+                    LoanApplicationErrors.IdempotencyKeyPayloadConflict);
+            }
+
+            return Result<Guid>.Failed(saveResult.Error);
         }
         return Result<Guid>.Success(loanApplication.Id);
     }
@@ -155,5 +191,15 @@ public class LoanApplicationHandler : ILoanApplicationHandler
             PageSize: query.PageSize,
             TotalCount: totalCount));
 
+    }
+    
+    private static bool IsSameCreateRequest(
+        LoanApplication application,
+        CreateLoanApplicationCommand command)
+    {
+        return application.BorrowerId == command.BorrowerId
+               && application.TermMonths == command.TermMonths
+               && application.RequestedAmount == command.RequestedAmount
+               && application.CreatedAt == command.CreatedAt;
     }
 }

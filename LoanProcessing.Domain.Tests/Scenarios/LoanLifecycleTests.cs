@@ -23,7 +23,8 @@ public class LoanLifecycleTests
             borrowerId,
             termMonths,
             requestedAmount,
-            createdAt);
+            createdAt,
+            "abc");
 
         Assert.True(createApplicationResult.IsSuccess, createApplicationResult.Message);
 

@@ -16,7 +16,8 @@ public static class TestDataFactory
             Guid.NewGuid(),
             termMonths,
             requestedAmount,
-            createdAt);
+            createdAt,
+            "abc");
         
         if (createResult.IsFailed)
             throw new InvalidOperationException(createResult.Message);
@@ -40,7 +41,8 @@ public static class TestDataFactory
             Guid.NewGuid(),
             12,
             1200m,
-            createdAt);
+            createdAt,
+            "abc");
         if (createResult.IsFailed)
             throw new InvalidOperationException(createResult.Message);
         
