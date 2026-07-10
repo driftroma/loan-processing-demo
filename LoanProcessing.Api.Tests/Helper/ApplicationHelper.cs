@@ -14,7 +14,8 @@ public static class ApplicationHelper
             borrowerId: Guid.NewGuid(),
             termMonths: termMonths,
             requestedAmount: requestedAmount,
-            createdAt: createdAt ?? new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc));
+            createdAt: createdAt ?? new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc),
+            "abc");
 
         result.IsSuccess.Should().BeTrue();
 

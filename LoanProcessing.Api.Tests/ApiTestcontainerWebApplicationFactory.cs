@@ -1,4 +1,3 @@
-using LoanProcessing.Bootstrap;
 using LoanProcessing.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;

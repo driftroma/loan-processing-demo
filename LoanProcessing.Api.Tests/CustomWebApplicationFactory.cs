@@ -6,7 +6,6 @@ using LoanProcessing.Application.LoanApplications.Dtos;
 using LoanProcessing.Application.LoanApplications.Mappers;
 using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Application.LoanContracts;
-using LoanProcessing.Bootstrap;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 using Microsoft.AspNetCore.Hosting;
@@ -79,7 +78,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                         borrowerId: command.BorrowerId,
                         termMonths: command.TermMonths,
                         requestedAmount: command.RequestedAmount,
-                        createdAt: command.CreatedAt);
+                        createdAt: command.CreatedAt,
+                        "abc");
 
                     if (createResult.IsFailed)
                     {

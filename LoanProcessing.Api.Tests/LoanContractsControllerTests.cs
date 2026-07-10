@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using LoanProcessing.Api.Contracts.LoanContracts;
 using LoanProcessing.Api.Tests.Helper;
 using LoanProcessing.Application.Common;
-using LoanProcessing.Bootstrap.Contracts.LoanContracts;
 using LoanProcessing.Common;
 
 namespace LoanProcessing.Api.Tests;

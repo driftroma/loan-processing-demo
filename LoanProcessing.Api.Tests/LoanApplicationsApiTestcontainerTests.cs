@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using LoanProcessing.Api.Contracts.LoanApplications;
+using LoanProcessing.Api.Contracts.LoanApplications.Enums;
 using LoanProcessing.Api.Tests.Helper;
-using LoanProcessing.Bootstrap.Contracts.LoanApplications;
-using LoanProcessing.Bootstrap.Contracts.LoanApplications.Enums;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -36,7 +36,8 @@ public class LoanApplicationsApiTestcontainerTests
             BorrowerId: borrowerId,
             TermMonths: 12,
             RequestedAmount: 1000m,
-            CreatedAt: new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc));
+            CreatedAt: new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc),
+            "abc");
 
         // Act
         var response = await client.PostAsJsonAsync(
@@ -84,7 +85,8 @@ public class LoanApplicationsApiTestcontainerTests
             BorrowerId: Guid.NewGuid(),
             TermMonths: 12,
             RequestedAmount: 1000.123m,
-            CreatedAt: new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc));
+            CreatedAt: new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc),
+            "abc");
 
         // act
         var response = await client.PostAsJsonAsync(

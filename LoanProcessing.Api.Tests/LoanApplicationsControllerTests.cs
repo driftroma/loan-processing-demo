@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using LoanProcessing.Api.Contracts.LoanApplications;
+using LoanProcessing.Api.Contracts.LoanApplications.Enums;
+using LoanProcessing.Api.Responses;
 using LoanProcessing.Api.Tests.Helper;
-using LoanProcessing.Bootstrap.Contracts.LoanApplications;
-using LoanProcessing.Bootstrap.Contracts.LoanApplications.Enums;
-using LoanProcessing.Bootstrap.Responses;
 using LoanProcessing.Common;
 
 namespace LoanProcessing.Api.Tests;
@@ -70,7 +70,8 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
             BorrowerId: Guid.NewGuid(),
             TermMonths: -1,
             RequestedAmount: 1000m,
-            CreatedAt: DateTime.UtcNow);
+            CreatedAt: DateTime.UtcNow,
+            "abc");
 
         var client = _factory.CreateClient();
 
@@ -139,7 +140,8 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
             BorrowerId: Guid.NewGuid(),
             TermMonths: 12,
             RequestedAmount: 1200m,
-            CreatedAt: createdAt);
+            CreatedAt: createdAt,
+            "abc");
 
         var client = _factory.CreateClient();
 
