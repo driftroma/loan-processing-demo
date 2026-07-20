@@ -28,7 +28,8 @@ public class LoanApplicationHandler : ILoanApplicationHandler
     {
         var existingApplication = await _loanApplicationRepository.GetByIdempotencyKeyAsync(
             command.BorrowerId,
-            command.IdempotencyKey);
+            command.IdempotencyKey,
+            cancellationToken);
         if (existingApplication is not null)
         {
             if (!IsSameCreateRequest(existingApplication, command))
