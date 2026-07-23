@@ -1,8 +1,12 @@
+using LoanProcessing.Api.Tests.Fakes;
+using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using Respawn;
 using Respawn.Graph;
@@ -15,6 +19,12 @@ public sealed class ApiTestcontainerWebApplicationFactory
 {
     private const string ConnectionStringEnvironmentVariable =
         "ConnectionStrings__LoanProcessingDatabase";
+    
+    // фиксированное «сейчас» для всех тестов коллекции
+    public static readonly DateTimeOffset DefaultUtcNow =
+        new(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
+
+    public FakeClock Clock { get; } = new(DefaultUtcNow);
 
     private readonly PostgreSqlContainer _postgresContainer =
         new PostgreSqlBuilder()
@@ -31,7 +41,15 @@ public sealed class ApiTestcontainerWebApplicationFactory
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.ConfigureTestServices(services =>
+        {
+            // важно: RemoveAll, иначе будет 2 IClock / или выиграет последний — неявно
+            services.RemoveAll<IClock>();
+            services.AddSingleton<IClock>(Clock);
+        });
     }
+    
+    public void ResetClock() => Clock.UtcNow = DefaultUtcNow;
 
     public async Task InitializeAsync()
     {
@@ -71,6 +89,7 @@ public sealed class ApiTestcontainerWebApplicationFactory
 
     public async Task ResetDatabaseAsync()
     {
+        ResetClock();
         await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
 

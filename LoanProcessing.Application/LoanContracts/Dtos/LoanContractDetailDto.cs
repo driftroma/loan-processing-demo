@@ -8,8 +8,8 @@ public sealed record LoanContractDetailDto(
     Guid BorrowerId,
     decimal Amount,
     int TermMonths,
-    DateTime StartDate,
-    DateTime? CloseDate,
+    DateOnly StartDate,
+    DateTimeOffset? CloseDate,
     LoanContractStatusDto Status,
     IReadOnlyCollection<PaymentScheduleItemDto> PaymentScheduleItems,
     IReadOnlyCollection<PaymentDto> PaymentDetails);
@@ -17,12 +17,12 @@ public sealed record LoanContractDetailDto(
 public sealed record PaymentDto(
     Guid Id,
     Guid LoanContractId,
-    DateTime PaidAt,
+    DateOnly PaidAt,
     decimal Amount);
 
 public sealed record PaymentScheduleItemDto(
     Guid Id,
     Guid LoanContractId,
     int InstallmentNumber,
-    DateTime DueDate,
+    DateOnly DueDate,
     decimal AmountDue);

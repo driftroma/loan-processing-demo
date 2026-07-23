@@ -36,7 +36,6 @@ public class LoanApplicationsApiTestcontainerTests
             BorrowerId: borrowerId,
             TermMonths: 12,
             RequestedAmount: 1000m,
-            CreatedAt: new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc),
             "abc");
 
         // Act
@@ -69,7 +68,7 @@ public class LoanApplicationsApiTestcontainerTests
         savedApplication.BorrowerId.Should().Be(request.BorrowerId);
         savedApplication.TermMonths.Should().Be(request.TermMonths);
         savedApplication.RequestedAmount.Should().Be(request.RequestedAmount);
-        savedApplication.CreatedAt.Should().Be(request.CreatedAt);
+        savedApplication.CreatedAt.Should().Be(_factory.Clock.UtcNow);
         savedApplication.Status.Should().Be(LoanApplicationStatus.Draft);
     }
     
@@ -85,7 +84,6 @@ public class LoanApplicationsApiTestcontainerTests
             BorrowerId: Guid.NewGuid(),
             TermMonths: 12,
             RequestedAmount: 1000.123m,
-            CreatedAt: new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc),
             "abc");
 
         // act
@@ -159,8 +157,10 @@ public class LoanApplicationsApiTestcontainerTests
     {
         // Arrange
         await _factory.ResetDatabaseAsync();
-        var loanApplication = ApplicationHelper.CreateDraftApplication();
-        var submitAt = loanApplication.CreatedAt.AddDays(1);
+        var createdAt   = _factory.Clock.UtcNow;           // T0
+        var submittedAt = createdAt.AddDays(1);            // T1
+
+        var loanApplication = ApplicationHelper.CreateDraftApplication(createdAt);
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -173,9 +173,9 @@ public class LoanApplicationsApiTestcontainerTests
         }
 
         var client = _factory.CreateClient();
-
+        _factory.Clock.UtcNow = submittedAt;
         // Act
-        var requestSubmit = new SubmitLoanApplicationRequest(submitAt);
+        var requestSubmit = new SubmitLoanApplicationRequest();
         var responseSubmit = await client.PostAsJsonAsync(
             $"/api/loan-applications/{loanApplication.Id}/submit",requestSubmit);
         responseSubmit.StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -195,7 +195,7 @@ public class LoanApplicationsApiTestcontainerTests
         result.TermMonths.Should().Be(loanApplication.TermMonths);
         result.RequestedAmount.Should().Be(loanApplication.RequestedAmount);
         result.CreatedAt.Should().Be(loanApplication.CreatedAt);
-        result.SubmittedAt.Should().Be(submitAt);
+        result.SubmittedAt.Should().Be(submittedAt);
         result.ApprovedAt.Should().BeNull();
         result.RejectedAt.Should().BeNull();
         result.RejectionReason.Should().BeNull();
@@ -209,9 +209,10 @@ public class LoanApplicationsApiTestcontainerTests
         await _factory.ResetDatabaseAsync();
         
         var loanApplication = ApplicationHelper.CreateDraftApplication();
-        var submitAt = loanApplication.CreatedAt.AddDays(1);
-        var approveAt = submitAt.AddDays(1);
-        loanApplication.Submit(submitAt);
+        var createdAt   = _factory.Clock.UtcNow;           // T0
+        var submittedAt = createdAt.AddDays(1);            // T1
+        var approvedAt  = submittedAt.AddDays(1);          // T2
+        loanApplication.Submit(submittedAt);
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -224,9 +225,9 @@ public class LoanApplicationsApiTestcontainerTests
         }
 
         var client = _factory.CreateClient();
-
+        _factory.Clock.UtcNow = approvedAt;
         // Act
-        var requestApprove = new ApproveLoanApplicationRequest(approveAt);
+        var requestApprove = new ApproveLoanApplicationRequest();
         var responseApprove = await client.PostAsJsonAsync(
             $"/api/loan-applications/{loanApplication.Id}/approve",requestApprove);
         responseApprove.StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -246,8 +247,8 @@ public class LoanApplicationsApiTestcontainerTests
         result.TermMonths.Should().Be(loanApplication.TermMonths);
         result.RequestedAmount.Should().Be(loanApplication.RequestedAmount);
         result.CreatedAt.Should().Be(loanApplication.CreatedAt);
-        result.SubmittedAt.Should().Be(submitAt);
-        result.ApprovedAt.Should().Be(approveAt);
+        result.SubmittedAt.Should().Be(submittedAt);
+        result.ApprovedAt.Should().Be(approvedAt);
         result.RejectedAt.Should().BeNull();
         result.RejectionReason.Should().BeNull();
         result.Status.Should().Be(LoanApplicationStatusResponse.Approved);
@@ -258,11 +259,12 @@ public class LoanApplicationsApiTestcontainerTests
     {
         // Arrange
         await _factory.ResetDatabaseAsync();
-        var loanApplication = ApplicationHelper.CreateDraftApplication();
-        var submitAt = loanApplication.CreatedAt.AddDays(1);
-        var rejectAt = submitAt.AddDays(1);
+        var createdAt   = _factory.Clock.UtcNow;           // T0
+        var submittedAt = createdAt.AddDays(1);            // T1
+        var rejectedAt  = submittedAt.AddDays(1);          // T2
         var reason = "test reason";
-        loanApplication.Submit(submitAt);
+        var loanApplication = ApplicationHelper.CreateDraftApplication(createdAt);
+        loanApplication.Submit(submittedAt);
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -275,12 +277,12 @@ public class LoanApplicationsApiTestcontainerTests
         }
 
         var client = _factory.CreateClient();
-
+        _factory.Clock.UtcNow = rejectedAt;
         // Act
-        var requestSubmit = new RejectLoanApplicationRequest(rejectAt,reason);
-        var responseSubmit = await client.PostAsJsonAsync(
-            $"/api/loan-applications/{loanApplication.Id}/reject",requestSubmit);
-        responseSubmit.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var requestReject = new RejectLoanApplicationRequest(reason);
+        var responseReject = await client.PostAsJsonAsync(
+            $"/api/loan-applications/{loanApplication.Id}/reject",requestReject);
+        responseReject.StatusCode.Should().Be(HttpStatusCode.NoContent);
         
         var getApplicationResponse = await client.GetAsync(
             $"/api/loan-applications/{loanApplication.Id}");
@@ -292,14 +294,14 @@ public class LoanApplicationsApiTestcontainerTests
 
         result.Should().NotBeNull();
 
-        result!.Id.Should().Be(loanApplication.Id);
+        result.Id.Should().Be(loanApplication.Id);
         result.BorrowerId.Should().Be(loanApplication.BorrowerId);
         result.TermMonths.Should().Be(loanApplication.TermMonths);
         result.RequestedAmount.Should().Be(loanApplication.RequestedAmount);
         result.CreatedAt.Should().Be(loanApplication.CreatedAt);
-        result.SubmittedAt.Should().Be(submitAt);
+        result.SubmittedAt.Should().Be(submittedAt);
         result.ApprovedAt.Should().BeNull();
-        result.RejectedAt.Should().Be(rejectAt);
+        result.RejectedAt.Should().Be(rejectedAt);
         result.RejectionReason.Should().Be(reason);
         result.Status.Should().Be(LoanApplicationStatusResponse.Rejected);
     }

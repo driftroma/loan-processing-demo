@@ -8,6 +8,6 @@ public sealed record LoanContractListItemResponse(
     Guid BorrowerId,
     decimal Amount,
     int TermMonths,
-    DateTime StartDate,
-    DateTime? CloseDate,
+    DateOnly StartDate,
+    DateTimeOffset? CloseDate,
     LoanContractStatusResponse Status);

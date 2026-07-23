@@ -7,9 +7,9 @@ public sealed record LoanApplicationDetailResponse(
     Guid BorrowerId,
     int TermMonths,
     decimal RequestedAmount,
-    DateTime CreatedAt,
-    DateTime? SubmittedAt,
-    DateTime? ApprovedAt,
-    DateTime? RejectedAt,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? SubmittedAt,
+    DateTimeOffset? ApprovedAt,
+    DateTimeOffset? RejectedAt,
     string? RejectionReason,
     LoanApplicationStatusResponse Status);

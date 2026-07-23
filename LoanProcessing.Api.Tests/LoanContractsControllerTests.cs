@@ -27,7 +27,7 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
         _factory.SetCreateContractResult(Result<Guid>.Failed(NotFoundErrors.LoanApplicationNotFound));
         var request = new CreateLoanContractRequest(
             LoanApplicationId: Guid.NewGuid(),
-            StartDate: new DateTime(2026, 1, 2, 10, 0, 0, DateTimeKind.Utc));
+            StartDate: new DateOnly(2026, 1, 2));
 
         // Act
         var response = await client.PostAsJsonAsync(
@@ -53,7 +53,7 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
 
         var request = new CreateLoanContractRequest(
             LoanApplicationId: loanApplication.Id,
-            StartDate: new DateTime(2026, 1, 2, 10, 0, 0, DateTimeKind.Utc));
+            StartDate: new DateOnly(2026, 1, 2));
 
         // Act
         var response = await client.PostAsJsonAsync(
@@ -78,7 +78,7 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
 
         var request = new CreateLoanContractRequest(
             LoanApplicationId: loanApplication.Id,
-            StartDate: new DateTime(2026, 1, 2, 10, 0, 0, DateTimeKind.Utc));
+            StartDate: new DateOnly(2026, 1, 2));
 
         // Act
         var response = await client.PostAsJsonAsync(
@@ -107,7 +107,7 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
 
         var request = new CreateLoanContractRequest(
             LoanApplicationId: loanApplication.Id,
-            StartDate: new DateTime(2026, 1, 2, 10, 0, 0, DateTimeKind.Utc));
+            StartDate: new DateOnly(2026, 1, 2));
 
         // Act
         var response = await client.PostAsJsonAsync(

@@ -4,5 +4,5 @@ public sealed record PaymentScheduleItemResponse(
     Guid Id,
     Guid LoanContractId,
     int InstallmentNumber,
-    DateTime DueDate,
+    DateOnly DueDate,
     decimal AmountDue);

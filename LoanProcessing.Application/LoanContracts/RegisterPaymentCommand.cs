@@ -2,5 +2,5 @@ namespace LoanProcessing.Application.LoanContracts;
 
 public record RegisterPaymentCommand(
     Guid LoanContractId,
-    DateTime PaymentDate,
+    DateOnly EffectiveDate,
     decimal Amount);

@@ -8,7 +8,7 @@ public sealed record LoanContractListItemDto(
     Guid BorrowerId,
     decimal Amount,
     int TermMonths,
-    DateTime StartDate,
-    DateTime? CloseDate,
+    DateOnly StartDate,
+    DateTimeOffset? CloseDate,
     LoanContractStatusDto Status);
 

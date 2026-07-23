@@ -13,15 +13,18 @@ public class LoanContractHandler : ILoanContractHandler
     private readonly ILoanContractRepository _loanContractRepository;
     private readonly ILoanApplicationRepository  _loanApplicationRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IClock _clock;
 
     public LoanContractHandler(
         ILoanContractRepository loanContractRepository,
         ILoanApplicationRepository loanApplicationRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork
+        , IClock clock)
     {
         _loanContractRepository = loanContractRepository;
         _loanApplicationRepository = loanApplicationRepository;
         _unitOfWork = unitOfWork;
+        _clock = clock;
     }
 
     public async Task<Result<Guid>> CreateFromApplicationAsync(
@@ -80,7 +83,10 @@ public class LoanContractHandler : ILoanContractHandler
         {
             return Result.Failed(NotFoundErrors.LoanContractNotFound);
         }
-        var result = loanContract.RegisterPayment(command.PaymentDate,command.Amount);
+        var result = loanContract.RegisterPayment(
+            command.EffectiveDate,
+            command.Amount,
+            _clock.UtcNow);
         if (result.IsFailed)
         {
             return result;
@@ -116,7 +122,7 @@ public class LoanContractHandler : ILoanContractHandler
             return Result.Failed(NotFoundErrors.LoanContractNotFound);
         }
        
-        var result = loanContract.CloseLoanContract(command.CloseDate);
+        var result = loanContract.CloseLoanContract(_clock.UtcNow);
         if (result.IsFailed)
         {
             return result;

@@ -8,10 +8,10 @@ public class UnitOfWorkTests
 {
     private readonly InfrastructureTestFixture _fixture;
 
-    private readonly DateTime _createdAt = TestUtils.UtcDate(2026, 1, 1);
-    private readonly DateTime _submittedAt = TestUtils.UtcDate(2026, 1, 2);
-    private readonly DateTime _approvedAt = TestUtils.UtcDate(2026, 1, 3);
-    private readonly DateTime _startDate = TestUtils.UtcDate(2026, 1, 4);
+    private readonly DateTimeOffset _createdAt = TestUtils.UtcDate(2026, 1, 1);
+    private readonly DateTimeOffset _submittedAt = TestUtils.UtcDate(2026, 1, 2);
+    private readonly DateTimeOffset _approvedAt = TestUtils.UtcDate(2026, 1, 3);
+    private readonly DateOnly _startDate = TestUtils.UtcDate(2026, 1, 4).ToUtcDateOnly();
 
     public UnitOfWorkTests(InfrastructureTestFixture fixture)
     {

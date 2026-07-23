@@ -11,15 +11,15 @@ public class LoanContract
     public Guid BorrowerId { get; private set; }
     public decimal Amount { get; private set;}
     public int TermMonths { get; private set;}
-    public DateTime StartDate  { get; private set; }
-    public DateTime? CloseDate  { get; private set; }
+    public DateOnly StartDate  { get; private set; }
+    public DateTimeOffset? CloseDate  { get; private set; }
     public LoanContractStatus Status { get; private set; }
     public long Version { get; private set; }
     private readonly List<PaymentScheduleItem> _scheduleItems;
     private readonly List<Payment> _payments;
-    private DateTime? LastPaymentDate =>
+    private DateOnly? LastPaymentDate =>
         Payments.Any()
-            ? Payments.Max(x => x.PaidAt)
+            ? Payments.Max(x => x.EffectiveDate)
             : null;
     public IReadOnlyCollection<PaymentScheduleItem> ScheduleItems => _scheduleItems.AsReadOnly();
     public IReadOnlyCollection<Payment> Payments => _payments.AsReadOnly();
@@ -34,16 +34,13 @@ public class LoanContract
     /// Возвращает задолженность на конкретную дату.
     /// Учитывает только платежи и строки графика с датой меньше или равной onDate.
     /// </summary>
-    public Result<decimal> DebtOn(DateTime onDate)
+    public Result<decimal> DebtOn(DateOnly onDate)
     {
         if (onDate == default)
-            return Result<decimal>.Failed(PaymentErrors.PaymentDateEmpty);
-        
-        if (onDate.Kind != DateTimeKind.Utc)
-            return Result<decimal>.Failed(LoanErrors.UtcFormatDateInvalid);
+            return Result<decimal>.Failed(PaymentErrors.PaymentEffectiveDateEmpty);
         
         var scheduledAmount  = ScheduleItems.Where(x => x.DueDate <= onDate).Sum(x => x.AmountDue);
-        var paidAmount  = Payments.Where(x => x.PaidAt <= onDate).Sum(x => x.Amount);
+        var paidAmount  = Payments.Where(x => x.EffectiveDate <= onDate).Sum(x => x.Amount);
         var debt = Math.Max(0,scheduledAmount  - paidAmount);
         return Result<decimal>.Success(debt);
     }
@@ -60,7 +57,7 @@ public class LoanContract
         Guid borrowerId,
         int termMonths,
         decimal amount,
-        DateTime startDate)
+        DateOnly startDate)
     {
         _scheduleItems = scheduleItems;
         Id = id;
@@ -72,13 +69,15 @@ public class LoanContract
         StartDate = startDate;
         Status = LoanContractStatus.Active;
     }
+    
     private void IncrementVersion()
     {
         Version++;
     }
+    
     public static Result<LoanContract> CreateFromApprovedApplication(
         LoanApplication loanApplication,
-        DateTime startDate)
+        DateOnly startDate)
     {
         var canCreateResult = EnsureCanCreateFrom(loanApplication, startDate);
         if (canCreateResult.IsFailed)
@@ -142,7 +141,7 @@ public class LoanContract
 
     private static Result EnsureCanCreateFrom(
         LoanApplication? loanApplication,
-        DateTime startDate)
+        DateOnly startDate)
     {
         if (loanApplication is null)
             return Result.Failed(LoanErrors.LoanApplicationIsNull);
@@ -150,9 +149,6 @@ public class LoanContract
         {
             return Result.Failed(LoanErrors.StartDateEmpty);
         }
-        
-        if (startDate.Kind != DateTimeKind.Utc)
-            return Result.Failed(LoanErrors.UtcFormatDateInvalid);
         
         if (!loanApplication.CanCreateContract)
         {
@@ -165,7 +161,9 @@ public class LoanContract
             return Result.Failed(LoanErrors.LoanApplicationApprovedAtMissing);
         }
         
-        if (startDate < loanApplication.ApprovedAt.Value)
+        var approvedOn = DateOnly.FromDateTime(loanApplication.ApprovedAt.Value.UtcDateTime);
+        
+        if (startDate < approvedOn)
         {
             return Result.Failed(LoanErrors.StartDateInvalid);
         }
@@ -174,7 +172,7 @@ public class LoanContract
     }
 
     public Result CloseLoanContract(
-        DateTime closeDate )
+        DateTimeOffset closeDate )
     {
         
         if (Status == LoanContractStatus.Closed)
@@ -186,10 +184,7 @@ public class LoanContract
             return Result.Failed(LoanErrors.LoanContractClosedDateIsEmpty );
         }
         
-        if (closeDate.Kind != DateTimeKind.Utc)
-            return Result.Failed(LoanErrors.UtcFormatDateInvalid);
-        
-        if (closeDate < StartDate)
+        if (DateOnly.FromDateTime(closeDate.UtcDateTime) < StartDate)
         {
             return Result.Failed(LoanErrors.LoanContractClosedDateEarlierStartDate );
         }
@@ -197,7 +192,7 @@ public class LoanContract
         {
             return Result.Failed(PaymentErrors.ExistNotPaidOffPayment);
         }
-        if (LastPaymentDate is not null && closeDate < LastPaymentDate.Value)
+        if (LastPaymentDate is not null && DateOnly.FromDateTime(closeDate.UtcDateTime) < LastPaymentDate.Value)
         {
             return Result.Failed(LoanErrors.LoanContractClosedDateEarlierLastPaymentDate);
         }
@@ -208,22 +203,19 @@ public class LoanContract
     }
 
     public Result RegisterPayment(
-        DateTime paymentDate,
-        decimal amount)
+        DateOnly EffectiveDate,
+        decimal amount,
+        DateTimeOffset recordedAt)
     {
         if (Status == LoanContractStatus.Closed)
         {
             return  Result.Failed(LoanErrors.LoanContractIsClosed );
         }
 
-        if (paymentDate == default)
+        if (EffectiveDate == default)
         {
-            return Result.Failed(PaymentErrors.PaymentDateEmpty);
+            return Result.Failed(PaymentErrors.PaymentEffectiveDateEmpty);
         }
-        
-        if (paymentDate.Kind != DateTimeKind.Utc)
-            return Result.Failed(LoanErrors.UtcFormatDateInvalid);
-        
 
         var checkPrecisionResult = MoneyPrecisionRule.EnsureMoneyPrecision(amount);
         if (checkPrecisionResult.IsFailed)
@@ -235,7 +227,7 @@ public class LoanContract
         {
             return Result.Failed(LoanErrors.LoanIsPaidOff);
         }
-        if (paymentDate < StartDate)
+        if (EffectiveDate < StartDate)
         {
             return Result.Failed(PaymentErrors.PaymentDateEarlierStartDateOfContract);
         }
@@ -249,7 +241,7 @@ public class LoanContract
             return Result.Failed(PaymentErrors.PaymentAmountIsGreaterThanRemainingAmount);
         }
         
-        var payment = new Payment(Id, paymentDate, amount);
+        var payment = new Payment(Id, EffectiveDate, amount, recordedAt);
         _payments.Add(payment);
         IncrementVersion();
         return Result.Success();
@@ -257,7 +249,7 @@ public class LoanContract
     }
 
     private static List<PaymentScheduleItem> BuildSchedule(
-        DateTime startDate,
+        DateOnly startDate,
         decimal contractAmount,
         int termMonths,
         Guid contractId)

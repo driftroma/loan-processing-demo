@@ -7,5 +7,5 @@ public sealed record LoanApplicationListItemDto(
     Guid BorrowerId,
     decimal RequestedAmount,
     int TermMonths,
-    DateTime CreatedAt,
+    DateTimeOffset CreatedAt,
     LoanApplicationStatusDto Status);

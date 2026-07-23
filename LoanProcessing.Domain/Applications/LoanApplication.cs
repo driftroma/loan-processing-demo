@@ -9,10 +9,10 @@ public class LoanApplication
     public Guid BorrowerId { get;private set; }
     public int TermMonths { get;private set; }
     public decimal RequestedAmount { get;private set; }
-    public DateTime CreatedAt { get; }
-    public DateTime? SubmittedAt { get;private set; }
-    public DateTime? ApprovedAt { get;private set; }
-    public DateTime? RejectedAt { get;private set; } 
+    public DateTimeOffset CreatedAt { get; }
+    public DateTimeOffset? SubmittedAt { get;private set; }
+    public DateTimeOffset? ApprovedAt { get;private set; }
+    public DateTimeOffset? RejectedAt { get;private set; } 
     public string? RejectionReason { get;private set; }
     public LoanApplicationStatus Status { get; private set; }
     public string IdempotencyKey { get; private set; } = null!;
@@ -30,7 +30,7 @@ public class LoanApplication
         Guid borrowerId,
         int termMonth,
         decimal requestedAmount,
-        DateTime createdAt,
+        DateTimeOffset createdAt,
         string idempotencyKey)
     {
         Id = Guid.NewGuid();
@@ -50,7 +50,7 @@ public class LoanApplication
         Guid borrowerId,
         int termMonths,
         decimal requestedAmount,
-        DateTime createdAt,
+        DateTimeOffset createdAt,
         string idempotencyKey)
     {
         if (borrowerId == Guid.Empty)
@@ -82,10 +82,6 @@ public class LoanApplication
         {
             return Result<LoanApplication>.Failed(LoanApplicationErrors.CreatedAtEmpty);
         }
-        if (createdAt.Kind != DateTimeKind.Utc)
-        {
-            return Result<LoanApplication>.Failed(LoanApplicationErrors.UtcFormatDateInvalid);
-        }
         var application = new LoanApplication(
             borrowerId,
             termMonths,
@@ -106,15 +102,11 @@ public class LoanApplication
         return Result.Failed(LoanApplicationErrors.CanNotCreatedNotApproved);
     }
     public Result Submit(
-        DateTime submittedAt)
+        DateTimeOffset submittedAt)
     {
         if (!CanSubmit)
         {
             return Result.Failed(LoanApplicationErrors.CannotSubmitNotDraft);
-        }
-        if (submittedAt.Kind != DateTimeKind.Utc)
-        {
-            return Result.Failed(LoanApplicationErrors.UtcFormatDateInvalid);
         }
         if (submittedAt < CreatedAt )
         {
@@ -127,7 +119,7 @@ public class LoanApplication
     }
     
     public Result Reject(
-        DateTime rejectedAt,
+        DateTimeOffset rejectedAt,
         string reason)
     {
         if (!CanReject)
@@ -146,10 +138,6 @@ public class LoanApplication
         {
             return Result.Failed(LoanApplicationErrors.SubmittedAtMissing);
         }
-        if (rejectedAt.Kind != DateTimeKind.Utc)
-        {
-            return Result.Failed(LoanApplicationErrors.UtcFormatDateInvalid);
-        }
         if (rejectedAt < SubmittedAt)
         {
             return Result.Failed(LoanApplicationErrors.RejectedAtInvalid);
@@ -163,15 +151,11 @@ public class LoanApplication
     }
     
     public Result Approve(
-        DateTime approvedAt)
+        DateTimeOffset  approvedAt)
     {
         if (!CanApprove)
         {
             return Result.Failed(LoanApplicationErrors.CannotApproveNotSubmitted);
-        }
-        if (approvedAt.Kind != DateTimeKind.Utc)
-        {
-            return Result.Failed(LoanApplicationErrors.UtcFormatDateInvalid);
         }
         if (SubmittedAt is null)
         {

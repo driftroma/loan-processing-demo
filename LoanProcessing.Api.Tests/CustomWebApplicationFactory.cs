@@ -78,7 +78,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                         borrowerId: command.BorrowerId,
                         termMonths: command.TermMonths,
                         requestedAmount: command.RequestedAmount,
-                        createdAt: command.CreatedAt,
+                        createdAt: DateTimeOffset.UtcNow,
                         "abc");
 
                     if (createResult.IsFailed)

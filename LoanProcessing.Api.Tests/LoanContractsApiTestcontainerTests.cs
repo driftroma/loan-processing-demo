@@ -32,7 +32,7 @@ public class LoanContractsApiTestcontainerTests
         var loanApplication = ApplicationHelper.CreateDraftApplication();
         var submittedAt = loanApplication.CreatedAt.AddDays(1);
         var approvedAt = submittedAt.AddDays(1);
-        var contractStartDate = approvedAt.AddDays(1);
+        var contractStartDate = approvedAt.AddDays(1).ToUtcDateOnly();
 
         var submitResult = loanApplication.Submit(submittedAt);
         submitResult.IsSuccess.Should().BeTrue();
@@ -106,7 +106,7 @@ public class LoanContractsApiTestcontainerTests
         var client = _factory.CreateClient();
 
         var loanApplication = ApplicationHelper.CreateDraftApplication(
-            createdAt: new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc),
+            createdAt: new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero),
             termMonths: 12,
             requestedAmount: 1000m);
 
@@ -129,7 +129,7 @@ public class LoanContractsApiTestcontainerTests
 
         var createContractRequest = new CreateLoanContractRequest(
             LoanApplicationId: loanApplication.Id,
-            StartDate: contractStartDate);
+            StartDate: contractStartDate.ToUtcDateOnly());
 
         var createContractResponse = await client.PostAsJsonAsync(
             "/api/loan-contracts",
@@ -144,7 +144,7 @@ public class LoanContractsApiTestcontainerTests
 
         var contractId = createdContract!.Id;
 
-        var paymentDate = contractStartDate.AddDays(1);
+        var paymentDate = contractStartDate.AddDays(1).ToUtcDateOnly();
 
         var paymentRequest = new RegisterPaymentRequest(
             PaymentDate: paymentDate,

@@ -6,9 +6,9 @@ namespace LoanProcessing.Infrastructure.Tests;
 public static class TestDataFactory
 {
     public static LoanApplication CreateApprovedApplication(
-        DateTime createdAt,
-        DateTime submittedAt,
-        DateTime approvedAt,
+        DateTimeOffset createdAt,
+        DateTimeOffset submittedAt,
+        DateTimeOffset approvedAt,
         decimal requestedAmount = 1200m,
         int termMonths = 12)
     {
@@ -35,7 +35,7 @@ public static class TestDataFactory
     }
     
     public static LoanApplication CreateDraftApplication(
-        DateTime createdAt)
+        DateTimeOffset createdAt)
     {
         var createResult = LoanApplication.Create(
             Guid.NewGuid(),
@@ -53,7 +53,7 @@ public static class TestDataFactory
     
     public static LoanContract CreateContractFromApprovedApplication(
         LoanApplication application,
-        DateTime startDate)
+        DateOnly startDate)
     {
         var createContractResult =
             LoanContract.CreateFromApprovedApplication(application, startDate);
@@ -66,9 +66,9 @@ public static class TestDataFactory
     
     public static LoanContract CreateContractWithPaymentFromApprovedApplication(
         LoanApplication application,
-        DateTime startDate,
+        DateOnly startDate,
         decimal paymentAmount,
-        DateTime paymentDate)
+        DateOnly paymentDate)
     {
         var createContractResult =
             LoanContract.CreateFromApprovedApplication(application, startDate);
@@ -77,7 +77,7 @@ public static class TestDataFactory
             throw new InvalidOperationException(createContractResult.Message);
         
         var contract = createContractResult.Value!;
-        var registerPaymentResult = contract.RegisterPayment(paymentDate, paymentAmount);
+        var registerPaymentResult = contract.RegisterPayment(paymentDate, paymentAmount, paymentDate.ToUtcDateTimeOffset());
         if (registerPaymentResult.IsFailed)
             throw new InvalidOperationException(registerPaymentResult.Message);
         

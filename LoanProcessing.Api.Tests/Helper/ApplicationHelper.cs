@@ -6,7 +6,7 @@ namespace LoanProcessing.Api.Tests.Helper;
 public static class ApplicationHelper
 {
     public static LoanApplication CreateDraftApplication(
-        DateTime? createdAt = null,
+        DateTimeOffset? createdAt = null,
         int termMonths = 12,
         decimal requestedAmount = 1000m)
     {
@@ -14,7 +14,7 @@ public static class ApplicationHelper
             borrowerId: Guid.NewGuid(),
             termMonths: termMonths,
             requestedAmount: requestedAmount,
-            createdAt: createdAt ?? new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc),
+            createdAt: createdAt ?? new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero),
             "abc");
 
         result.IsSuccess.Should().BeTrue();

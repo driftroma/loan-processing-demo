@@ -28,13 +28,13 @@ namespace LoanProcessing.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime?>("ApprovedAt")
+                    b.Property<DateTimeOffset?>("ApprovedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("BorrowerId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("IdempotencyKey")
@@ -42,7 +42,7 @@ namespace LoanProcessing.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<DateTime?>("RejectedAt")
+                    b.Property<DateTimeOffset?>("RejectedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("RejectionReason")
@@ -58,7 +58,7 @@ namespace LoanProcessing.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<DateTime?>("SubmittedAt")
+                    b.Property<DateTimeOffset?>("SubmittedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("TermMonths")
@@ -89,14 +89,14 @@ namespace LoanProcessing.Infrastructure.Migrations
                     b.Property<Guid>("BorrowerId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime?>("CloseDate")
+                    b.Property<DateTimeOffset?>("CloseDate")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("LoanApplicationId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime>("StartDate")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -127,15 +127,18 @@ namespace LoanProcessing.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<DateOnly>("EffectiveDate")
+                        .HasColumnType("date");
+
                     b.Property<Guid>("LoanContractId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime>("PaidAt")
+                    b.Property<DateTimeOffset>("RecordedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LoanContractId", "PaidAt");
+                    b.HasIndex("LoanContractId", "EffectiveDate");
 
                     b.ToTable("payments", "loans");
                 });
@@ -149,8 +152,8 @@ namespace LoanProcessing.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
-                    b.Property<DateTime>("DueDate")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
 
                     b.Property<int>("InstallmentNumber")
                         .HasColumnType("integer");

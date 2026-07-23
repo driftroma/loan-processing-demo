@@ -49,7 +49,7 @@ public static class LoanContractDtoMapper
         return new PaymentDto(
             payment.Id,
             payment.LoanContractId,
-            payment.PaidAt,
+            payment.EffectiveDate,
             payment.Amount);
     }
 

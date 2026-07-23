@@ -47,11 +47,11 @@ public class LoanLifecycleTests
         Assert.True(approveResult.IsSuccess, approveResult.Message);
         Assert.Equal(LoanApplicationStatus.Approved, application.Status);
         Assert.Equal(approvedAt, application.ApprovedAt);
-
+        
         // Step 4: Create loan contract from approved application
         var createContractResult = LoanContract.CreateFromApprovedApplication(
             application,
-            startDate);
+            DateOnly.FromDateTime(startDate.UtcDateTime));
 
         Assert.True(createContractResult.IsSuccess, createContractResult.Message);
 
@@ -70,10 +70,11 @@ public class LoanLifecycleTests
 
         // Step 5: Register full payment
         var paymentDate = startDate.AddMonths(termMonths);
-
+        
         var registerPaymentResult = contract.RegisterPayment(
-            paymentDate,
-            requestedAmount);
+            DateOnly.FromDateTime(paymentDate.UtcDateTime),
+            requestedAmount,
+            paymentDate);
 
         Assert.True(registerPaymentResult.IsSuccess, registerPaymentResult.Message);
 
@@ -82,7 +83,7 @@ public class LoanLifecycleTests
         Assert.Equal(0m, contract.RemainingAmount);
 
         // Step 6: Calculate debt after full payment
-        var debtResult = contract.DebtOn(paymentDate);
+        var debtResult = contract.DebtOn(DateOnly.FromDateTime(paymentDate.UtcDateTime));
 
         Assert.True(debtResult.IsSuccess, debtResult.Message);
         Assert.Equal(0m, debtResult.Value);

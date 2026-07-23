@@ -8,7 +8,7 @@ namespace LoanProcessing.Infrastructure.Tests;
 public class LoanApplicationRepositoryTests
 {
     private readonly InfrastructureTestFixture _fixture;
-    private readonly DateTime _createdAt = TestUtils.UtcDate(2026, 1, 1);
+    private readonly DateTimeOffset _createdAt = TestUtils.UtcDate(2026, 1, 1);
 
     public LoanApplicationRepositoryTests(InfrastructureTestFixture fixture)
     {

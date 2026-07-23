@@ -8,7 +8,7 @@ public class PaymentScheduleItem
     public Guid Id { get; private set; }
     public Guid LoanContractId { get; private set; }
     public int InstallmentNumber { get; private set; }
-    public DateTime DueDate  { get; private set; }
+    public DateOnly DueDate  { get; private set; }
     public decimal AmountDue  { get; private set; }
     
     private PaymentScheduleItem()
@@ -16,7 +16,7 @@ public class PaymentScheduleItem
     }
     internal PaymentScheduleItem(
         int installmentNumber,
-        DateTime dueDate,
+        DateOnly dueDate,
         decimal amountDue,
         Guid loanContractId)
     {
@@ -32,9 +32,6 @@ public class PaymentScheduleItem
         {
             throw new ArgumentException(PaymentScheduleItemErrors.PaymentDateEmpty.Message);
         }
-        
-        if (dueDate.Kind != DateTimeKind.Utc)
-            throw new ArgumentException(LoanErrors.UtcFormatDateInvalid.Message);
         
         if (amountDue <= 0)
         {

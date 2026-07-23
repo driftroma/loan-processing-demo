@@ -15,10 +15,10 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(x => x.Amount)
             .HasPrecision(18, 2)
             .IsRequired();
-        builder.Property(x => x.PaidAt)
+        builder.Property(x => x.EffectiveDate)
             .IsRequired();
         builder.Property(x => x.LoanContractId)
             .IsRequired();
-        builder.HasIndex(x => new { x.LoanContractId, x.PaidAt });
+        builder.HasIndex(x => new { x.LoanContractId, PaidAt = x.EffectiveDate });
     }
 }

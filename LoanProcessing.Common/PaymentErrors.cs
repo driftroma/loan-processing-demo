@@ -2,9 +2,14 @@ namespace LoanProcessing.Common;
 
 public static class PaymentErrors
 {
-    public static readonly AppError PaymentDateEmpty = new(
+    public static readonly AppError PaymentEffectiveDateEmpty = new(
         Code: "Payment.DateEmpty",
         Message: "Дата платежа не заполнена.",
+        Type: ErrorType.Validation);
+    
+    public static readonly AppError PaymentRecordedAtEmpty = new(
+        Code: "Payment.RecordedDateEmpty",
+        Message: "Дата регистрации платежа не заполнена.",
         Type: ErrorType.Validation);
 
     public static readonly AppError LoanContractIdEmpty = new(

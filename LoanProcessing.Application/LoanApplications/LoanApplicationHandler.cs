@@ -13,13 +13,16 @@ public class LoanApplicationHandler : ILoanApplicationHandler
 {
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IClock _clock;
 
     public LoanApplicationHandler(
         ILoanApplicationRepository loanApplicationRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork, 
+        IClock clock)
     {
         _loanApplicationRepository = loanApplicationRepository;
         _unitOfWork = unitOfWork;
+        _clock = clock;
     }
 
     public async Task<Result<Guid>> CreateAsync(
@@ -43,7 +46,7 @@ public class LoanApplicationHandler : ILoanApplicationHandler
             command.BorrowerId,
             command.TermMonths,
             command.RequestedAmount,
-            command.CreatedAt,
+            _clock.UtcNow,
             command.IdempotencyKey);
         
         if (createResult.IsFailed)
@@ -90,7 +93,7 @@ public class LoanApplicationHandler : ILoanApplicationHandler
             return Result.Failed(NotFoundErrors.LoanApplicationNotFound);
         }
 
-        var result = loanApplication.Submit(command.SubmittedAt);
+        var result = loanApplication.Submit(_clock.UtcNow);
         if(result.IsFailed){
             return result;
         }
@@ -113,7 +116,7 @@ public class LoanApplicationHandler : ILoanApplicationHandler
             return Result.Failed(NotFoundErrors.LoanApplicationNotFound);
         }
 
-        var result = loanApplication.Reject(command.RejectedAt,command.Reason);
+        var result = loanApplication.Reject(_clock.UtcNow,command.Reason);
         if(result.IsFailed){
             return result;
         }
@@ -136,7 +139,7 @@ public class LoanApplicationHandler : ILoanApplicationHandler
             return Result.Failed(NotFoundErrors.LoanApplicationNotFound);
         }
 
-        var result = loanApplication.Approve(command.ApprovedAt);
+        var result = loanApplication.Approve(_clock.UtcNow);
         if(result.IsFailed){
             return result;
         }
@@ -200,7 +203,6 @@ public class LoanApplicationHandler : ILoanApplicationHandler
     {
         return application.BorrowerId == command.BorrowerId
                && application.TermMonths == command.TermMonths
-               && application.RequestedAmount == command.RequestedAmount
-               && application.CreatedAt == command.CreatedAt;
+               && application.RequestedAmount == command.RequestedAmount;
     }
 }

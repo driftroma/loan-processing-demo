@@ -70,7 +70,6 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
             BorrowerId: Guid.NewGuid(),
             TermMonths: -1,
             RequestedAmount: 1000m,
-            CreatedAt: DateTime.UtcNow,
             "abc");
 
         var client = _factory.CreateClient();
@@ -90,7 +89,7 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         // Arrange
         _factory.Clear();
         
-        var createdAtFirst = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+        var createdAtFirst = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
         var createdAtSecond = createdAtFirst.AddDays(1);
 
 
@@ -134,13 +133,10 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         // Arrange
         _factory.Clear();
 
-        var createdAt = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
-
         var createRequest = new CreateLoanApplicationRequest(
             BorrowerId: Guid.NewGuid(),
             TermMonths: 12,
             RequestedAmount: 1200m,
-            CreatedAt: createdAt,
             "abc");
 
         var client = _factory.CreateClient();
@@ -174,7 +170,6 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         loaded.BorrowerId.Should().Be(createRequest.BorrowerId);
         loaded.TermMonths.Should().Be(createRequest.TermMonths);
         loaded.RequestedAmount.Should().Be(createRequest.RequestedAmount);
-        loaded.CreatedAt.Should().Be(createRequest.CreatedAt);
         loaded.Status.Should().Be(LoanApplicationStatusResponse.Draft);
     }
     
@@ -190,8 +185,7 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
 
         var loanApplicationId = Guid.NewGuid();
 
-        var submitRequest = new SubmitLoanApplicationRequest(
-            SubmittedAt: new DateTime(2026, 1, 2, 10, 0, 0, DateTimeKind.Utc));
+        var submitRequest = new SubmitLoanApplicationRequest();
 
         // Act
         var response = await client.PostAsJsonAsync(

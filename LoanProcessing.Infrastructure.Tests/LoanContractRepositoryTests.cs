@@ -9,10 +9,10 @@ namespace LoanProcessing.Infrastructure.Tests;
 public class LoanContractRepositoryTests
 {
     private readonly InfrastructureTestFixture _fixture;
-    private readonly DateTime _createdAt = TestUtils.UtcDate(2026, 1, 1);
-    private readonly DateTime _submittedAt = TestUtils.UtcDate(2026, 1, 2);
-    private readonly DateTime _approvedAt = TestUtils.UtcDate(2026, 1, 3);
-    private readonly DateTime _startDate = TestUtils.UtcDate(2026, 1, 4);
+    private readonly DateTimeOffset _createdAt = TestUtils.UtcDate(2026, 1, 1);
+    private readonly DateTimeOffset _submittedAt = TestUtils.UtcDate(2026, 1, 2);
+    private readonly DateTimeOffset _approvedAt = TestUtils.UtcDate(2026, 1, 3);
+    private readonly DateOnly _startDate = TestUtils.UtcDate(2026, 1, 4).ToUtcDateOnly();
 
     public LoanContractRepositoryTests(InfrastructureTestFixture fixture)
     {
@@ -128,7 +128,7 @@ public class LoanContractRepositoryTests
         var payment = loadedContract.Payments.First();
         Assert.Equal(amount, loadedContract.TotalScheduledAmount);
         Assert.Equal(paymentAmount, payment.Amount);
-        Assert.Equal(paymentDate, payment.PaidAt);
+        Assert.Equal(paymentDate, payment.EffectiveDate);
         Assert.Equal(loadedContract.Id, payment.LoanContractId);
         Assert.NotEmpty(loadedContract.ScheduleItems);
     }
@@ -249,7 +249,7 @@ public class LoanContractRepositoryTests
         var loadedPayment = Assert.Single(loadedContract.Payments);
         Assert.Equal(loadedContract.Id, loadedPayment.LoanContractId);
         Assert.Equal(paymentAmount, loadedPayment.Amount);
-        Assert.Equal(firstDueDate, loadedPayment.PaidAt);
+        Assert.Equal(firstDueDate, loadedPayment.EffectiveDate);
 
         // Коллекции read-only 
         Assert.IsAssignableFrom<IReadOnlyCollection<Payment>>(loadedContract.Payments);

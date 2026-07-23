@@ -1,4 +1,5 @@
 using LoanProcessing.Application.Abstractions;
+using LoanProcessing.Infrastructure.Dates;
 using LoanProcessing.Infrastructure.Persistence;
 using LoanProcessing.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<ILoanApplicationRepository, LoanApplicationRepository>();
         services.AddScoped<ILoanContractRepository, LoanContractRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddSingleton<IClock, SystemClock>();
 
         return services;
     }

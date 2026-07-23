@@ -7,7 +7,8 @@ public class Payment
 {
     public Guid Id { get; private set; }
     public Guid LoanContractId { get; private set; }
-    public DateTime PaidAt { get; private set;}
+    public DateOnly EffectiveDate { get; private set;}
+    public DateTimeOffset RecordedAt { get; private set; }
     public decimal Amount { get; private set;}
     
     private Payment()
@@ -15,18 +16,19 @@ public class Payment
     }
     internal Payment(
         Guid loanContractId,
-        DateTime paidAt,
-        decimal amount)
+        DateOnly effectiveDate,
+        decimal amount,
+        DateTimeOffset recordedAt)
     {
         if (loanContractId == Guid.Empty)
             throw new ArgumentException(PaymentErrors.LoanContractIdEmpty.Message);
 
-        if (paidAt == default)
-            throw new ArgumentException(PaymentErrors.PaymentDateEmpty.Message);
+        if (effectiveDate == default)
+            throw new ArgumentException(PaymentErrors.PaymentEffectiveDateEmpty.Message);
         
-        if (paidAt.Kind != DateTimeKind.Utc)
-            throw new ArgumentException(LoanErrors.UtcFormatDateInvalid.Message);
-
+        if (recordedAt == default)
+            throw new ArgumentException(PaymentErrors.PaymentRecordedAtEmpty.Message);
+        
         if (amount <= 0)
             throw new ArgumentException(PaymentErrors.PaymentAmountIsNegative.Message);
         
@@ -37,9 +39,9 @@ public class Payment
         }
         
         Id = Guid.NewGuid();
-        
         LoanContractId = loanContractId;
-        PaidAt = paidAt;
+        EffectiveDate = effectiveDate;
         Amount = amount;
+        RecordedAt = recordedAt;
     }
 }

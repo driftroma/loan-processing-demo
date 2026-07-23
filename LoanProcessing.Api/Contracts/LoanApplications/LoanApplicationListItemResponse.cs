@@ -7,5 +7,5 @@ public sealed record LoanApplicationListItemResponse(
     Guid BorrowerId,
     decimal RequestedAmount,
     int TermMonths,
-    DateTime CreatedAt,
+    DateTimeOffset CreatedAt,
     LoanApplicationStatusResponse Status);

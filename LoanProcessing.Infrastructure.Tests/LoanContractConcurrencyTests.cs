@@ -50,11 +50,13 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
         // Act
         var result1 = contract1.RegisterPayment(
             paymentDate,
-            paymentAmount1);
+            paymentAmount1,
+            paymentDate.ToUtcDateTimeOffset());
 
         var result2 = contract2.RegisterPayment(
             paymentDate,
-            paymentAmount2);
+            paymentAmount2,
+            paymentDate.ToUtcDateTimeOffset());
 
         // Assert domain-level result
         Assert.True(result1.IsSuccess, result1.Error?.Message ?? result1.Error?.Code);
@@ -84,7 +86,7 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
 
         var result = LoanContract.CreateFromApprovedApplication(
             application,
-            startDate);
+            startDate.ToUtcDateOnly());
 
         Assert.True(result.IsSuccess, result.Error?.Message ?? result.Error?.Code);
 
@@ -97,7 +99,7 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
             borrowerId: Guid.NewGuid(),
             termMonths: 12,
             requestedAmount: 100_000m,
-            createdAt: new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            createdAt: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
             idempotencyKey:"abc");
 
         Assert.True(result.IsSuccess, result.Error?.Message ?? result.Error?.Code);
@@ -105,12 +107,12 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
         var application = result.Value!;
 
         var submitResult = application.Submit(
-            new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc));
+            new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero));
 
         Assert.True(submitResult.IsSuccess, submitResult.Error?.Message ?? submitResult.Error?.Code);
 
         var approveResult = application.Approve(
-            new DateTime(2026, 1, 3, 0, 0, 0, DateTimeKind.Utc));
+            new DateTimeOffset(2026, 1, 3, 0, 0, 0, TimeSpan.Zero));
 
         Assert.True(approveResult.IsSuccess, approveResult.Error?.Message ?? approveResult.Error?.Code);
 

@@ -61,7 +61,7 @@ public class LoanContractsController : ControllerBase
     {
         var commandRegisterPayment = new RegisterPaymentCommand(
             LoanContractId:id,
-            PaymentDate:request.PaymentDate,
+            EffectiveDate:request.PaymentDate,
             Amount:request.Amount);
         var registerPaymentResult  = await _loanContractHandler.RegisterPaymentAsync(
             commandRegisterPayment,
@@ -139,8 +139,7 @@ public class LoanContractsController : ControllerBase
         CancellationToken cancellationToken)
     {
         var commandCloseContract = new CloseLoanContractCommand(
-            LoanContractId:id,
-            CloseDate: request.CloseDate);
+            LoanContractId:id);
         var closeContractResult = await _loanContractHandler.CloseContractAsync(commandCloseContract,cancellationToken);
         return closeContractResult.IsFailed ? this.ToActionResult(closeContractResult.Error!) : NoContent();
     }

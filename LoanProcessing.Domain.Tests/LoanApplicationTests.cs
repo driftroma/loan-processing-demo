@@ -9,10 +9,10 @@ public class LoanApplicationTests
     const int TermMonth = 60;
     const decimal RequestAmount = 100_000m;
     const string RejectionReason = "test reason";
-    static readonly DateTime CreatedDate = TestUtils.UtcDate(2000, 2, 1);
-    static readonly DateTime SubmittedDate = TestUtils.UtcDate(2000, 2, 2);
-    static readonly DateTime RejectedDate = TestUtils.UtcDate(2000, 2, 3);
-    static readonly DateTime ApprovedDate = TestUtils.UtcDate(2000, 2, 3);
+    static readonly DateTimeOffset CreatedDate = TestUtils.UtcDate(2000, 2, 1);
+    static readonly DateTimeOffset SubmittedDate = TestUtils.UtcDate(2000, 2, 2);
+    static readonly DateTimeOffset RejectedDate = TestUtils.UtcDate(2000, 2, 3);
+    static readonly DateTimeOffset ApprovedDate = TestUtils.UtcDate(2000, 2, 3);
     static readonly string  IdempotencyKey = "abc";
     
     
@@ -71,7 +71,7 @@ public class LoanApplicationTests
     public void Create_ShouldFail_WhenCreatedDateIsDefault()
     {
         // 1. Arrange
-        DateTime createdDate = default;
+        DateTimeOffset createdDate = default;
         
         // 3. Act & Assert
         var createApplicationResult = LoanApplication.Create(BorrowerId,TermMonth,RequestAmount,createdDate,IdempotencyKey);
@@ -112,7 +112,7 @@ public class LoanApplicationTests
     public void Create_WithTooPreciseAmount_ShouldReturnValidationError()
     {
         // arrange
-        var createdAt = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+        var createdAt = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
 
         // act
         var result = LoanApplication.Create(
@@ -541,7 +541,7 @@ public class LoanApplicationTests
     
     private static LoanApplication CreateSubmittedLoanApplication()
     {
-        var createdAt = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+        var createdAt = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
         var submittedAt = createdAt.AddDays(1);
 
         var createResult = LoanApplication.Create(
