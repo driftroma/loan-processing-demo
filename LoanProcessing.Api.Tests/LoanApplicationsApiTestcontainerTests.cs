@@ -13,24 +13,18 @@ using Microsoft.Extensions.DependencyInjection;
 namespace LoanProcessing.Api.Tests;
 
 [Collection(ApiTestcontainerCollection.Name)]
-public class LoanApplicationsApiTestcontainerTests 
+public class LoanApplicationsApiTestcontainerTests  : ApiTestcontainerTestBase
 {
-    private readonly ApiTestcontainerWebApplicationFactory _factory;
-
     public LoanApplicationsApiTestcontainerTests(
         ApiTestcontainerWebApplicationFactory factory)
+        : base(factory)
     {
-        _factory = factory;
     }
 
     [Fact]
     public async Task Create_ShouldReturn201_AndPersistApplication_WhenRequestValid()
     {
         // Arrange
-        await _factory.ResetDatabaseAsync();
-
-        var client = _factory.CreateClient();
-
         var borrowerId = Guid.NewGuid();
 
         var request = new CreateLoanApplicationRequest(
@@ -40,7 +34,7 @@ public class LoanApplicationsApiTestcontainerTests
             "abc");
 
         // Act
-        var response = await client.PostAsJsonAsync(
+        var response = await Client.PostAsJsonAsync(
             "/api/loan-applications",
             request);
 
@@ -54,7 +48,7 @@ public class LoanApplicationsApiTestcontainerTests
         createdResponse!.Id.Should().NotBeEmpty();
 
         // Assert database
-        using var scope = _factory.Services.CreateScope();
+        using var scope = Factory.Services.CreateScope();
 
         var dbContext = scope.ServiceProvider
             .GetRequiredService<LoanProcessingDbContext>();
@@ -69,7 +63,7 @@ public class LoanApplicationsApiTestcontainerTests
         savedApplication.BorrowerId.Should().Be(request.BorrowerId);
         savedApplication.TermMonths.Should().Be(request.TermMonths);
         savedApplication.RequestedAmount.Should().Be(request.RequestedAmount);
-        savedApplication.CreatedAt.Should().Be(_factory.Clock.UtcNow);
+        savedApplication.CreatedAt.Should().Be(Factory.Clock.UtcNow);
         savedApplication.Status.Should().Be(LoanApplicationStatus.Draft);
     }
     
@@ -77,10 +71,6 @@ public class LoanApplicationsApiTestcontainerTests
     public async Task Create_ShouldReturn400_AndNotPersistApplication_WhenRequestedAmountHasMoreThanTwoDecimalPlaces()
     {
         // arrange
-        await _factory.ResetDatabaseAsync();
-
-        var client = _factory.CreateClient();
-
         var request = new CreateLoanApplicationRequest(
             BorrowerId: Guid.NewGuid(),
             TermMonths: 12,
@@ -88,14 +78,14 @@ public class LoanApplicationsApiTestcontainerTests
             "abc");
 
         // act
-        var response = await client.PostAsJsonAsync(
+        var response = await Client.PostAsJsonAsync(
             "/api/loan-applications",
             request);
 
         // assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        using var scope = _factory.Services.CreateScope();
+        using var scope = Factory.Services.CreateScope();
 
         var dbContext = scope.ServiceProvider
             .GetRequiredService<LoanProcessingDbContext>();
@@ -111,13 +101,10 @@ public class LoanApplicationsApiTestcontainerTests
     public async Task GetById_ShouldReturn200_WhenApplicationExistsInDatabase()
     {
         // Arrange
-        await _factory.ResetDatabaseAsync();
-
-
-
+        
         var loanApplication = ApplicationHelper.CreateDraftApplication();
 
-        using (var scope = _factory.Services.CreateScope())
+        using (var scope = Factory.Services.CreateScope())
         {
             var dbContext = scope.ServiceProvider
                 .GetRequiredService<LoanProcessingDbContext>();
@@ -127,10 +114,8 @@ public class LoanApplicationsApiTestcontainerTests
             await dbContext.SaveChangesAsync();
         }
 
-        var client = _factory.CreateClient();
-
         // Act
-        var response = await client.GetAsync(
+        var response = await Client.GetAsync(
             $"/api/loan-applications/{loanApplication.Id}");
 
         // Assert
@@ -157,13 +142,12 @@ public class LoanApplicationsApiTestcontainerTests
     public async Task Submit_ShouldReturn204_AndChangeStatus_WhenApplicationExists()
     {
         // Arrange
-        await _factory.ResetDatabaseAsync();
-        var createdAt   = _factory.Clock.UtcNow;           // T0
+        var createdAt   = Factory.Clock.UtcNow;           // T0
         var submittedAt = createdAt.AddDays(1);            // T1
 
         var loanApplication = ApplicationHelper.CreateDraftApplication(createdAt);
 
-        using (var scope = _factory.Services.CreateScope())
+        using (var scope = Factory.Services.CreateScope())
         {
             var dbContext = scope.ServiceProvider
                 .GetRequiredService<LoanProcessingDbContext>();
@@ -173,16 +157,16 @@ public class LoanApplicationsApiTestcontainerTests
             await dbContext.SaveChangesAsync();
         }
 
-        var client = _factory.CreateClient();
-        _factory.Clock.UtcNow = submittedAt;
+
+        Factory.Clock.UtcNow = submittedAt;
         // Act
 
-        var responseSubmit = await client.PostAsync(
+        var responseSubmit = await Client.PostAsync(
             $"/api/loan-applications/{loanApplication.Id}/submit",
             null);
         responseSubmit.StatusCode.Should().Be(HttpStatusCode.NoContent);
         
-        var getApplicationResponse = await client.GetAsync(
+        var getApplicationResponse = await Client.GetAsync(
             $"/api/loan-applications/{loanApplication.Id}");
         
         // Assert
@@ -208,15 +192,13 @@ public class LoanApplicationsApiTestcontainerTests
     public async Task Approve_ShouldReturn204_AndChangeStatus_WhenApplicationSubmitted()
     {
         // Arrange
-        await _factory.ResetDatabaseAsync();
-        
         var loanApplication = ApplicationHelper.CreateDraftApplication();
-        var createdAt   = _factory.Clock.UtcNow;           // T0
+        var createdAt   = Factory.Clock.UtcNow;           // T0
         var submittedAt = createdAt.AddDays(1);            // T1
         var approvedAt  = submittedAt.AddDays(1);          // T2
         loanApplication.Submit(submittedAt);
 
-        using (var scope = _factory.Services.CreateScope())
+        using (var scope = Factory.Services.CreateScope())
         {
             var dbContext = scope.ServiceProvider
                 .GetRequiredService<LoanProcessingDbContext>();
@@ -225,17 +207,16 @@ public class LoanApplicationsApiTestcontainerTests
 
             await dbContext.SaveChangesAsync();
         }
-
-        var client = _factory.CreateClient();
-        _factory.Clock.UtcNow = approvedAt;
+        
+        Factory.Clock.UtcNow = approvedAt;
         // Act
 
-        var responseApprove = await client.PostAsync(
+        var responseApprove = await Client.PostAsync(
             $"/api/loan-applications/{loanApplication.Id}/approve",
             null);
         responseApprove.StatusCode.Should().Be(HttpStatusCode.NoContent);
         
-        var getApplicationResponse = await client.GetAsync(
+        var getApplicationResponse = await Client.GetAsync(
             $"/api/loan-applications/{loanApplication.Id}");
         
         // Assert
@@ -261,15 +242,14 @@ public class LoanApplicationsApiTestcontainerTests
     public async Task Reject_ShouldReturn204_AndChangeStatus_WhenApplicationSubmitted()
     {
         // Arrange
-        await _factory.ResetDatabaseAsync();
-        var createdAt   = _factory.Clock.UtcNow;           // T0
+        var createdAt   = Factory.Clock.UtcNow;           // T0
         var submittedAt = createdAt.AddDays(1);            // T1
         var rejectedAt  = submittedAt.AddDays(1);          // T2
         var reason = "test reason";
         var loanApplication = ApplicationHelper.CreateDraftApplication(createdAt);
         loanApplication.Submit(submittedAt);
 
-        using (var scope = _factory.Services.CreateScope())
+        using (var scope = Factory.Services.CreateScope())
         {
             var dbContext = scope.ServiceProvider
                 .GetRequiredService<LoanProcessingDbContext>();
@@ -279,15 +259,15 @@ public class LoanApplicationsApiTestcontainerTests
             await dbContext.SaveChangesAsync();
         }
 
-        var client = _factory.CreateClient();
-        _factory.Clock.UtcNow = rejectedAt;
+
+        Factory.Clock.UtcNow = rejectedAt;
         // Act
         var requestReject = new RejectLoanApplicationRequest(reason);
-        var responseReject = await client.PostAsJsonAsync(
+        var responseReject = await Client.PostAsJsonAsync(
             $"/api/loan-applications/{loanApplication.Id}/reject",requestReject);
         responseReject.StatusCode.Should().Be(HttpStatusCode.NoContent);
         
-        var getApplicationResponse = await client.GetAsync(
+        var getApplicationResponse = await Client.GetAsync(
             $"/api/loan-applications/{loanApplication.Id}");
         
         // Assert

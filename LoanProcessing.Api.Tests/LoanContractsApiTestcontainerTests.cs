@@ -14,22 +14,19 @@ namespace LoanProcessing.Api.Tests;
 
 
 [Collection(ApiTestcontainerCollection.Name)]
-public class LoanContractsApiTestcontainerTests
+public class LoanContractsApiTestcontainerTests : ApiTestcontainerTestBase
 
 {
-    private readonly ApiTestcontainerWebApplicationFactory _factory;
-
-    public LoanContractsApiTestcontainerTests(ApiTestcontainerWebApplicationFactory factory)
+    public LoanContractsApiTestcontainerTests(
+        ApiTestcontainerWebApplicationFactory factory)
+        : base(factory)
     {
-        _factory = factory;
     }
     
     [Fact]
     public async Task CreateContract_ShouldReturn201_WhenApplicationApproved()
     {
         // Arrange
-        await _factory.ResetDatabaseAsync();
-        
         var loanApplication = ApplicationHelper.CreateDraftApplication();
         var submittedAt = loanApplication.CreatedAt.AddDays(1);
         var approvedAt = submittedAt.AddDays(1);
@@ -41,7 +38,7 @@ public class LoanContractsApiTestcontainerTests
         var approveResult = loanApplication.Approve(approvedAt);
         approveResult.IsSuccess.Should().BeTrue();
 
-        using (var scope = _factory.Services.CreateScope())
+        using (var scope = Factory.Services.CreateScope())
         {
             var dbContext = scope.ServiceProvider
                 .GetRequiredService<LoanProcessingDbContext>();
@@ -50,15 +47,13 @@ public class LoanContractsApiTestcontainerTests
 
             await dbContext.SaveChangesAsync();
         }
-
-        var client = _factory.CreateClient();
-
+        
         var request = new CreateLoanContractRequest(
             LoanApplicationId: loanApplication.Id,
             StartDate: contractStartDate);
 
         // Act: create contract
-        var createResponse = await client.PostAsJsonAsync(
+        var createResponse = await Client.PostAsJsonAsync(
             "/api/loan-contracts",
             request);
 
@@ -72,7 +67,7 @@ public class LoanContractsApiTestcontainerTests
         createContractResponse!.Id.Should().NotBeEmpty();
 
         // Act: get created contract
-        var getResponse = await client.GetAsync(
+        var getResponse = await Client.GetAsync(
             $"/api/loan-contracts/{createContractResponse.Id}");
 
         // Assert: get response
@@ -102,9 +97,6 @@ public class LoanContractsApiTestcontainerTests
     public async Task TwoConcurrentPayments_ShouldAllowOnlyOnePayment_AndReturn409ForSecond()
     {
         // Arrange
-        await _factory.ResetDatabaseAsync();
-
-        var client = _factory.CreateClient();
 
         var loanApplication = ApplicationHelper.CreateDraftApplication(
             createdAt: new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero),
@@ -118,7 +110,7 @@ public class LoanContractsApiTestcontainerTests
         loanApplication.Submit(submittedAt).IsSuccess.Should().BeTrue();
         loanApplication.Approve(approvedAt).IsSuccess.Should().BeTrue();
 
-        using (var scope = _factory.Services.CreateScope())
+        using (var scope = Factory.Services.CreateScope())
         {
             var dbContext = scope.ServiceProvider
                 .GetRequiredService<LoanProcessingDbContext>();
@@ -132,7 +124,7 @@ public class LoanContractsApiTestcontainerTests
             LoanApplicationId: loanApplication.Id,
             StartDate: contractStartDate.ToUtcDateOnly());
 
-        var createContractResponse = await client.PostAsJsonAsync(
+        var createContractResponse = await Client.PostAsJsonAsync(
             "/api/loan-contracts",
             createContractRequest);
 
@@ -152,11 +144,11 @@ public class LoanContractsApiTestcontainerTests
             Amount: 1000m);
 
         // Act
-        var firstPaymentTask = client.PostAsJsonAsync(
+        var firstPaymentTask = Client.PostAsJsonAsync(
             $"/api/loan-contracts/{contractId}/payments",
             paymentRequest);
 
-        var secondPaymentTask = client.PostAsJsonAsync(
+        var secondPaymentTask = Client.PostAsJsonAsync(
             $"/api/loan-contracts/{contractId}/payments",
             paymentRequest);
 
@@ -166,7 +158,7 @@ public class LoanContractsApiTestcontainerTests
         responses.Should().ContainSingle(x => x.StatusCode == HttpStatusCode.NoContent);
         responses.Should().ContainSingle(x => x.StatusCode == HttpStatusCode.Conflict);
 
-        using var assertScope = _factory.Services.CreateScope();
+        using var assertScope = Factory.Services.CreateScope();
 
         var assertDbContext = assertScope.ServiceProvider
             .GetRequiredService<LoanProcessingDbContext>();

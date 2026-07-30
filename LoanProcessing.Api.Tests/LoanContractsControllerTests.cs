@@ -2,10 +2,12 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using LoanProcessing.Api.Contracts.LoanContracts;
+using LoanProcessing.Api.Tests.Contracts;
 using LoanProcessing.Api.Tests.Factories;
-using LoanProcessing.Api.Tests.Helper;
 using LoanProcessing.Application.Common;
+using LoanProcessing.Application.LoanContracts;
 using LoanProcessing.Common;
+using Moq;
 
 namespace LoanProcessing.Api.Tests;
 
@@ -18,17 +20,44 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
         _factory = factory;
     }
     
-    [Fact]
-    public async Task CreateContract_ShouldReturn404_WhenApplicationNotFound()
+    public static TheoryData<AppError, HttpStatusCode>
+        CreateContractErrors => new()
+    {
+        {
+            NotFoundErrors.LoanApplicationNotFound,
+            HttpStatusCode.NotFound
+        },
+        {
+            LoanErrors.LoanApplicationApprovedAtMissing,
+            HttpStatusCode.BadRequest
+        },
+        {
+            LoanErrors.LoanContractAlreadyExists,
+            HttpStatusCode.Conflict
+        }
+    };
+
+    [Theory]
+    [MemberData(nameof(CreateContractErrors))]
+    public async Task CreateContract_WhenHandlerReturnsError_ReturnsExpectedStatus(
+        AppError error,
+        HttpStatusCode expectedStatus)
     {
         // Arrange
-        _factory.Clear();
-
-        var client = _factory.CreateClient();
-        _factory.SetCreateContractResult(Result<Guid>.Failed(NotFoundErrors.LoanApplicationNotFound));
         var request = new CreateLoanContractRequest(
             LoanApplicationId: Guid.NewGuid(),
-            StartDate: new DateOnly(2026, 1, 2));
+            StartDate: new DateOnly(2026, 8, 1));
+
+        _factory.LoanContractHandlerMock
+            .Setup(handler => handler.CreateFromApplicationAsync(
+                It.Is<CreateLoanContractCommand>(command =>
+                    command.LoanApplicationId ==
+                    request.LoanApplicationId &&
+                    command.StartDate == request.StartDate),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Guid>.Failed(error));
+
+        using var client = _factory.CreateClient();
 
         // Act
         var response = await client.PostAsJsonAsync(
@@ -36,79 +65,40 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
             request);
 
         // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        response.StatusCode.Should().Be(expectedStatus);
+
+        var body = await response.Content
+            .ReadFromJsonAsync<ApiErrorResponse>();
+
+        body.Should().NotBeNull();
+        body!.Code.Should().Be(error.Code);
+        body.Message.Should().Be(error.Message);
+
+        _factory.LoanContractHandlerMock.VerifyAll();
     }
     
-    [Fact]
-    public async Task CreateContract_ShouldReturn400_WhenHandlerReturnsValidationError()
-    {
-        // Arrange
-        _factory.Clear();
-        
-        var loanApplication = ApplicationHelper.CreateDraftApplication();
-        _factory.AddLoanApplication(loanApplication);
-        _factory.SetCreateContractResult(
-            Result<Guid>.Failed(LoanErrors.LoanApplicationApprovedAtMissing));
-        
-        var client = _factory.CreateClient();
-
-        var request = new CreateLoanContractRequest(
-            LoanApplicationId: loanApplication.Id,
-            StartDate: new DateOnly(2026, 1, 2));
-
-        // Act
-        var response = await client.PostAsJsonAsync(
-            "/api/loan-contracts",
-            request);
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-    }
     
     [Fact]
-    public async Task CreateContract_ShouldReturn409_WhenHandlerReturnsConflictError()
+    public async Task CreateContract_WhenHandlerReturnsSuccess_Returns201()
     {
         // Arrange
-        _factory.Clear();
-        var loanApplication = ApplicationHelper.CreateDraftApplication();
-        _factory.AddLoanApplication(loanApplication);
-        _factory.SetCreateContractResult(
-            Result<Guid>.Failed(LoanErrors.LoanApplicationStatusInvalid));
-
-        var client = _factory.CreateClient();
+        var applicationId = Guid.NewGuid();
+        var contractId = Guid.NewGuid();
+        var startDate = new DateOnly(2026, 8, 1);
 
         var request = new CreateLoanContractRequest(
-            LoanApplicationId: loanApplication.Id,
-            StartDate: new DateOnly(2026, 1, 2));
+            LoanApplicationId: applicationId,
+            StartDate: startDate);
 
-        // Act
-        var response = await client.PostAsJsonAsync(
-            "/api/loan-contracts",
-            request);
+        _factory.LoanContractHandlerMock
+            .Setup(handler => handler.CreateFromApplicationAsync(
+                It.Is<CreateLoanContractCommand>(command =>
+                    command.LoanApplicationId == applicationId &&
+                    command.StartDate == startDate),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Guid>.Success(contractId));
 
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-    }
-    
-    [Fact]
-    public async Task CreateContract_ShouldReturn201_WhenSuccess()
-    {
-        // Arrange
-        _factory.Clear();
-
-        var loanApplication = ApplicationHelper.CreateDraftApplication();
-        _factory.AddLoanApplication(loanApplication);
-
-        var expectedContractId = Guid.NewGuid();
-
-        _factory.SetCreateContractResult(
-            Result<Guid>.Success(expectedContractId));
-
-        var client = _factory.CreateClient();
-
-        var request = new CreateLoanContractRequest(
-            LoanApplicationId: loanApplication.Id,
-            StartDate: new DateOnly(2026, 1, 2));
+        using var client = _factory.CreateClient();
 
         // Act
         var response = await client.PostAsJsonAsync(
@@ -118,11 +108,17 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
-        var result = await response.Content
+        var body = await response.Content
             .ReadFromJsonAsync<CreateLoanContractResponse>();
 
-        result.Should().NotBeNull();
-        result!.Id.Should().Be(expectedContractId);
+        body.Should().NotBeNull();
+        body!.Id.Should().Be(contractId);
+
+        response.Headers.Location.Should().NotBeNull();
+        response.Headers.Location!.ToString()
+            .Should().Contain(contractId.ToString());
+
+        _factory.LoanContractHandlerMock.VerifyAll();
     }
     
 }

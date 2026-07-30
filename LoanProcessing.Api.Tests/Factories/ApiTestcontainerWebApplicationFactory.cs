@@ -19,12 +19,9 @@ public sealed class ApiTestcontainerWebApplicationFactory
 {
     private const string ConnectionStringEnvironmentVariable =
         "ConnectionStrings__LoanProcessingDatabase";
-    
-    // фиксированное «сейчас» для всех тестов коллекции
+
     public static readonly DateTimeOffset DefaultUtcNow =
         new(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
-
-    public FakeClock Clock { get; } = new(DefaultUtcNow);
 
     private readonly PostgreSqlContainer _postgresContainer =
         new PostgreSqlBuilder()
@@ -34,39 +31,83 @@ public sealed class ApiTestcontainerWebApplicationFactory
             .WithPassword("postgres")
             .Build();
 
-    private Respawner _respawner = null!;
+    private Respawner? _respawner;
+    private string? _originalConnectionString;
 
-    public string ConnectionString => _postgresContainer.GetConnectionString();
+    public FakeClock Clock { get; } = new(DefaultUtcNow);
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    public string ConnectionString =>
+        _postgresContainer.GetConnectionString();
+
+    protected override void ConfigureWebHost(
+        IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+
         builder.ConfigureTestServices(services =>
         {
-            // важно: RemoveAll, иначе будет 2 IClock / или выиграет последний — неявно
             services.RemoveAll<IClock>();
             services.AddSingleton<IClock>(Clock);
         });
     }
-    
-    public void ResetClock() => Clock.UtcNow = DefaultUtcNow;
 
     public async Task InitializeAsync()
     {
         await _postgresContainer.StartAsync();
 
+        _originalConnectionString =
+            Environment.GetEnvironmentVariable(
+                ConnectionStringEnvironmentVariable);
+
         Environment.SetEnvironmentVariable(
             ConnectionStringEnvironmentVariable,
             ConnectionString);
 
-        using var scope = Services.CreateScope();
+        try
+        {
+            await ApplyMigrationsAsync();
+            await InitializeRespawnerAsync();
+        }
+        catch
+        {
+            RestoreConnectionString();
+            await _postgresContainer.DisposeAsync();
+            throw;
+        }
+    }
+
+    public async Task ResetStateAsync()
+    {
+        if (_respawner is null)
+        {
+            throw new InvalidOperationException(
+                "Test database has not been initialized.");
+        }
+
+        Clock.UtcNow = DefaultUtcNow;
+
+        await using var connection =
+            new NpgsqlConnection(ConnectionString);
+
+        await connection.OpenAsync();
+        await _respawner.ResetAsync(connection);
+    }
+
+    private async Task ApplyMigrationsAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
 
         var dbContext = scope.ServiceProvider
             .GetRequiredService<LoanProcessingDbContext>();
 
         await dbContext.Database.MigrateAsync();
+    }
 
-        await using var connection = new NpgsqlConnection(ConnectionString);
+    private async Task InitializeRespawnerAsync()
+    {
+        await using var connection =
+            new NpgsqlConnection(ConnectionString);
+
         await connection.OpenAsync();
 
         _respawner = await Respawner.CreateAsync(
@@ -74,10 +115,10 @@ public sealed class ApiTestcontainerWebApplicationFactory
             new RespawnerOptions
             {
                 DbAdapter = DbAdapter.Postgres,
-                SchemasToInclude = new[]
-                {
+                SchemasToInclude =
+                [
                     LoansPersistenceConstants.Schema
-                },
+                ],
                 TablesToIgnore =
                 [
                     new Table(
@@ -87,23 +128,23 @@ public sealed class ApiTestcontainerWebApplicationFactory
             });
     }
 
-    public async Task ResetDatabaseAsync()
+    private void RestoreConnectionString()
     {
-        ResetClock();
-        await using var connection = new NpgsqlConnection(ConnectionString);
-        await connection.OpenAsync();
-
-        await _respawner.ResetAsync(connection);
+        Environment.SetEnvironmentVariable(
+            ConnectionStringEnvironmentVariable,
+            _originalConnectionString);
     }
 
     async Task IAsyncLifetime.DisposeAsync()
     {
-        Dispose();
-
-        Environment.SetEnvironmentVariable(
-            ConnectionStringEnvironmentVariable,
-            null);
-
-        await _postgresContainer.DisposeAsync();
+        try
+        {
+            Dispose();
+        }
+        finally
+        {
+            RestoreConnectionString();
+            await _postgresContainer.DisposeAsync();
+        }
     }
 }
