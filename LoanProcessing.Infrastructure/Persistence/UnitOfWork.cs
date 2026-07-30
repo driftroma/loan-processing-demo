@@ -53,7 +53,7 @@ public class UnitOfWork : IUnitOfWork
                       LoanContractLoanApplicationUniqueIndexName))
         {
             return Result.Failed(
-                LoanErrors.LoanContractAlreadyExist);
+                LoanErrors.LoanContractAlreadyExists);
         }
         catch (DbUpdateException exception)
             when (IsUniqueViolation(

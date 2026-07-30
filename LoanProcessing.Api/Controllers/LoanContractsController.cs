@@ -1,6 +1,6 @@
 using LoanProcessing.Api.Contracts.Common;
 using LoanProcessing.Api.Contracts.LoanContracts;
-using LoanProcessing.Api.Extension;
+using LoanProcessing.Api.Extensions;
 using LoanProcessing.Api.Mappers;
 using LoanProcessing.Api.Responses;
 using LoanProcessing.Application.Abstractions;
@@ -67,7 +67,7 @@ public class LoanContractsController : ControllerBase
             commandRegisterPayment,
             cancellationToken);
         return registerPaymentResult .IsFailed 
-            ? this.ToActionResult(registerPaymentResult .Error!) 
+            ? this.ToActionResult(registerPaymentResult.Error!) 
             : NoContent();
     }
     
@@ -135,7 +135,6 @@ public class LoanContractsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> CloseContract(
         [FromRoute] Guid id,
-        CloseContractRequest request,
         CancellationToken cancellationToken)
     {
         var commandCloseContract = new CloseLoanContractCommand(

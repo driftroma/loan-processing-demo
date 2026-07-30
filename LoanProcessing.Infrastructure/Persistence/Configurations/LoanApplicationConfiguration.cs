@@ -38,6 +38,6 @@ public class LoanApplicationConfiguration : IEntityTypeConfiguration<LoanApplica
             .IsRequired();
         builder.HasIndex(x => new {x.BorrowerId,x.IdempotencyKey})
             .IsUnique()
-            .HasDatabaseName("UX_loan_applications_borrower_id_idempotency_key");;
+            .HasDatabaseName("UX_loan_applications_borrower_id_idempotency_key");
     }
 }

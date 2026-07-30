@@ -1,7 +1,7 @@
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Contracts;
 
-namespace LoanProcessing.Infrastructure.Tests;
+namespace LoanProcessing.Infrastructure.Tests.Factories;
 
 public static class TestDataFactory
 {

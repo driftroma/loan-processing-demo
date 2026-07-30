@@ -1,5 +1,6 @@
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Contracts;
+using LoanProcessing.Infrastructure.Tests.Fixtures;
 using Microsoft.EntityFrameworkCore;
 
 namespace LoanProcessing.Infrastructure.Tests;
@@ -26,15 +27,15 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
             await seed.SaveChangesAsync();
         }
 
-        await using var c1 = _fixture.CreateDbContext();
-        await using var c2 = _fixture.CreateDbContext();
+        await using var context1 = _fixture.CreateDbContext();
+        await using var context2 = _fixture.CreateDbContext();
 
-        var contract1 = await c1.LoanContracts
+        var contract1 = await context1.LoanContracts
             .Include(x => x.ScheduleItems)
             .Include(x => x.Payments)
             .SingleAsync(x => x.Id == contract.Id);
 
-        var contract2 = await c2.LoanContracts
+        var contract2 = await context2.LoanContracts
             .Include(x => x.ScheduleItems)
             .Include(x => x.Payments)
             .SingleAsync(x => x.Id == contract.Id);
@@ -62,10 +63,10 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
         Assert.True(result1.IsSuccess, result1.Error?.Message ?? result1.Error?.Code);
         Assert.True(result2.IsSuccess, result2.Error?.Message ?? result2.Error?.Code);
 
-        await c1.SaveChangesAsync();
+        await context1.SaveChangesAsync();
 
         await Assert.ThrowsAsync<DbUpdateConcurrencyException>(
-            () => c2.SaveChangesAsync());
+            () => context2.SaveChangesAsync());
 
         await using var assertContext = _fixture.CreateDbContext();
 

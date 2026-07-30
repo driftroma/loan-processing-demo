@@ -12,7 +12,7 @@ using Respawn;
 using Respawn.Graph;
 using Testcontainers.PostgreSql;
 
-namespace LoanProcessing.Api.Tests;
+namespace LoanProcessing.Api.Tests.Factories;
 
 public sealed class ApiTestcontainerWebApplicationFactory
     : WebApplicationFactory<Program>, IAsyncLifetime

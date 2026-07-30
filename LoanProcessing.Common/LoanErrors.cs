@@ -57,16 +57,11 @@ public static class LoanErrors
         Message: "Дата закрытия договора не может быть раньше даты последнего платежа.",
         Type: ErrorType.Conflict);
     
-    public static readonly AppError LoanContractAlreadyExist = new(
+    public static readonly AppError LoanContractAlreadyExists = new(
         Code: "LoanContract.LoanContractAlreadyExist",
         Message: "По заявке уже создан кредитный договор.",
         Type: ErrorType.Conflict);
-    
-    public static readonly AppError UtcFormatDateInvalid = new(
-        Code: "LoanContract.UtcFormatDateInvalid",
-        Message: "Дата создания должна быть в UTC.",
-        Type: ErrorType.Validation);
-    
+
     public static readonly AppError LoanContractConcurrencyConflict = new(
         Code: "LoanContract.ConcurrencyConflict",
         Message: "Договор был изменён другим запросом. Повторите операцию.",

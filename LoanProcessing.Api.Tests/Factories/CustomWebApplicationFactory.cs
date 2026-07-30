@@ -14,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 
-namespace LoanProcessing.Api.Tests;
+namespace LoanProcessing.Api.Tests.Factories;
 
 public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {

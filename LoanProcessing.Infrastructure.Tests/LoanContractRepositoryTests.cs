@@ -1,5 +1,7 @@
 using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Infrastructure.Repositories;
+using LoanProcessing.Infrastructure.Tests.Factories;
+using LoanProcessing.Infrastructure.Tests.Fixtures;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -18,7 +20,9 @@ public class LoanContractRepositoryTests
     {
         _fixture = fixture;
     }
-    
+
+
+    #region Aggregate Rehydration (Mapping & Includes)
     [Fact]
     public async Task LoanContractRepository_AddAndGetById_LoadsContractWithScheduleItems()
     {
@@ -78,7 +82,7 @@ public class LoanContractRepositoryTests
         Assert.Equal(loadedContract.ScheduleItems.Sum(x => x.AmountDue), loadedContract.Amount);
     }
     
-      [Fact]
+     [Fact]
     public async Task LoanContractRepository_AddAndGetById_LoadsContractWithPayments()
     {
         // Arrange
@@ -133,7 +137,7 @@ public class LoanContractRepositoryTests
         Assert.NotEmpty(loadedContract.ScheduleItems);
     }
     
-      [Fact]
+    [Fact]
     public async Task LoanContractRepository_GetById_LoadsFullAggregateForDomainOperations()
     {
         // Arrange
@@ -186,7 +190,7 @@ public class LoanContractRepositoryTests
         Assert.Equal(0 , debt);
     }
     
-    [Fact]
+     [Fact]
     public async Task LoanContractMapping_WhenContractIsLoaded_CollectionsAreReadOnlyOutsideButRestoredByEf()
     {
         // Arrange
@@ -260,8 +264,64 @@ public class LoanContractRepositoryTests
         Assert.True(debtResult.IsSuccess, debtResult.Message);
         Assert.Equal(0m, debtResult.Value);
     }
+    #endregion
+
+    #region Queries
+    [Fact]
+    public async Task GetByLoanApplicationIdAsync_ShouldReturnContract_WhenContractExists()
+    {
+        // Arrange
+        await _fixture.ResetDatabaseAsync();
+
+        var application = TestDataFactory.CreateApprovedApplication(
+            _createdAt,
+            _submittedAt,
+            _approvedAt);
+
+        var contract = TestDataFactory.CreateContractFromApprovedApplication(
+            application,
+            _startDate);
+
+        await using (var dbContext = _fixture.CreateDbContext())
+        {
+            dbContext.LoanApplications.Add(application);
+            dbContext.LoanContracts.Add(contract);
+
+            await dbContext.SaveChangesAsync();
+        }
+
+        await using var assertDbContext = _fixture.CreateDbContext();
+        var repository = new LoanContractRepository(assertDbContext);
+
+        // Act
+        var existsContract = await repository.GetByLoanApplicationIdAsync(application.Id);
+
+        // Assert
+        Assert.NotNull(existsContract);
+    }
     
     [Fact]
+    public async Task GetByLoanApplicationIdAsync_ShouldReturnNull_WhenContractDoesNotExist()
+    {
+        // Arrange
+        await _fixture.ResetDatabaseAsync();
+
+        await using var dbContext = _fixture.CreateDbContext();
+        var repository = new LoanContractRepository(dbContext);
+
+        // Act
+        var existsContract = await repository.GetByLoanApplicationIdAsync(Guid.NewGuid());
+
+        // Assert
+        Assert.Null(existsContract);
+    }
+    
+
+    #endregion
+
+    #region Database Constraints (EF Configurations)
+
+     [Fact]
     public async Task PaymentScheduleItemConfiguration_DuplicateInstallmentNumberForSameContract_ThrowsPostgresException()
     {
         // Arrange
@@ -364,57 +424,11 @@ public class LoanContractRepositoryTests
         // Assert
         Assert.Equal(PostgresErrorCodes.UniqueViolation, exception.SqlState);
     }
-    
-    [Fact]
-    public async Task LoanContractRepository_ExistsByApplicationIdAsync_ShouldReturnTrue_WhenContractExists()
-    {
-        // Arrange
-        await _fixture.ResetDatabaseAsync();
 
-        var application = TestDataFactory.CreateApprovedApplication(
-            _createdAt,
-            _submittedAt,
-            _approvedAt);
+    #endregion
 
-        var contract = TestDataFactory.CreateContractFromApprovedApplication(
-            application,
-            _startDate);
-
-        await using (var dbContext = _fixture.CreateDbContext())
-        {
-            dbContext.LoanApplications.Add(application);
-            dbContext.LoanContracts.Add(contract);
-
-            await dbContext.SaveChangesAsync();
-        }
-
-        await using var assertDbContext = _fixture.CreateDbContext();
-        var repository = new LoanContractRepository(assertDbContext);
-
-        // Act
-        var existsContract = await repository.GetByLoanApplicationIdAsync(application.Id);
-
-        // Assert
-        Assert.NotNull(existsContract);
-    }
-    
-    [Fact]
-    public async Task LoanContractRepository_ExistsByApplicationIdAsync_ShouldReturnFalse_WhenContractDoesNotExist()
-    {
-        // Arrange
-        await _fixture.ResetDatabaseAsync();
-
-        await using var dbContext = _fixture.CreateDbContext();
-        var repository = new LoanContractRepository(dbContext);
-
-        // Act
-        var existsContract = await repository.GetByLoanApplicationIdAsync(Guid.NewGuid());
-
-        // Assert
-        Assert.Null(existsContract);
-    }
-    
-    [Fact]
+    #region Cascades & Deletions
+     [Fact]
     public async Task LoanContractConfiguration_DeleteContract_DeletesPaymentsAndScheduleItems()
     {
         // Arrange
@@ -488,4 +502,8 @@ public class LoanContractRepositoryTests
             Assert.Equal(0, paymentsCount);
         }
     }
+    
+    #endregion
+    
+   
 }

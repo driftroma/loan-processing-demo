@@ -31,7 +31,7 @@ public class LoanContractHandler : ILoanContractHandler
         CreateLoanContractCommand command,
         CancellationToken cancellationToken = default)
     {
-        var duplicateContractResult = await EnsureContractNotExist(command.LoanApplicationId, cancellationToken);
+        var duplicateContractResult = await EnsureContractDoesNotExist(command.LoanApplicationId, cancellationToken);
         if (duplicateContractResult.IsFailed)
         {
             return Result<Guid>.Failed(duplicateContractResult.Error);
@@ -61,14 +61,14 @@ public class LoanContractHandler : ILoanContractHandler
         }
         return Result<Guid>.Success(loanContract.Id);
     }
-    private async Task<Result> EnsureContractNotExist(
+    private async Task<Result> EnsureContractDoesNotExist(
         Guid loanApplicationId,
         CancellationToken token)
     {
         var loanContract = await _loanContractRepository.GetByLoanApplicationIdAsync(loanApplicationId, cancellationToken: token);
         if (loanContract is not null)
         {
-            return Result.Failed(LoanErrors.LoanContractAlreadyExist);
+            return Result.Failed(LoanErrors.LoanContractAlreadyExists);
         }
         return Result.Success();
 

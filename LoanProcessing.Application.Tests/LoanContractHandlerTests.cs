@@ -102,7 +102,7 @@ public class LoanContractHandlerTests
         var loanContractRepository = new FakeLoanContractRepository();
         var unitOfWork = new FakeUnitOfWork
         {
-            SaveResult = Result.Failed(LoanErrors.LoanContractAlreadyExist)
+            SaveResult = Result.Failed(LoanErrors.LoanContractAlreadyExists)
         };
         var clock = new FakeClock(CreateApplicationDate.ToUtcDateTimeOffset());
 
@@ -127,11 +127,11 @@ public class LoanContractHandlerTests
         Assert.True(result.IsFailed);
 
         Assert.Equal(
-            LoanErrors.LoanContractAlreadyExist.Code,
+            LoanErrors.LoanContractAlreadyExists.Code,
             result.Error!.Code);
 
         Assert.Equal(
-            LoanErrors.LoanContractAlreadyExist.Type,
+            LoanErrors.LoanContractAlreadyExists.Type,
             result.Error.Type);
 
         Assert.Equal(1, unitOfWork.SaveChangesCallCount);
@@ -174,7 +174,7 @@ public class LoanContractHandlerTests
 
         // Assert
         Assert.True(result.IsFailed);
-        Assert.Equal(LoanErrors.LoanContractAlreadyExist.Code, result.Error!.Code);
+        Assert.Equal(LoanErrors.LoanContractAlreadyExists.Code, result.Error!.Code);
 
         Assert.Single(loanContractRepository.Items);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
@@ -638,9 +638,12 @@ public class LoanContractHandlerTests
         Assert.True(getLoanContractsResult.IsFailed);
         
         //assert
-
-        Assert.Equal(PagedResultErrors.InvalidPageNumber.Code,getLoanContractsResult.Error.Code );
-        Assert.Equal(PagedResultErrors.InvalidPageNumber.Code,getLoanContractsResult.Error.Code );
+        Assert.Equal(
+            PagedResultErrors.InvalidPageNumber.Code,
+            getLoanContractsResult.Error.Code );
+        Assert.Equal(
+            PagedResultErrors.InvalidPageNumber.Type,
+            getLoanContractsResult.Error.Type);
         
     }
     

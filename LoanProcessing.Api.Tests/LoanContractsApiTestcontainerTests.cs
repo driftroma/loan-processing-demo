@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using LoanProcessing.Api.Contracts.LoanContracts;
+using LoanProcessing.Api.Tests.Factories;
 using LoanProcessing.Api.Tests.Helper;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Contracts;

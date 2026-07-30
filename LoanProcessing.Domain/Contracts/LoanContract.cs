@@ -203,7 +203,7 @@ public class LoanContract
     }
 
     public Result RegisterPayment(
-        DateOnly EffectiveDate,
+        DateOnly effectiveDate,
         decimal amount,
         DateTimeOffset recordedAt)
     {
@@ -212,7 +212,7 @@ public class LoanContract
             return  Result.Failed(LoanErrors.LoanContractIsClosed );
         }
 
-        if (EffectiveDate == default)
+        if (effectiveDate == default)
         {
             return Result.Failed(PaymentErrors.PaymentEffectiveDateEmpty);
         }
@@ -227,7 +227,7 @@ public class LoanContract
         {
             return Result.Failed(LoanErrors.LoanIsPaidOff);
         }
-        if (EffectiveDate < StartDate)
+        if (effectiveDate < StartDate)
         {
             return Result.Failed(PaymentErrors.PaymentDateEarlierStartDateOfContract);
         }
@@ -241,7 +241,7 @@ public class LoanContract
             return Result.Failed(PaymentErrors.PaymentAmountIsGreaterThanRemainingAmount);
         }
         
-        var payment = new Payment(Id, EffectiveDate, amount, recordedAt);
+        var payment = new Payment(Id, effectiveDate, amount, recordedAt);
         _payments.Add(payment);
         IncrementVersion();
         return Result.Success();

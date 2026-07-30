@@ -5,7 +5,7 @@ using Respawn;
 using Respawn.Graph;
 using Testcontainers.PostgreSql;
 
-namespace LoanProcessing.Infrastructure.Tests;
+namespace LoanProcessing.Infrastructure.Tests.Fixtures;
 
 public class InfrastructureTestFixture : IAsyncLifetime
 {

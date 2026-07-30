@@ -1,6 +1,8 @@
 ﻿using LoanProcessing.Domain.Applications;
 using LoanProcessing.Infrastructure.Persistence;
 using LoanProcessing.Infrastructure.Repositories;
+using LoanProcessing.Infrastructure.Tests.Factories;
+using LoanProcessing.Infrastructure.Tests.Fixtures;
 
 namespace LoanProcessing.Infrastructure.Tests;
 
@@ -15,6 +17,7 @@ public class LoanApplicationRepositoryTests
         _fixture = fixture;
     }
 
+    #region Queries
     [Fact]
     public async Task LoanApplicationRepository_GetById_WhenApplicationDoesNotExist_ReturnsNull()
     {
@@ -29,7 +32,11 @@ public class LoanApplicationRepositoryTests
         // Assert
         Assert.Null(loadedApplication);
     }
+    
 
+    #endregion
+
+    #region Persistence & UnitOfWork
     [Fact]
     public async Task UnitOfWork_SaveChanges_PersistsTrackedChanges()
     {
@@ -98,5 +105,10 @@ public class LoanApplicationRepositoryTests
         Assert.Equal(application.RequestedAmount, loadedApplication.RequestedAmount);
         Assert.Equal(application.TermMonths, loadedApplication.TermMonths);
         Assert.Equal(LoanApplicationStatus.Draft, loadedApplication.Status);
+        Assert.Equal(_createdAt, loadedApplication.CreatedAt);
     }
+    
+
+    #endregion
+    
 }

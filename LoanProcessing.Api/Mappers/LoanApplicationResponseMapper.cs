@@ -1,7 +1,7 @@
 using LoanProcessing.Api.Contracts.LoanApplications;
 using LoanProcessing.Api.Contracts.LoanApplications.Enums;
 using LoanProcessing.Application.LoanApplications.Dtos;
-using LoanProcessing.Application.LoanApplications.enums;
+using LoanProcessing.Application.LoanApplications.Enums;
 
 namespace LoanProcessing.Api.Mappers;
 

@@ -14,9 +14,9 @@ public class LoanApplicationTests
     static readonly DateTimeOffset RejectedDate = TestUtils.UtcDate(2000, 2, 3);
     static readonly DateTimeOffset ApprovedDate = TestUtils.UtcDate(2000, 2, 3);
     static readonly string  IdempotencyKey = "abc";
-    
-    
-    [Fact]
+
+    #region Create
+     [Fact]
     public void Create_ShouldCreateApplicationWithDraftStatus()
     {
         // 2. Act
@@ -132,6 +132,10 @@ public class LoanApplicationTests
             result.Error.Type);
     }
     
+
+    #endregion
+
+    #region Submit
     [Fact]
     public void Submit_ShouldChangeStatusToSubmitted_WhenApplicationIsDraft()
     {
@@ -219,6 +223,10 @@ public class LoanApplicationTests
         Assert.Null(loanApplication.RejectedAt);
     }
     
+
+    #endregion
+    
+    #region Approve
     [Fact]
     public void Approve_ShouldSetApprovedAt()
     {
@@ -268,7 +276,9 @@ public class LoanApplicationTests
         Assert.Null(loanApplication.ApprovedAt);
         Assert.Null(loanApplication.RejectedAt);
     }
-    
+    #endregion
+
+    #region Reject
     [Fact]
     public void Rejected_ShouldChangeStatusToRejected_WhenApplicationIsSubmitted()
     {
@@ -426,6 +436,12 @@ public class LoanApplicationTests
         Assert.Equal(LoanApplicationErrors.CannotRejectNotSubmitted.Type, rejectResult.Error.Type);
     }
     
+
+    #endregion
+    
+    #region Contract Creation Logic
+
+    
     [Fact]
     public void Create_ShouldBeFalse_WhenApplicationIsDraft()
     {
@@ -532,6 +548,10 @@ public class LoanApplicationTests
         Assert.Equal(LoanApplicationStatus.Rejected, application.Status);
     }
     
+    #endregion
+
+    #region Private
+
     private static LoanApplication GenerateDraftLoanApplication()
     {
         var result = LoanApplication.Create(BorrowerId,TermMonth,RequestAmount,CreatedDate,IdempotencyKey);
@@ -561,4 +581,7 @@ public class LoanApplicationTests
 
         return application;
     }
+
+    #endregion
+    
 }

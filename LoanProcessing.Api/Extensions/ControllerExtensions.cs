@@ -1,7 +1,7 @@
 using LoanProcessing.Common;
 using Microsoft.AspNetCore.Mvc;
 
-namespace LoanProcessing.Api.Extension;
+namespace LoanProcessing.Api.Extensions;
 
 public static class ControllerExtensions
 {

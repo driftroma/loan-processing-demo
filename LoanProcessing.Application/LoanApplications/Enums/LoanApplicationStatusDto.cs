@@ -1,4 +1,4 @@
-namespace LoanProcessing.Application.LoanApplications.enums;
+namespace LoanProcessing.Application.LoanApplications.Enums;
 
 public enum LoanApplicationStatusDto
 {

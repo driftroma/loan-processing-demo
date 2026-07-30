@@ -1,6 +1,6 @@
 using LoanProcessing.Api.Contracts.Common;
 using LoanProcessing.Api.Contracts.LoanApplications;
-using LoanProcessing.Api.Extension;
+using LoanProcessing.Api.Extensions;
 using LoanProcessing.Api.Mappers;
 using LoanProcessing.Api.Responses;
 using LoanProcessing.Application.Abstractions;
@@ -101,7 +101,6 @@ public class LoanApplicationsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Submit([FromRoute] Guid id,
-        SubmitLoanApplicationRequest request,
         CancellationToken cancellationToken
     )
     {
@@ -126,7 +125,6 @@ public class LoanApplicationsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Approve(
         [FromRoute] Guid id,
-        ApproveLoanApplicationRequest request,
         CancellationToken cancellationToken
     )
     {

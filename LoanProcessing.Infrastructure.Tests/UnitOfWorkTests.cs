@@ -1,5 +1,7 @@
 using LoanProcessing.Common;
 using LoanProcessing.Infrastructure.Persistence;
+using LoanProcessing.Infrastructure.Tests.Factories;
+using LoanProcessing.Infrastructure.Tests.Fixtures;
 
 namespace LoanProcessing.Infrastructure.Tests;
 
@@ -19,7 +21,7 @@ public class UnitOfWorkTests
     }
 
     [Fact]
-    public async Task SaveChangesAsync_ShouldReturnConflict_WhenLoanApplicationUniqueIndexViolated()
+    public async Task SaveChangesAsync_ShouldReturnConflict_WhenLoanApplicationAlreadyHasContract()
     {
         // arrange
         await _fixture.ResetDatabaseAsync();
@@ -55,11 +57,11 @@ public class UnitOfWorkTests
         Assert.True(result.IsFailed);
 
         Assert.Equal(
-            LoanErrors.LoanContractAlreadyExist.Code,
+            LoanErrors.LoanContractAlreadyExists.Code,
             result.Error!.Code);
 
         Assert.Equal(
-            LoanErrors.LoanContractAlreadyExist.Type,
+            LoanErrors.LoanContractAlreadyExists.Type,
             result.Error.Type);
     }
 }

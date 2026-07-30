@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using LoanProcessing.Api.Contracts.LoanApplications;
 using LoanProcessing.Api.Contracts.LoanApplications.Enums;
+using LoanProcessing.Api.Tests.Factories;
 using LoanProcessing.Api.Tests.Helper;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Infrastructure.Persistence;
@@ -73,7 +74,7 @@ public class LoanApplicationsApiTestcontainerTests
     }
     
     [Fact]
-    public async Task Api_ShouldReturn400_WhenRequestViolatesValidationContract()
+    public async Task Create_ShouldReturn400_AndNotPersistApplication_WhenRequestedAmountHasMoreThanTwoDecimalPlaces()
     {
         // arrange
         await _factory.ResetDatabaseAsync();
@@ -175,9 +176,10 @@ public class LoanApplicationsApiTestcontainerTests
         var client = _factory.CreateClient();
         _factory.Clock.UtcNow = submittedAt;
         // Act
-        var requestSubmit = new SubmitLoanApplicationRequest();
-        var responseSubmit = await client.PostAsJsonAsync(
-            $"/api/loan-applications/{loanApplication.Id}/submit",requestSubmit);
+
+        var responseSubmit = await client.PostAsync(
+            $"/api/loan-applications/{loanApplication.Id}/submit",
+            null);
         responseSubmit.StatusCode.Should().Be(HttpStatusCode.NoContent);
         
         var getApplicationResponse = await client.GetAsync(
@@ -227,9 +229,10 @@ public class LoanApplicationsApiTestcontainerTests
         var client = _factory.CreateClient();
         _factory.Clock.UtcNow = approvedAt;
         // Act
-        var requestApprove = new ApproveLoanApplicationRequest();
-        var responseApprove = await client.PostAsJsonAsync(
-            $"/api/loan-applications/{loanApplication.Id}/approve",requestApprove);
+
+        var responseApprove = await client.PostAsync(
+            $"/api/loan-applications/{loanApplication.Id}/approve",
+            null);
         responseApprove.StatusCode.Should().Be(HttpStatusCode.NoContent);
         
         var getApplicationResponse = await client.GetAsync(

@@ -4,6 +4,7 @@ using FluentAssertions;
 using LoanProcessing.Api.Contracts.LoanApplications;
 using LoanProcessing.Api.Contracts.LoanApplications.Enums;
 using LoanProcessing.Api.Responses;
+using LoanProcessing.Api.Tests.Factories;
 using LoanProcessing.Api.Tests.Helper;
 using LoanProcessing.Common;
 
@@ -185,12 +186,10 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
 
         var loanApplicationId = Guid.NewGuid();
 
-        var submitRequest = new SubmitLoanApplicationRequest();
-
         // Act
-        var response = await client.PostAsJsonAsync(
+        var response = await client.PostAsync(
             $"/api/loan-applications/{loanApplicationId}/submit",
-            submitRequest);
+            null);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);

@@ -1,7 +1,7 @@
 ﻿using LoanProcessing.Application.Common;
 using LoanProcessing.Application.LoanApplications;
 using LoanProcessing.Application.LoanApplications.Commands;
-using LoanProcessing.Application.LoanApplications.enums;
+using LoanProcessing.Application.LoanApplications.Enums;
 using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Application.Tests.Fake;
 using LoanProcessing.Common;
