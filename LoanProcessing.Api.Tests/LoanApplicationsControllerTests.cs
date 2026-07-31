@@ -109,42 +109,6 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
     }
     
     [Fact]
-    public async Task Create_WhenHandlerReturnsValidationError_Returns400()
-    {
-        // Arrange
-        var request = new CreateLoanApplicationRequest(
-            BorrowerId: Guid.NewGuid(),
-            TermMonths: -1,
-            RequestedAmount: 1_000m,
-            IdempotencyKey: "request-123");
-
-        _factory.LoanApplicationHandlerMock
-            .Setup(handler => handler.CreateAsync(
-                It.IsAny<CreateLoanApplicationCommand>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(
-                Result<Guid>.Failed(
-                    LoanApplicationErrors.TermMonthInvalid));
-
-        using var client = _factory.CreateClient();
-
-        // Act
-        var response = await client.PostAsJsonAsync(
-            "/api/loan-applications",
-            request);
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-
-        _factory.LoanApplicationHandlerMock.Verify(
-            handler => handler.CreateAsync(
-                It.Is<CreateLoanApplicationCommand>(
-                    command => command.TermMonths == -1),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
-    }
-    
-    [Fact]
     public async Task GetAll_WhenHandlerReturnsPage_Returns200WithPagedResponse()
     {
         // Arrange
@@ -213,6 +177,42 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
     }
     
     [Fact]
+    public async Task Create_WhenHandlerReturnsValidationError_Returns400()
+    {
+        // Arrange
+        var request = new CreateLoanApplicationRequest(
+            BorrowerId: Guid.NewGuid(),
+            TermMonths: -1,
+            RequestedAmount: 1_000m,
+            IdempotencyKey: "request-123");
+
+        _factory.LoanApplicationHandlerMock
+            .Setup(handler => handler.CreateAsync(
+                It.IsAny<CreateLoanApplicationCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                Result<Guid>.Failed(
+                    LoanApplicationErrors.TermMonthInvalid));
+
+        using var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "/api/loan-applications",
+            request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        _factory.LoanApplicationHandlerMock.Verify(
+            handler => handler.CreateAsync(
+                It.Is<CreateLoanApplicationCommand>(
+                    command => command.TermMonths == -1),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+    
+    [Fact]
     public async Task Create_WhenHandlerReturnsSuccess_Returns201()
     {
         // Arrange
@@ -258,36 +258,6 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
     }
     
     [Fact]
-    public async Task Submit_WhenHandlerReturnsSuccess_Returns204()
-    {
-        // Arrange
-        var applicationId = Guid.NewGuid();
-
-        _factory.LoanApplicationHandlerMock
-            .Setup(handler => handler.SubmitAsync(
-                It.Is<SubmitLoanApplicationCommand>(
-                    command =>
-                        command.LoanApplicationId == applicationId),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Success());
-
-        using var client = _factory.CreateClient();
-
-        // Act
-        var response = await client.PostAsync(
-            $"/api/loan-applications/{applicationId}/submit",
-            content: null);
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-
-        var content = await response.Content.ReadAsStringAsync();
-        content.Should().BeEmpty();
-
-        _factory.LoanApplicationHandlerMock.VerifyAll();
-    }
-    
-    [Fact]
     public async Task Create_WhenHandlerReturnsValidationError_ReturnsErrorCode()
     {
         // Arrange
@@ -321,6 +291,36 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         error.Should().NotBeNull();
         error!.Code.Should().Be(expectedError.Code);
         error.Message.Should().Be(expectedError.Message);
+
+        _factory.LoanApplicationHandlerMock.VerifyAll();
+    }
+    
+    [Fact]
+    public async Task Submit_WhenHandlerReturnsSuccess_Returns204()
+    {
+        // Arrange
+        var applicationId = Guid.NewGuid();
+
+        _factory.LoanApplicationHandlerMock
+            .Setup(handler => handler.SubmitAsync(
+                It.Is<SubmitLoanApplicationCommand>(
+                    command =>
+                        command.LoanApplicationId == applicationId),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+
+        using var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.PostAsync(
+            $"/api/loan-applications/{applicationId}/submit",
+            content: null);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var content = await response.Content.ReadAsStringAsync();
+        content.Should().BeEmpty();
 
         _factory.LoanApplicationHandlerMock.VerifyAll();
     }

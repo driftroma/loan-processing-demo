@@ -13,18 +13,18 @@ using Microsoft.Extensions.DependencyInjection;
 namespace LoanProcessing.Api.Tests;
 
 
-[Collection(ApiTestcontainerCollection.Name)]
-public class LoanContractsApiTestcontainerTests : ApiTestcontainerTestBase
+[Collection(ApiTestContainerCollection.Name)]
+public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
 
 {
-    public LoanContractsApiTestcontainerTests(
-        ApiTestcontainerWebApplicationFactory factory)
+    public LoanContractsApiTestContainerTests(
+        ApiTestСontainerWebApplicationFactory factory)
         : base(factory)
     {
     }
     
     [Fact]
-    public async Task CreateContract_ShouldReturn201_WhenApplicationApproved()
+    public async Task CreateContract_WhenApplicationIsApproved_Returns201AndPersistsContract()
     {
         // Arrange
         var loanApplication = ApplicationHelper.CreateDraftApplication();
@@ -94,7 +94,7 @@ public class LoanContractsApiTestcontainerTests : ApiTestcontainerTestBase
     }
     
     [Fact]
-    public async Task TwoConcurrentPayments_ShouldAllowOnlyOnePayment_AndReturn409ForSecond()
+    public async Task RegisterPayment_WhenTwoPaymentsAreConcurrent_AllowsOneAndRejectsOtherWith409()
     {
         // Arrange
 

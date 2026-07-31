@@ -2,17 +2,16 @@
 
 namespace LoanProcessing.Api.Tests;
 
-[Collection(ApiTestcontainerCollection.Name)]
-public abstract class ApiTestcontainerTestBase
+public abstract class ApiTestContainerTestBase
     : IAsyncLifetime
 {
-    protected ApiTestcontainerTestBase(
-        ApiTestcontainerWebApplicationFactory factory)
+    protected ApiTestContainerTestBase(
+        ApiTestСontainerWebApplicationFactory factory)
     {
         Factory = factory;
     }
 
-    protected ApiTestcontainerWebApplicationFactory Factory { get; }
+    protected ApiTestСontainerWebApplicationFactory Factory { get; }
 
     protected HttpClient Client { get; private set; } = null!;
 

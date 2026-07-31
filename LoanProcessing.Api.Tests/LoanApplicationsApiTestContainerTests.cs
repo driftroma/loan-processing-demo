@@ -12,17 +12,17 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LoanProcessing.Api.Tests;
 
-[Collection(ApiTestcontainerCollection.Name)]
-public class LoanApplicationsApiTestcontainerTests  : ApiTestcontainerTestBase
+[Collection(ApiTestContainerCollection.Name)]
+public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
 {
-    public LoanApplicationsApiTestcontainerTests(
-        ApiTestcontainerWebApplicationFactory factory)
+    public LoanApplicationsApiTestContainerTests(
+        ApiTestСontainerWebApplicationFactory factory)
         : base(factory)
     {
     }
 
     [Fact]
-    public async Task Create_ShouldReturn201_AndPersistApplication_WhenRequestValid()
+    public async Task Create_WhenRequestIsValid_Returns201AndPersistsApplication()
     {
         // Arrange
         var borrowerId = Guid.NewGuid();
@@ -68,7 +68,7 @@ public class LoanApplicationsApiTestcontainerTests  : ApiTestcontainerTestBase
     }
     
     [Fact]
-    public async Task Create_ShouldReturn400_AndNotPersistApplication_WhenRequestedAmountHasMoreThanTwoDecimalPlaces()
+    public async Task Create_WhenRequestedAmountHasExcessPrecision_Returns400AndDoesNotPersistApplication()
     {
         // arrange
         var request = new CreateLoanApplicationRequest(
@@ -96,9 +96,8 @@ public class LoanApplicationsApiTestcontainerTests  : ApiTestcontainerTestBase
         applicationsCount.Should().Be(0);
     }
     
-    
     [Fact]
-    public async Task GetById_ShouldReturn200_WhenApplicationExistsInDatabase()
+    public async Task GetById_WhenApplicationExists_Returns200WithApplication()
     {
         // Arrange
         
@@ -139,7 +138,7 @@ public class LoanApplicationsApiTestcontainerTests  : ApiTestcontainerTestBase
     }
     
     [Fact]
-    public async Task Submit_ShouldReturn204_AndChangeStatus_WhenApplicationExists()
+    public async Task Submit_WhenApplicationIsDraft_Returns204AndChangesStatus()
     {
         // Arrange
         var createdAt   = Factory.Clock.UtcNow;           // T0
@@ -189,7 +188,7 @@ public class LoanApplicationsApiTestcontainerTests  : ApiTestcontainerTestBase
     }
     
     [Fact]
-    public async Task Approve_ShouldReturn204_AndChangeStatus_WhenApplicationSubmitted()
+    public async Task Approve_WhenApplicationIsSubmitted_Returns204AndChangesStatus()
     {
         // Arrange
         var loanApplication = ApplicationHelper.CreateDraftApplication();
@@ -239,7 +238,7 @@ public class LoanApplicationsApiTestcontainerTests  : ApiTestcontainerTestBase
     }
     
     [Fact]
-    public async Task Reject_ShouldReturn204_AndChangeStatus_WhenApplicationSubmitted()
+    public async Task Reject_WhenApplicationIsSubmitted_Returns204AndChangesStatus()
     {
         // Arrange
         var createdAt   = Factory.Clock.UtcNow;           // T0
