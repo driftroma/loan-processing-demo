@@ -27,6 +27,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\LoanProcessing.Api\LoanProcessing.Api.csproj" />
+      <ProjectReference Include="..\LoanProcessing.Testing\LoanProcessing.Testing.csproj" />
     </ItemGroup>
 
 </Project>

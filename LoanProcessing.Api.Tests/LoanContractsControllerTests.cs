@@ -18,6 +18,7 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
     public LoanContractsControllerTests(CustomWebApplicationFactory factory)
     {
         _factory = factory;
+        _factory.ResetMocks();
     }
     
     public static TheoryData<AppError, HttpStatusCode>

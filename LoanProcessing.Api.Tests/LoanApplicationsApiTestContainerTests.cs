@@ -4,9 +4,10 @@ using FluentAssertions;
 using LoanProcessing.Api.Contracts.LoanApplications;
 using LoanProcessing.Api.Contracts.LoanApplications.Enums;
 using LoanProcessing.Api.Tests.Factories;
-using LoanProcessing.Api.Tests.Helper;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Infrastructure.Persistence;
+using LoanProcessing.Testing;
+using LoanProcessing.Testing.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -100,8 +101,11 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
     public async Task GetById_WhenApplicationExists_Returns200WithApplication()
     {
         // Arrange
-        
-        var loanApplication = ApplicationHelper.CreateDraftApplication();
+
+        var loanApplication = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .Build();
 
         using (var scope = Factory.Services.CreateScope())
         {
@@ -141,10 +145,13 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
     public async Task Submit_WhenApplicationIsDraft_Returns204AndChangesStatus()
     {
         // Arrange
-        var createdAt   = Factory.Clock.UtcNow;           // T0
-        var submittedAt = createdAt.AddDays(1);            // T1
+        var createdAt   = TestTime.CreatedAt;           // T0
+        var submittedAt = TestTime.SubmittedAt;            // T1
 
-        var loanApplication = ApplicationHelper.CreateDraftApplication(createdAt);
+        var loanApplication = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(createdAt)
+            .Build();
 
         using (var scope = Factory.Services.CreateScope())
         {
@@ -191,11 +198,13 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
     public async Task Approve_WhenApplicationIsSubmitted_Returns204AndChangesStatus()
     {
         // Arrange
-        var loanApplication = ApplicationHelper.CreateDraftApplication();
-        var createdAt   = Factory.Clock.UtcNow;           // T0
-        var submittedAt = createdAt.AddDays(1);            // T1
-        var approvedAt  = submittedAt.AddDays(1);          // T2
-        loanApplication.Submit(submittedAt);
+        var loanApplication = LoanApplicationBuilder
+            .Submitted()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .Build();
+
+        loanApplication.Submit(TestTime.SubmittedAt);
 
         using (var scope = Factory.Services.CreateScope())
         {
@@ -207,7 +216,7 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
             await dbContext.SaveChangesAsync();
         }
         
-        Factory.Clock.UtcNow = approvedAt;
+        Factory.Clock.UtcNow = TestTime.ApprovedAt;
         // Act
 
         var responseApprove = await Client.PostAsync(
@@ -230,8 +239,8 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
         result.TermMonths.Should().Be(loanApplication.TermMonths);
         result.RequestedAmount.Should().Be(loanApplication.RequestedAmount);
         result.CreatedAt.Should().Be(loanApplication.CreatedAt);
-        result.SubmittedAt.Should().Be(submittedAt);
-        result.ApprovedAt.Should().Be(approvedAt);
+        result.SubmittedAt.Should().Be(TestTime.SubmittedAt);
+        result.ApprovedAt.Should().Be(TestTime.ApprovedAt);
         result.RejectedAt.Should().BeNull();
         result.RejectionReason.Should().BeNull();
         result.Status.Should().Be(LoanApplicationStatusResponse.Approved);
@@ -241,12 +250,14 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
     public async Task Reject_WhenApplicationIsSubmitted_Returns204AndChangesStatus()
     {
         // Arrange
-        var createdAt   = Factory.Clock.UtcNow;           // T0
-        var submittedAt = createdAt.AddDays(1);            // T1
-        var rejectedAt  = submittedAt.AddDays(1);          // T2
+  
         var reason = "test reason";
-        var loanApplication = ApplicationHelper.CreateDraftApplication(createdAt);
-        loanApplication.Submit(submittedAt);
+        var loanApplication =  LoanApplicationBuilder
+            .Submitted()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .Build();
+        loanApplication.Submit(TestTime.SubmittedAt);
 
         using (var scope = Factory.Services.CreateScope())
         {
@@ -259,7 +270,7 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
         }
 
 
-        Factory.Clock.UtcNow = rejectedAt;
+        Factory.Clock.UtcNow = TestTime.RejectedAt;
         // Act
         var requestReject = new RejectLoanApplicationRequest(reason);
         var responseReject = await Client.PostAsJsonAsync(
@@ -281,9 +292,9 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
         result.TermMonths.Should().Be(loanApplication.TermMonths);
         result.RequestedAmount.Should().Be(loanApplication.RequestedAmount);
         result.CreatedAt.Should().Be(loanApplication.CreatedAt);
-        result.SubmittedAt.Should().Be(submittedAt);
+        result.SubmittedAt.Should().Be(TestTime.SubmittedAt);
         result.ApprovedAt.Should().BeNull();
-        result.RejectedAt.Should().Be(rejectedAt);
+        result.RejectedAt.Should().Be(TestTime.RejectedAt);
         result.RejectionReason.Should().Be(reason);
         result.Status.Should().Be(LoanApplicationStatusResponse.Rejected);
     }

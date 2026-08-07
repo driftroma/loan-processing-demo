@@ -2,11 +2,15 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using LoanProcessing.Api.Contracts.LoanContracts;
+using LoanProcessing.Api.Tests.Contracts;
 using LoanProcessing.Api.Tests.Factories;
-using LoanProcessing.Api.Tests.Helper;
+using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Infrastructure.Persistence;
+using LoanProcessing.Testing;
+using LoanProcessing.Testing.Builders;
+using LoanProcessing.Testing.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,17 +31,16 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
     public async Task CreateContract_WhenApplicationIsApproved_Returns201AndPersistsContract()
     {
         // Arrange
-        var loanApplication = ApplicationHelper.CreateDraftApplication();
-        var submittedAt = loanApplication.CreatedAt.AddDays(1);
-        var approvedAt = submittedAt.AddDays(1);
-        var contractStartDate = approvedAt.AddDays(1).ToUtcDateOnly();
-
-        var submitResult = loanApplication.Submit(submittedAt);
-        submitResult.IsSuccess.Should().BeTrue();
-
-        var approveResult = loanApplication.Approve(approvedAt);
-        approveResult.IsSuccess.Should().BeTrue();
-
+        var loanApplication =  LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
+        
+      
+        var contractStartDate = TestDates.ContractStartDate;
+        
         using (var scope = Factory.Services.CreateScope())
         {
             var dbContext = scope.ServiceProvider
@@ -98,18 +101,11 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
     {
         // Arrange
 
-        var loanApplication = ApplicationHelper.CreateDraftApplication(
-            createdAt: new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero),
-            termMonths: 12,
-            requestedAmount: 1000m);
-
-        var submittedAt = loanApplication.CreatedAt.AddDays(1);
-        var approvedAt = submittedAt.AddDays(1);
-        var contractStartDate = approvedAt.AddDays(1);
-
-        loanApplication.Submit(submittedAt).IsSuccess.Should().BeTrue();
-        loanApplication.Approve(approvedAt).IsSuccess.Should().BeTrue();
-
+        var loanApplication = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .Build();
+        
         using (var scope = Factory.Services.CreateScope())
         {
             var dbContext = scope.ServiceProvider
@@ -119,37 +115,36 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
 
             await dbContext.SaveChangesAsync();
         }
+        
+        var loanContract =  LoanContractBuilder
+            .Active()
+            .WithApplication(loanApplication)
+            .WithRequestedAmount(loanApplication.RequestedAmount)
+            .Build();
+        
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider
+                .GetRequiredService<LoanProcessingDbContext>();
 
-        var createContractRequest = new CreateLoanContractRequest(
-            LoanApplicationId: loanApplication.Id,
-            StartDate: contractStartDate.ToUtcDateOnly());
+            dbContext.Set<LoanContract>().Add(loanContract);
 
-        var createContractResponse = await Client.PostAsJsonAsync(
-            "/api/loan-contracts",
-            createContractRequest);
-
-        createContractResponse.StatusCode.Should().Be(HttpStatusCode.Created);
-
-        var createdContract = await createContractResponse.Content
-            .ReadFromJsonAsync<CreateLoanContractResponse>();
-
-        createdContract.Should().NotBeNull();
-
-        var contractId = createdContract!.Id;
-
-        var paymentDate = contractStartDate.AddDays(1).ToUtcDateOnly();
+            await dbContext.SaveChangesAsync();
+        }
+        
+        var paymentDate = TestDates.ContractStartDate;
 
         var paymentRequest = new RegisterPaymentRequest(
-            PaymentDate: paymentDate,
+            PaymentDate: paymentDate.AddDays(1),
             Amount: 1000m);
 
         // Act
         var firstPaymentTask = Client.PostAsJsonAsync(
-            $"/api/loan-contracts/{contractId}/payments",
+            $"/api/loan-contracts/{loanContract.Id}/payments",
             paymentRequest);
 
         var secondPaymentTask = Client.PostAsJsonAsync(
-            $"/api/loan-contracts/{contractId}/payments",
+            $"/api/loan-contracts/{loanContract.Id}/payments",
             paymentRequest);
 
         var responses = await Task.WhenAll(firstPaymentTask, secondPaymentTask);
@@ -165,10 +160,19 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
 
         var savedContract = await assertDbContext.Set<LoanContract>()
             .Include(x => x.Payments)
-            .SingleAsync(x => x.Id == contractId);
+            .SingleAsync(x => x.Id == loanContract.Id);
 
         savedContract.Payments.Should().ContainSingle();
         savedContract.TotalPaymentsAmount.Should().Be(1000m);
         savedContract.RemainingAmount.Should().Be(0m);
+        
+        var conflictResponse = responses.Single(
+            x => x.StatusCode == HttpStatusCode.Conflict);
+
+        var error = await conflictResponse.Content
+            .ReadFromJsonAsync<ApiErrorResponse>();
+
+        error!.Code.Should().Be(
+            LoanErrors.LoanContractConcurrencyConflict.Code);
     }
 }

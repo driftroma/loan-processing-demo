@@ -6,13 +6,15 @@ using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Application.Tests.Fake;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
+using LoanProcessing.Testing;
+using LoanProcessing.Testing.Common;
 
 namespace LoanProcessing.Application.Tests;
 
 public class LoanApplicationHandlerTests
 {
     private static readonly DateOnly CreateApplicationDate = TestUtils.GetDateOnly (2026, 1, 1);
-    private const string TestReason = "testReason";
+    
 
     #region Create
     [Fact]
@@ -21,7 +23,7 @@ public class LoanApplicationHandlerTests
         //arrange
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var fakeClock = new FakeClock(CreateApplicationDate.ToUtcDateTimeOffset());
+        var fakeClock = new FakeClock(TestTime.ApprovedAt);
 
         var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
 
@@ -50,7 +52,7 @@ public class LoanApplicationHandlerTests
     {
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var fakeClock = new FakeClock(default);
+        var fakeClock = new FakeClock(TestTime.ApprovedAt);
         var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
 
         var command = new CreateLoanApplicationCommand(
@@ -75,24 +77,26 @@ public class LoanApplicationHandlerTests
     public async Task SubmitAsync_ShouldSubmitExistingApplication()
     {
         //arrange
+        var application = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .Build();
         
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var submittedDate = CreateApplicationDate.AddDays(1);
-        var fakeClock = new FakeClock(submittedDate.ToUtcDateTimeOffset());
+        var fakeClock = new FakeClock(TestTime.SubmittedAt);
         var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
         
-        var loanApplication = CreateDraftLoanApplication();
-        await repository.AddAsync(loanApplication);
+        await repository.AddAsync(application);
         
         var submitCommand = new SubmitLoanApplicationCommand(
-            LoanApplicationId: loanApplication.Id);
+            LoanApplicationId: application.Id);
         //act
         var submitResult = await service.SubmitAsync(submitCommand);
         var storedApplication  = repository.Items.Single();
         //assert
         Assert.True(submitResult.IsSuccess);
-        Assert.Equal(submittedDate.ToUtcDateTimeOffset(), storedApplication.SubmittedAt);
+        Assert.Equal(TestTime.SubmittedAt, storedApplication.SubmittedAt);
         Assert.Equal(LoanApplicationStatus.Submitted, storedApplication.Status);
         Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
@@ -103,7 +107,7 @@ public class LoanApplicationHandlerTests
         //arrange
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var fakeClock = new FakeClock(default);
+        var fakeClock = new FakeClock(TestTime.SubmittedAt);
         var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
 
         var submitCommand = new SubmitLoanApplicationCommand(
@@ -125,28 +129,35 @@ public class LoanApplicationHandlerTests
     [Fact]
     public async Task ApproveAsync_ShouldApproveSubmittedApplication()
     {
-        //arrange
-        var submittedDate = CreateApplicationDate.AddDays(1);
-        var approvedDate = CreateApplicationDate.AddDays(2);
-        
+        // Arrange
+        var application = LoanApplicationBuilder
+            .Submitted()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .Build();
+
         var repository = new FakeLoanApplicationRepository();
+        await repository.AddAsync(application);
+
         var unitOfWork = new FakeUnitOfWork();
-        var fakeClock = new FakeClock(approvedDate.ToUtcDateTimeOffset());
-        var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
-        var loanApplication = CreateDraftLoanApplication();
-        
-        loanApplication.Submit(submittedDate.ToUtcDateTimeOffset());
-        await repository.AddAsync(loanApplication);
-        var approvedCommand = new ApproveLoanApplicationCommand(
-            LoanApplicationId: loanApplication.Id);
-        //act
-        var approvedResult = await service.ApproveAsync(approvedCommand);
-        var storedApplication  = repository.Items.Single();
-        //assert
-        Assert.True(approvedResult.IsSuccess);
-        Assert.Equal(approvedDate.ToUtcDateTimeOffset(), storedApplication.ApprovedAt);
-        Assert.Equal(LoanApplicationStatus.Approved, storedApplication.Status);
-        Assert.Null(storedApplication.RejectedAt);
+        var clock = new FakeClock(TestTime.ApprovedAt);
+
+        var handler = new LoanApplicationHandler(
+            repository,
+            unitOfWork,
+            clock);
+
+        var command = new ApproveLoanApplicationCommand(application.Id);
+
+        // Act
+        var result = await handler.ApproveAsync(command);
+
+        // Assert
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        Assert.Equal(LoanApplicationStatus.Approved, application.Status);
+        Assert.Equal(TestTime.ApprovedAt, application.ApprovedAt);
+        Assert.Equal(TestTime.SubmittedAt, application.SubmittedAt);
+        Assert.Equal(TestTime.CreatedAt, application.CreatedAt);
         Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
     
@@ -154,14 +165,17 @@ public class LoanApplicationHandlerTests
     public async Task ApproveAsync_ShouldReturnDomainError_WhenApplicationIsDraft()
     {
         //arrange
+        var application = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .Build();
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var fakeClock = new FakeClock(default);
+        var fakeClock = new FakeClock(TestTime.ApprovedAt);
         var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
-        var loanApplication = CreateDraftLoanApplication();
-        await repository.AddAsync(loanApplication);
+        await repository.AddAsync(application);
         var approvedCommand = new ApproveLoanApplicationCommand(
-            LoanApplicationId: loanApplication.Id);
+            LoanApplicationId: application.Id);
         //act
         var approvedResult = await service.ApproveAsync(approvedCommand);
         var storedApplication  = repository.Items.Single();
@@ -181,33 +195,36 @@ public class LoanApplicationHandlerTests
     public async Task RejectAsync_ShouldRejectSubmittedApplication()
     {
         //arrange
-        var submittedDate = CreateApplicationDate.AddDays(1);
-        var rejectedDate = CreateApplicationDate.AddDays(2).ToUtcDateTimeOffset();
+        const string testReason = "testReason";
+        var application = LoanApplicationBuilder
+            .Submitted()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .Build();
+       
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var fakeClock = new FakeClock(rejectedDate);
+        var fakeClock = new FakeClock(TestTime.RejectedAt);
         var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
-        var loanApplication = CreateDraftLoanApplication();
-        
-        loanApplication.Submit(submittedDate.ToUtcDateTimeOffset());
-        await repository.AddAsync(loanApplication);
-        var rejectCommand = new RejectLoanApplicationCommand(Reason:TestReason,
-            LoanApplicationId: loanApplication.Id);
+        await repository.AddAsync(application);
+        var rejectCommand = new RejectLoanApplicationCommand(Reason:testReason,
+            LoanApplicationId: application.Id);
         //act
         var rejectedResult = await service.RejectAsync(rejectCommand);
         var storedApplication  = repository.Items.Single();
         //assert
         Assert.True(rejectedResult.IsSuccess);
         Assert.Equal(LoanApplicationStatus.Rejected, storedApplication.Status);
-        Assert.Equal(rejectedDate, storedApplication.RejectedAt);
+        Assert.Equal(TestTime.RejectedAt, storedApplication.RejectedAt);
         Assert.Null(storedApplication.ApprovedAt);
-        Assert.Equal(TestReason, storedApplication.RejectionReason);
+        Assert.Equal(testReason, storedApplication.RejectionReason);
         Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
     
     [Fact]
     public async Task RejectAsync_ShouldFail_WhenApplicationNotFound()
     {
+        const string testReason = "testReason";
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
         var fakeClock = new FakeClock(default);
@@ -215,7 +232,7 @@ public class LoanApplicationHandlerTests
 
         var command = new RejectLoanApplicationCommand(
             LoanApplicationId: Guid.NewGuid(),
-            Reason: TestReason);
+            Reason: testReason);
 
         var result = await service.RejectAsync(command);
 
@@ -232,13 +249,16 @@ public class LoanApplicationHandlerTests
     public async Task GetLoanApplicationByIdAsync_ShouldReturnApplication_WhenExists()
     {
         //arrange
+        var application = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .Build();
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var fakeClock = new FakeClock(default);
+        var fakeClock = new FakeClock(TestTime.CreatedAt);
         var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
-        var loanApplication = CreateDraftLoanApplication();
-        await repository.AddAsync(loanApplication);
-        var getLoanApplicationQuery = new GetLoanApplicationByIdQuery(loanApplication.Id);
+        await repository.AddAsync(application);
+        var getLoanApplicationQuery = new GetLoanApplicationByIdQuery(application.Id);
 
         //act
         var getLoanApplicationResult = await service.GetLoanApplicationByIdAsync(getLoanApplicationQuery);
@@ -247,10 +267,10 @@ public class LoanApplicationHandlerTests
         
         //assert
         Assert.True(getLoanApplicationResult.IsSuccess);
-        Assert.Equal(loanApplication.Id,loanApplicationDto .Id );
-        Assert.Equal(loanApplication.TermMonths,loanApplicationDto .TermMonths );
-        Assert.Equal(loanApplication.RequestedAmount,loanApplicationDto .RequestedAmount );
-        Assert.Equal(loanApplication.CreatedAt,loanApplicationDto .CreatedAt );
+        Assert.Equal(application.Id,loanApplicationDto .Id );
+        Assert.Equal(application.TermMonths,loanApplicationDto .TermMonths );
+        Assert.Equal(application.RequestedAmount,loanApplicationDto .RequestedAmount );
+        Assert.Equal(application.CreatedAt,loanApplicationDto .CreatedAt );
         Assert.Equal(LoanApplicationStatusDto.Draft, loanApplicationDto .Status);
     }
     
@@ -260,7 +280,7 @@ public class LoanApplicationHandlerTests
         //arrange
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var fakeClock = new FakeClock(default);
+        var fakeClock = new FakeClock(TestTime.CreatedAt);
         var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
         var getLoanApplicationQuery = new GetLoanApplicationByIdQuery(Guid.NewGuid());
 
@@ -279,11 +299,14 @@ public class LoanApplicationHandlerTests
         //arrange
         const int pageNumber = 1;
         const int pageSize = 10;
+        var loanApplication = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .Build();
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var fakeClock = new FakeClock(default);
+        var fakeClock = new FakeClock(TestTime.CreatedAt);
         var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
-        var loanApplication = CreateDraftLoanApplication();
         await repository.AddAsync(loanApplication);
         var getLoanApplicationsQuery = new GetAllLoanApplicationsQuery(pageNumber,pageSize);
 
@@ -309,11 +332,14 @@ public class LoanApplicationHandlerTests
         //arrange
         const int pageNumber = -1;
         const int pageSize = 10;
+        var loanApplication = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .Build();
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var fakeClock = new FakeClock(default);
+        var fakeClock = new FakeClock(TestTime.CreatedAt);
         var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
-        var loanApplication = CreateDraftLoanApplication();
         await repository.AddAsync(loanApplication);
         var getLoanApplicationsQuery = new GetAllLoanApplicationsQuery(pageNumber,pageSize);
 
@@ -331,11 +357,14 @@ public class LoanApplicationHandlerTests
         //arrange
         const int pageNumber = 1;
         const int pageSize = 0;
+        var loanApplication = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .Build();
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
         var fakeClock = new FakeClock(default);
         var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
-        var loanApplication = CreateDraftLoanApplication();
         await repository.AddAsync(loanApplication);
         var getLoanApplicationsQuery = new GetAllLoanApplicationsQuery(pageNumber,pageSize);
 
@@ -352,13 +381,37 @@ public class LoanApplicationHandlerTests
     {
         // arrange
         var repository = new FakeLoanApplicationRepository();
-
-        var first = CreateLoanApplication(new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero));
-        var second = CreateLoanApplication(new DateTimeOffset(2026, 1, 2, 10, 0, 0, TimeSpan.Zero));
-        var third = CreateLoanApplication(new DateTimeOffset(2026, 1, 3, 10, 0, 0, TimeSpan.Zero));
-        var fourth = CreateLoanApplication(new DateTimeOffset(2026, 1, 4, 10, 0, 0, TimeSpan.Zero));
-        var fifth = CreateLoanApplication(new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero));
-
+        var firstCreatedDate = TestTime.CreatedAt;
+        var secondCreatedDate = firstCreatedDate.AddDays(1);
+        var thirdCreatedDate = firstCreatedDate.AddDays(2);
+        var fourthCreatedDate = firstCreatedDate.AddDays(3);
+        var fifthCreatedDate = firstCreatedDate.AddDays(4);
+        
+        var first = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(firstCreatedDate)
+            .Build();
+        
+        var second = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(secondCreatedDate)
+            .Build();
+        
+        var third = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(thirdCreatedDate)
+            .Build();
+        
+        var fourth = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(fourthCreatedDate)
+            .Build();
+        
+        var fifth = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(fifthCreatedDate)
+            .Build();
+        
         // Добавляем специально не в порядке сортировки,
         // чтобы тест проверял не insertion order, а contract repository.
         await repository.AddAsync(third);
@@ -396,19 +449,44 @@ public class LoanApplicationHandlerTests
         // arrange
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var fakeClock = new FakeClock(default);
+        var fakeClock = new FakeClock(TestTime.CreatedAt);
 
         var service = new LoanApplicationHandler(
             repository,
             unitOfWork,
             fakeClock);
 
-        var first = CreateLoanApplication(new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero));
-        var second = CreateLoanApplication(new DateTimeOffset(2026, 1, 2, 10, 0, 0, TimeSpan.Zero));
-        var third = CreateLoanApplication(new DateTimeOffset(2026, 1, 3, 10, 0, 0, TimeSpan.Zero));
-        var fourth = CreateLoanApplication(new DateTimeOffset(2026, 1, 4, 10, 0, 0, TimeSpan.Zero));
-        var fifth = CreateLoanApplication(new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero));
-
+        var firstCreatedDate = TestTime.CreatedAt;
+        var secondCreatedDate = firstCreatedDate.AddDays(1);
+        var thirdCreatedDate = firstCreatedDate.AddDays(2);
+        var fourthCreatedDate = firstCreatedDate.AddDays(3);
+        var fifthCreatedDate = firstCreatedDate.AddDays(4);
+        
+        var first = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(firstCreatedDate)
+            .Build();
+        
+        var second = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(secondCreatedDate)
+            .Build();
+        
+        var third = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(thirdCreatedDate)
+            .Build();
+        
+        var fourth = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(fourthCreatedDate)
+            .Build();
+        
+        var fifth = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(fifthCreatedDate)
+            .Build();
+        
         await repository.AddAsync(third);
         await repository.AddAsync(first);
         await repository.AddAsync(fifth);
@@ -453,35 +531,5 @@ public class LoanApplicationHandlerTests
             thirdPage.Items.Select(x => x.Id).ToArray());
     }
     
-   
-    
     #endregion
-    
-    private static LoanApplication CreateLoanApplication(DateTimeOffset createdAt)
-    {
-        var result = LoanApplication.Create(
-            borrowerId: Guid.NewGuid(),
-            termMonths: 12,
-            requestedAmount: 100_000m,
-            createdAt: createdAt,
-            idempotencyKey:"abc");
-
-        Assert.True(result.IsSuccess);
-
-        return result.Value!;
-    }
-    
-    private static LoanApplication CreateDraftLoanApplication()
-    {
-        var result = LoanApplication.Create(
-            Guid.NewGuid(),
-            12,
-            100_000m,
-            CreateApplicationDate.ToUtcDateTimeOffset(),
-            idempotencyKey:"abc");
-
-        Assert.True(result.IsSuccess);
-
-        return result.Value!;
-    }
 }
