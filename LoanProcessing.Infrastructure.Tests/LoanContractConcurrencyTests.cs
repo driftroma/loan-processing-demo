@@ -1,6 +1,6 @@
-using LoanProcessing.Domain.Applications;
-using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Infrastructure.Tests.Fixtures;
+using LoanProcessing.Testing.Builders;
+using LoanProcessing.Testing.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace LoanProcessing.Infrastructure.Tests;
@@ -19,7 +19,10 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
         // Arrange
         await _fixture.ResetDatabaseAsync();
 
-        var contract = CreateValidLoanContract();
+        var contract = LoanContractBuilder
+            .Active()
+            .WithRequestedAmount(12_000m)
+            .Build();
 
         await using (var seed = _fixture.CreateDbContext())
         {
@@ -50,14 +53,14 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
 
         // Act
         var result1 = contract1.RegisterPayment(
-            paymentDate,
+            TestDates.PaymentEffectiveDate,
             paymentAmount1,
-            paymentDate.ToUtcDateTimeOffset());
+            TestTime.PaymentRecordedAt);
 
         var result2 = contract2.RegisterPayment(
-            paymentDate,
+            TestDates.PaymentEffectiveDate,
             paymentAmount2,
-            paymentDate.ToUtcDateTimeOffset());
+            TestTime.PaymentRecordedAt);
 
         // Assert domain-level result
         Assert.True(result1.IsSuccess, result1.Error?.Message ?? result1.Error?.Code);
@@ -78,47 +81,5 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
         Assert.Single(savedContract.Payments);
         Assert.Equal(0m, savedContract.RemainingAmount);
     }
-
-    private static LoanContract CreateValidLoanContract()
-    {
-        var application = CreateApprovedLoanApplication();
-
-        var startDate = application.ApprovedAt!.Value.AddDays(1);
-
-        var result = LoanContract.CreateFromApprovedApplication(
-            application,
-            startDate.ToUtcDateOnly());
-
-        Assert.True(result.IsSuccess, result.Error?.Message ?? result.Error?.Code);
-
-        return result.Value!;
-    }
-
-    private static LoanApplication CreateApprovedLoanApplication()
-    {
-        var result = LoanApplication.Create(
-            borrowerId: Guid.NewGuid(),
-            termMonths: 12,
-            requestedAmount: 100_000m,
-            createdAt: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            idempotencyKey:"abc");
-
-        Assert.True(result.IsSuccess, result.Error?.Message ?? result.Error?.Code);
-
-        var application = result.Value!;
-
-        var submitResult = application.Submit(
-            new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero));
-
-        Assert.True(submitResult.IsSuccess, submitResult.Error?.Message ?? submitResult.Error?.Code);
-
-        var approveResult = application.Approve(
-            new DateTimeOffset(2026, 1, 3, 0, 0, 0, TimeSpan.Zero));
-
-        Assert.True(approveResult.IsSuccess, approveResult.Error?.Message ?? approveResult.Error?.Code);
-
-        return application;
-    }
-    
 }
 

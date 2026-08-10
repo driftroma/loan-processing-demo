@@ -1,7 +1,8 @@
 using LoanProcessing.Common;
 using LoanProcessing.Infrastructure.Persistence;
-using LoanProcessing.Infrastructure.Tests.Factories;
 using LoanProcessing.Infrastructure.Tests.Fixtures;
+using LoanProcessing.Testing.Builders;
+using LoanProcessing.Testing.Common;
 
 namespace LoanProcessing.Infrastructure.Tests;
 
@@ -9,12 +10,7 @@ namespace LoanProcessing.Infrastructure.Tests;
 public class UnitOfWorkTests
 {
     private readonly InfrastructureTestFixture _fixture;
-
-    private readonly DateTimeOffset _createdAt = TestUtils.UtcDate(2026, 1, 1);
-    private readonly DateTimeOffset _submittedAt = TestUtils.UtcDate(2026, 1, 2);
-    private readonly DateTimeOffset _approvedAt = TestUtils.UtcDate(2026, 1, 3);
-    private readonly DateOnly _startDate = TestUtils.UtcDate(2026, 1, 4).ToUtcDateOnly();
-
+    
     public UnitOfWorkTests(InfrastructureTestFixture fixture)
     {
         _fixture = fixture;
@@ -26,18 +22,23 @@ public class UnitOfWorkTests
         // arrange
         await _fixture.ResetDatabaseAsync();
 
-        var application = TestDataFactory.CreateApprovedApplication(
-            _createdAt,
-            _submittedAt,
-            _approvedAt);
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
 
-        var firstContract = TestDataFactory.CreateContractFromApprovedApplication(
-            application,
-            _startDate);
+        var firstContract = LoanContractBuilder
+            .Active()
+            .WithApplication(application)
+            .Build();
 
-        var secondContract = TestDataFactory.CreateContractFromApprovedApplication(
-            application,
-            _startDate.AddDays(1));
+        var secondContract = LoanContractBuilder
+            .Active()
+            .WithApplication(application)
+            .WithStartDate(TestDates.ContractStartDate.AddDays(1))
+            .Build();
 
         await using var dbContext = _fixture.CreateDbContext();
 

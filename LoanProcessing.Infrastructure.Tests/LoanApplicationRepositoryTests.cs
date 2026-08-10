@@ -1,8 +1,9 @@
 ﻿using LoanProcessing.Domain.Applications;
 using LoanProcessing.Infrastructure.Persistence;
 using LoanProcessing.Infrastructure.Repositories;
-using LoanProcessing.Infrastructure.Tests.Factories;
 using LoanProcessing.Infrastructure.Tests.Fixtures;
+using LoanProcessing.Testing.Builders;
+using LoanProcessing.Testing.Common;
 
 namespace LoanProcessing.Infrastructure.Tests;
 
@@ -10,7 +11,6 @@ namespace LoanProcessing.Infrastructure.Tests;
 public class LoanApplicationRepositoryTests
 {
     private readonly InfrastructureTestFixture _fixture;
-    private readonly DateTimeOffset _createdAt = TestUtils.UtcDate(2026, 1, 1);
 
     public LoanApplicationRepositoryTests(InfrastructureTestFixture fixture)
     {
@@ -42,9 +42,11 @@ public class LoanApplicationRepositoryTests
     {
         // Arrange
         await _fixture.ResetDatabaseAsync();
-        var submittedDate = _createdAt.AddDays(1);
-        var application = TestDataFactory.CreateDraftApplication(
-            _createdAt);
+        var submittedDate = TestTime.CreatedAt.AddDays(1);
+        var application = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
         {
@@ -82,7 +84,10 @@ public class LoanApplicationRepositoryTests
         // Arrange
         await _fixture.ResetDatabaseAsync();
 
-        var application = TestDataFactory.CreateDraftApplication(_createdAt);
+        var application = LoanApplicationBuilder
+            .Draft()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
         {
@@ -105,7 +110,7 @@ public class LoanApplicationRepositoryTests
         Assert.Equal(application.RequestedAmount, loadedApplication.RequestedAmount);
         Assert.Equal(application.TermMonths, loadedApplication.TermMonths);
         Assert.Equal(LoanApplicationStatus.Draft, loadedApplication.Status);
-        Assert.Equal(_createdAt, loadedApplication.CreatedAt);
+        Assert.Equal(TestTime.CreatedAt, loadedApplication.CreatedAt);
     }
     
 

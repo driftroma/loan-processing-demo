@@ -1,6 +1,6 @@
 ﻿using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
-using LoanProcessing.Testing;
+using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
 
 namespace LoanProcessing.Domain.Tests;

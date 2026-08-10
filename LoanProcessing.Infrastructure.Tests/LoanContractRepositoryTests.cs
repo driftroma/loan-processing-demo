@@ -1,7 +1,8 @@
 using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Infrastructure.Repositories;
-using LoanProcessing.Infrastructure.Tests.Factories;
 using LoanProcessing.Infrastructure.Tests.Fixtures;
+using LoanProcessing.Testing.Builders;
+using LoanProcessing.Testing.Common;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -11,35 +12,29 @@ namespace LoanProcessing.Infrastructure.Tests;
 public class LoanContractRepositoryTests
 {
     private readonly InfrastructureTestFixture _fixture;
-    private readonly DateTimeOffset _createdAt = TestUtils.UtcDate(2026, 1, 1);
-    private readonly DateTimeOffset _submittedAt = TestUtils.UtcDate(2026, 1, 2);
-    private readonly DateTimeOffset _approvedAt = TestUtils.UtcDate(2026, 1, 3);
-    private readonly DateOnly _startDate = TestUtils.UtcDate(2026, 1, 4).ToUtcDateOnly();
 
     public LoanContractRepositoryTests(InfrastructureTestFixture fixture)
     {
         _fixture = fixture;
     }
-
-
+    
     #region Aggregate Rehydration (Mapping & Includes)
     [Fact]
     public async Task LoanContractRepository_AddAndGetById_LoadsContractWithScheduleItems()
     {
         // Arrange
-        const int termMonth = 12;
-        const decimal amount = 1200m;
         await _fixture.ResetDatabaseAsync();
-        var application = TestDataFactory.CreateApprovedApplication(
-            _createdAt,
-            _submittedAt,
-            _approvedAt,
-            requestedAmount: amount,
-            termMonths: termMonth);
+        var application = LoanApplicationBuilder
+              .Approved()
+              .WithCreatedAt(TestTime.CreatedAt)
+              .WithSubmittedAt(TestTime.SubmittedAt)
+              .WithApprovedAt(TestTime.ApprovedAt)
+              .Build();
 
-        var contract = TestDataFactory.CreateContractFromApprovedApplication(
-            application,
-            _startDate);
+        var contract = LoanContractBuilder
+            .Active()
+            .WithApplication(application)
+            .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
         {
@@ -60,11 +55,11 @@ public class LoanContractRepositoryTests
         Assert.Equal(contract.Id, loadedContract.Id);
         Assert.Equal(application.Id, loadedContract.LoanApplicationId);
         Assert.Equal(application.BorrowerId, loadedContract.BorrowerId);
-        Assert.Equal(amount, loadedContract.Amount);
-        Assert.Equal(termMonth, loadedContract.TermMonths);
+        Assert.Equal(application.RequestedAmount, loadedContract.Amount);
+        Assert.Equal(application.TermMonths, loadedContract.TermMonths);
         Assert.Equal(LoanContractStatus.Active, loadedContract.Status);
-        Assert.Equal(termMonth, loadedContract.ScheduleItems.Count);
-        Assert.Equal(amount, loadedContract.TotalScheduledAmount);
+        Assert.Equal(application.TermMonths, loadedContract.ScheduleItems.Count);
+        Assert.Equal(application.RequestedAmount, loadedContract.TotalScheduledAmount);
         Assert.NotEmpty(loadedContract.ScheduleItems);
         Assert.All(
             loadedContract.ScheduleItems,
@@ -87,22 +82,22 @@ public class LoanContractRepositoryTests
     {
         // Arrange
         const int termMonth = 12;
-        const decimal amount = 1200m;
-        var paymentDate = _startDate.AddMonths(1);
-        const decimal paymentAmount = 100m;
+        const decimal amount = 100_000m;
+        var paymentDate = TestDates.PaymentEffectiveDate;
+        const decimal paymentAmount = 10_000m;
         await _fixture.ResetDatabaseAsync();
-        var application = TestDataFactory.CreateApprovedApplication(
-            _createdAt,
-            _submittedAt,
-            _approvedAt,
-            requestedAmount: amount,
-            termMonths: termMonth);
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
 
-        var contract = TestDataFactory.CreateContractWithPaymentFromApprovedApplication(
-            application,
-            _startDate,
-            paymentAmount,
-            paymentDate);
+        var contract = LoanContractBuilder
+            .Active()
+            .WithPayment(TestDates.PaymentEffectiveDate, paymentAmount, TestTime.PaymentRecordedAt)
+            .WithApplication(application)
+            .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
         {
@@ -133,6 +128,7 @@ public class LoanContractRepositoryTests
         Assert.Equal(amount, loadedContract.TotalScheduledAmount);
         Assert.Equal(paymentAmount, payment.Amount);
         Assert.Equal(paymentDate, payment.EffectiveDate);
+        Assert.Equal(TestTime.PaymentRecordedAt, payment.RecordedAt);
         Assert.Equal(loadedContract.Id, payment.LoanContractId);
         Assert.NotEmpty(loadedContract.ScheduleItems);
     }
@@ -142,22 +138,22 @@ public class LoanContractRepositoryTests
     {
         // Arrange
         const int termMonth = 12;
-        const decimal amount = 1200m;
-        var paymentDate = _startDate.AddMonths(1);
-        const decimal paymentAmount = 100m;
+        const decimal amount = 100_000m;
+        var paymentDate = TestDates.PaymentEffectiveDate;
+        const decimal paymentAmount = 10_000m;
         await _fixture.ResetDatabaseAsync();
-        var application = TestDataFactory.CreateApprovedApplication(
-            _createdAt,
-            _submittedAt,
-            _approvedAt,
-            requestedAmount: amount,
-            termMonths: termMonth);
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
 
-        var contract = TestDataFactory.CreateContractWithPaymentFromApprovedApplication(
-            application,
-            _startDate,
-            paymentAmount,
-            paymentDate);
+        var contract = LoanContractBuilder
+            .Active()
+            .WithPayment(TestDates.PaymentEffectiveDate, paymentAmount, TestTime.PaymentRecordedAt)
+            .WithApplication(application)
+            .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
         {
@@ -197,23 +193,23 @@ public class LoanContractRepositoryTests
         await _fixture.ResetDatabaseAsync();
 
         const int termMonths = 12;
-        const decimal amount = 1200m;
-        const decimal paymentAmount = 100m;
+        const decimal amount = 100_000m;
+        const decimal paymentAmount = 10_000m;
 
-       var firstDueDate = _startDate.AddMonths(1);
+       var firstDueDate = TestDates.PaymentEffectiveDate;
 
-        var application = TestDataFactory.CreateApprovedApplication(
-            _createdAt,
-            _submittedAt,
-            _approvedAt,
-            requestedAmount: amount,
-            termMonths: termMonths);
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
 
-        var contract = TestDataFactory.CreateContractWithPaymentFromApprovedApplication(
-            application,
-            _startDate,
-            paymentAmount,
-            firstDueDate);
+        var contract = LoanContractBuilder
+            .Active()
+            .WithPayment(TestDates.PaymentEffectiveDate, paymentAmount, TestTime.PaymentRecordedAt)
+            .WithApplication(application)
+            .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
         {
@@ -273,14 +269,17 @@ public class LoanContractRepositoryTests
         // Arrange
         await _fixture.ResetDatabaseAsync();
 
-        var application = TestDataFactory.CreateApprovedApplication(
-            _createdAt,
-            _submittedAt,
-            _approvedAt);
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
 
-        var contract = TestDataFactory.CreateContractFromApprovedApplication(
-            application,
-            _startDate);
+        var contract = LoanContractBuilder
+            .Active()
+            .WithApplication(application)
+            .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
         {
@@ -321,25 +320,22 @@ public class LoanContractRepositoryTests
 
     #region Database Constraints (EF Configurations)
 
-     [Fact]
+    [Fact]
     public async Task PaymentScheduleItemConfiguration_DuplicateInstallmentNumberForSameContract_ThrowsPostgresException()
     {
         // Arrange
         await _fixture.ResetDatabaseAsync();
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
 
-        const int termMonths = 12;
-        const decimal amount = 1200m;
-
-        var application = TestDataFactory.CreateApprovedApplication(
-            _createdAt,
-            _submittedAt,
-            _approvedAt,
-            requestedAmount: amount,
-            termMonths: termMonths);
-
-        var contract = TestDataFactory.CreateContractFromApprovedApplication(
-            application,
-            _startDate);
+        var contract = LoanContractBuilder
+            .Active()
+            .WithApplication(application)
+            .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
         {
@@ -354,20 +350,29 @@ public class LoanContractRepositoryTests
         var existingItem = await assertDbContext.Set<PaymentScheduleItem>()
             .AsNoTracking()
             .FirstAsync(x => x.LoanContractId == contract.Id);
+            
+        var entityType = assertDbContext.Model.FindEntityType(typeof(PaymentScheduleItem));
+        var schemaName = entityType!.GetSchema();
+        var tableName = entityType.GetTableName();
+
+        // Формируем структуру запроса как обычную строку, а значения задаем через псевдонимы параметров
+        var sql = $"""
+                   insert into {schemaName}.{tableName}
+                       ("Id", "LoanContractId", "InstallmentNumber", "DueDate", "AmountDue")
+                   values
+                       (@p0, @p1, @p2, @p3, @p4);
+                   """;
 
         // Act
         var exception = await Assert.ThrowsAsync<PostgresException>(async () =>
         {
-            await assertDbContext.Database.ExecuteSqlInterpolatedAsync($"""
-                                                                        insert into loans.payment_schedule_items
-                                                                            ("Id", "LoanContractId", "InstallmentNumber", "DueDate", "AmountDue")
-                                                                        values
-                                                                            ({Guid.NewGuid()},
-                                                                             {existingItem.LoanContractId},
-                                                                             {existingItem.InstallmentNumber},
-                                                                             {existingItem.DueDate.AddMonths(1)},
-                                                                             {existingItem.AmountDue});
-                                                                        """);
+            await assertDbContext.Database.ExecuteSqlRawAsync(
+                sql,
+                Guid.NewGuid(),
+                existingItem.LoanContractId,
+                existingItem.InstallmentNumber,
+                existingItem.DueDate.AddMonths(1),
+                existingItem.AmountDue);
         });
 
         // Assert
@@ -383,16 +388,17 @@ public class LoanContractRepositoryTests
         const int termMonths = 12;
         const decimal amount = 1200m;
 
-        var application = TestDataFactory.CreateApprovedApplication(
-            _createdAt,
-            _submittedAt,
-            _approvedAt,
-            requestedAmount: amount,
-            termMonths: termMonths);
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
 
-        var contract = TestDataFactory.CreateContractFromApprovedApplication(
-            application,
-            _startDate);
+        var contract = LoanContractBuilder
+            .Active()
+            .WithApplication(application)
+            .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
         {
@@ -416,7 +422,7 @@ public class LoanContractRepositoryTests
                                                                              {application.BorrowerId},
                                                                              {amount},
                                                                              {termMonths},
-                                                                             {_startDate.AddDays(1)},
+                                                                             {TestDates.ContractStartDate.AddDays(1)},
                                                                              {"Active"});
                                                                         """);
         });
@@ -435,23 +441,20 @@ public class LoanContractRepositoryTests
         await _fixture.ResetDatabaseAsync();
 
         const int termMonths = 12;
-        const decimal amount = 1200m;
-        const decimal paymentAmount = 100m;
 
-        var paymentDate = _startDate.AddMonths(1);
+        var application = LoanApplicationBuilder
+            .Approved()
+            
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
 
-        var application = TestDataFactory.CreateApprovedApplication(
-            _createdAt,
-            _submittedAt,
-            _approvedAt,
-            requestedAmount: amount,
-            termMonths: termMonths);
-
-        var contract = TestDataFactory.CreateContractWithPaymentFromApprovedApplication(
-            application,
-            _startDate,
-            paymentAmount,
-            paymentDate);
+        var contract = LoanContractBuilder
+            .Active()
+            .WithPayment(TestDates.PaymentEffectiveDate, 10_000m, TestTime.PaymentRecordedAt)
+            .WithApplication(application)
+            .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
         {

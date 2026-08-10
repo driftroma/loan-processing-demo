@@ -6,7 +6,7 @@ using LoanProcessing.Api.Contracts.LoanApplications.Enums;
 using LoanProcessing.Api.Tests.Factories;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Infrastructure.Persistence;
-using LoanProcessing.Testing;
+using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

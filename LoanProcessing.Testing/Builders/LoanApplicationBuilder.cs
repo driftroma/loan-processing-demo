@@ -2,7 +2,7 @@
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Testing.Common;
 
-namespace LoanProcessing.Testing;
+namespace LoanProcessing.Testing.Builders;
 
 public sealed class LoanApplicationBuilder
 {
