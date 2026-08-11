@@ -72,6 +72,7 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         body.TermMonths.Should().Be(12);
         body.RequestedAmount.Should().Be(100_000m);
         body.Status.Should().Be(LoanApplicationStatusResponse.Draft);
+        body.CreatedAt.Should().Be(applicationDto.CreatedAt);
 
         _factory.LoanApplicationHandlerMock.Verify(
             handler => handler.GetLoanApplicationByIdAsync(
@@ -172,7 +173,10 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         body.Items.Select(item => item.Id)
             .Should()
             .Equal(firstId, secondId);
-
+        body.Items.Should().SatisfyRespectively(
+            first => first.CreatedAt.Should().Be(items[0].CreatedAt),
+            second => second.CreatedAt.Should().Be(items[1].CreatedAt));
+        
         _factory.LoanApplicationHandlerMock.VerifyAll();
     }
     

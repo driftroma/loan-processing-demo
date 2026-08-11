@@ -1,6 +1,5 @@
 ﻿using LoanProcessing.Common;
 using LoanProcessing.Domain.Contracts;
-using LoanProcessing.Testing;
 using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
 
@@ -9,10 +8,14 @@ namespace LoanProcessing.Domain.Tests;
 
 public class LoanContractTests
 {
-    static readonly DateOnly StartDateContract = TestUtils.UtcDateOnly(2020, 02, 10);
-    const int TermMonth = 60;
-    const decimal RequestAmount = 100_000m;
-    
+    public static IEnumerable<object[]> BoundaryDates => new List<object[]>
+    {
+        new object[] { new DateOnly(2023, 1, 31) },  
+        new object[] { new DateOnly(2024, 02, 29) }, // високосный  
+        new object[] { new DateOnly(2023, 11, 30) }, 
+        new object[] { new DateOnly(2023, 7, 15) }  
+    };
+
     #region CreateContract
      [Fact]
     public void CreateFromApprovedApplication_Should_CreateActiveContract()
@@ -147,8 +150,9 @@ public class LoanContractTests
             installmentNumbers);
     }
     
-    [Fact]
-    public void CreateFromApprovedApplication_Should_CreateDueDatesMonthlyAfterStartDate()
+    [Theory]
+    [MemberData(nameof(BoundaryDates))]
+    public void CreateFromApprovedApplication_Should_CreateDueDatesMonthlyAfterStartDate(DateOnly startDate)
     {
         var loanApplication = LoanApplicationBuilder
             .Approved()
@@ -159,16 +163,21 @@ public class LoanContractTests
         var result = LoanContract.CreateFromApprovedApplication(loanApplication,TestDates.ContractStartDate);
         Assert.True(result.IsSuccess);
 
-        var loanContract = result.Value!;
+        var contract = result.Value!;
         
-        Assert.Equal(LoanContractStatus.Active, loanContract.Status);
-        Assert.Equal(loanApplication.TermMonths, loanContract.ScheduleItems.Count);
-        DateOnly[] dueDates = loanContract.ScheduleItems.Select(x => x.DueDate).ToArray();
-        for (int i = 1; i < loanApplication.TermMonths; i++)
+        Assert.Equal(LoanContractStatus.Active, contract.Status);
+        Assert.Equal(loanApplication.TermMonths, contract.ScheduleItems.Count);
+
+        for (var installmentNumber = 1;
+             installmentNumber <= loanApplication.TermMonths;
+             installmentNumber++)
         {
-            // Сравниваем текущий элемент с предыдущим
-            Assert.True(dueDates[i - 1].AddMonths(1) == dueDates[i],
-            $"Ошибка на индексе {i}: Даты платежей должный отличаться ровно на 1 месяц. {dueDates[i]} , {dueDates[i - 1]} " );
+            var item = contract.ScheduleItems.Single(
+                x => x.InstallmentNumber == installmentNumber);
+
+            Assert.Equal(
+                contract.StartDate.AddMonths(installmentNumber),
+                item.DueDate);
         }
     }
     
@@ -521,6 +530,24 @@ public class LoanContractTests
     }
     
     [Fact]
+    public void RegisterPayment_ShouldFail_WhenRecordedAtIsDefault()
+    {
+        var contract = LoanContractBuilder
+            .Active()
+            .WithRequestedAmount(12_000m)
+            .Build();
+
+        var result = contract.RegisterPayment(
+            contract.StartDate,
+            100m,
+            default);
+
+        Assert.True(result.IsFailed);
+        Assert.Equal(PaymentErrors.PaymentRecordedAtEmpty.Code, result.Error!.Code);
+        Assert.Empty(contract.Payments);
+    }
+    
+    [Fact]
     public void RegisterPayment_ShouldNotIncrementVersion_WhenPaymentInvalid()
     {
         var contract = LoanContractBuilder
@@ -529,7 +556,7 @@ public class LoanContractTests
             .Build();
 
         var initialVersion = contract.Version;
-        var effectiveDate = StartDateContract.AddDays(1);
+        var effectiveDate = TestDates.PaymentEffectiveDate.AddDays(1);
         var result = contract.RegisterPayment(
             effectiveDate,
             -1000m,

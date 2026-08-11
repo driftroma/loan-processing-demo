@@ -138,6 +138,7 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
         result.ApprovedAt.Should().BeNull();
         result.RejectedAt.Should().BeNull();
         result.RejectionReason.Should().BeNull();
+        result.CreatedAt.Should().Be(loanApplication.CreatedAt);
         result.Status.Should().Be(LoanApplicationStatusResponse.Draft);
     }
     

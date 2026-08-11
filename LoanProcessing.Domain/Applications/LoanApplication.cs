@@ -82,6 +82,13 @@ public class LoanApplication
         {
             return Result<LoanApplication>.Failed(LoanApplicationErrors.CreatedAtEmpty);
         }
+        
+        if (createdAt.Offset != TimeSpan.Zero)
+        {
+            return Result<LoanApplication>.Failed(
+                LoanApplicationErrors.CreatedAtMustBeUtc);
+        }
+        
         var application = new LoanApplication(
             borrowerId,
             termMonths,
@@ -112,6 +119,13 @@ public class LoanApplication
         {
             return Result.Failed(LoanApplicationErrors.SubmittedAtInvalid);
         }
+        
+        if (submittedAt.Offset != TimeSpan.Zero)
+        {
+            return Result.Failed(
+                LoanApplicationErrors.CreatedAtMustBeUtc);
+        }
+        
         Status = LoanApplicationStatus.Submitted;
         SubmittedAt = submittedAt;
         IncrementVersion();
@@ -143,6 +157,12 @@ public class LoanApplication
             return Result.Failed(LoanApplicationErrors.RejectedAtInvalid);
         }
         
+        if (rejectedAt.Offset != TimeSpan.Zero)
+        {
+            return Result.Failed(
+                LoanApplicationErrors.CreatedAtMustBeUtc);
+        }
+        
         Status = LoanApplicationStatus.Rejected;
         RejectedAt = rejectedAt;
         RejectionReason = reason;
@@ -165,6 +185,13 @@ public class LoanApplication
         {
             return Result.Failed(LoanApplicationErrors.ApprovedAtInvalid);
         }
+        
+        if (approvedAt.Offset != TimeSpan.Zero)
+        {
+            return Result.Failed(
+                LoanApplicationErrors.CreatedAtMustBeUtc);
+        }
+        
         Status = LoanApplicationStatus.Approved;
         ApprovedAt = approvedAt;
         IncrementVersion();

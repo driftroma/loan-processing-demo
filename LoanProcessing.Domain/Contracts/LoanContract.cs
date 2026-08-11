@@ -196,6 +196,11 @@ public class LoanContract
         {
             return Result.Failed(LoanErrors.LoanContractClosedDateEarlierLastPaymentDate);
         }
+        if (closeDate.Offset != TimeSpan.Zero)
+        {
+            return Result.Failed(
+                LoanErrors.CreatedAtMustBeUtc);
+        }
         Status = LoanContractStatus.Closed;
         CloseDate = closeDate;
         IncrementVersion();
@@ -239,6 +244,17 @@ public class LoanContract
         if (amount > RemainingAmount)
         {
             return Result.Failed(PaymentErrors.PaymentAmountIsGreaterThanRemainingAmount);
+        }
+        
+        if (recordedAt == default)
+        {
+            return Result.Failed(PaymentErrors.PaymentRecordedAtEmpty);
+        }
+        
+        if (recordedAt.Offset != TimeSpan.Zero)
+        {
+            return Result.Failed(
+                LoanErrors.CreatedAtMustBeUtc);
         }
         
         var payment = new Payment(Id, effectiveDate, amount, recordedAt);

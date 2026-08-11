@@ -23,7 +23,7 @@ public class LoanApplicationHandlerTests
         //arrange
         var repository = new FakeLoanApplicationRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var fakeClock = new FakeClock(TestTime.ApprovedAt);
+        var fakeClock = new FakeClock(TestTime.CreatedAt);
 
         var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
 
@@ -44,6 +44,9 @@ public class LoanApplicationHandlerTests
         Assert.Equal(command.TermMonths, application.TermMonths);
         Assert.Equal(command.RequestedAmount, application.RequestedAmount);
         Assert.Equal(LoanApplicationStatus.Draft, application.Status);
+        Assert.Equal(fakeClock.UtcNow, application.CreatedAt);
+        Assert.Equal(command.IdempotencyKey, application.IdempotencyKey);
+        Assert.Equal(0, application.Version);
         Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
     
