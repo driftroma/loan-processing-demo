@@ -1,3 +1,4 @@
+using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -46,5 +47,11 @@ public class LoanContractConfiguration : IEntityTypeConfiguration<LoanContract>
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(x => x.ScheduleItems)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
+        
+        builder
+            .HasOne<LoanApplication>()
+            .WithOne()
+            .HasForeignKey<LoanContract>(x => x.LoanApplicationId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -169,6 +169,15 @@ namespace LoanProcessing.Infrastructure.Migrations
                     b.ToTable("payment_schedule_items", "loans");
                 });
 
+            modelBuilder.Entity("LoanProcessing.Domain.Contracts.LoanContract", b =>
+                {
+                    b.HasOne("LoanProcessing.Domain.Applications.LoanApplication", null)
+                        .WithOne()
+                        .HasForeignKey("LoanProcessing.Domain.Contracts.LoanContract", "LoanApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LoanProcessing.Domain.Contracts.Payment", b =>
                 {
                     b.HasOne("LoanProcessing.Domain.Contracts.LoanContract", null)
