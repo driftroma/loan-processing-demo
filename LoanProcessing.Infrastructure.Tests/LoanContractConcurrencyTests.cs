@@ -18,14 +18,17 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
     {
         // Arrange
         await _fixture.ResetDatabaseAsync();
-
-        var contract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();   
+        var contract = LoanContractBuilder
+            .Active(application)
             .Build();
 
         await using (var seed = _fixture.CreateDbContext())
         {
+            seed.LoanApplications.Add(application);
             seed.LoanContracts.Add(contract);
             await seed.SaveChangesAsync();
         }
@@ -42,9 +45,7 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
             .Include(x => x.ScheduleItems)
             .Include(x => x.Payments)
             .SingleAsync(x => x.Id == contract.Id);
-
-        var paymentDate = contract1.StartDate.AddDays(1);
-
+        
         var paymentAmount1 = contract1.RemainingAmount;
         var paymentAmount2 = contract2.RemainingAmount;
 

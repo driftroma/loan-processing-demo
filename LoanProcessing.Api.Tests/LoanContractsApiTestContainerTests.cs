@@ -117,9 +117,7 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
         }
         
         var loanContract =  LoanContractBuilder
-            .Active()
-            .WithApplication(loanApplication)
-            .WithRequestedAmount(loanApplication.RequestedAmount)
+            .Active(loanApplication)
             .Build();
         
         using (var scope = Factory.Services.CreateScope())
@@ -132,10 +130,8 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
             await dbContext.SaveChangesAsync();
         }
         
-        var paymentDate = TestDates.ContractStartDate;
-
         var paymentRequest = new RegisterPaymentRequest(
-            PaymentDate: paymentDate.AddDays(1),
+            PaymentDate: TestDates.ContractStartDate.AddDays(1),
             Amount: 1000m);
 
         // Act
@@ -159,12 +155,14 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
             .GetRequiredService<LoanProcessingDbContext>();
 
         var savedContract = await assertDbContext.Set<LoanContract>()
+            .AsNoTracking()
             .Include(x => x.Payments)
+            .Include(x => x.ScheduleItems)
             .SingleAsync(x => x.Id == loanContract.Id);
 
         savedContract.Payments.Should().ContainSingle();
         savedContract.TotalPaymentsAmount.Should().Be(1000m);
-        savedContract.RemainingAmount.Should().Be(0m);
+        savedContract.RemainingAmount.Should().Be(loanContract.Amount - 1000m);
         
         var conflictResponse = responses.Single(
             x => x.StatusCode == HttpStatusCode.Conflict);

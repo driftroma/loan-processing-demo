@@ -19,7 +19,7 @@ public class UnitOfWorkTests
     [Fact]
     public async Task SaveChangesAsync_ShouldReturnConflict_WhenLoanApplicationAlreadyHasContract()
     {
-        // arrange
+        // Arrange
         await _fixture.ResetDatabaseAsync();
 
         var application = LoanApplicationBuilder
@@ -28,33 +28,34 @@ public class UnitOfWorkTests
             .WithSubmittedAt(TestTime.SubmittedAt)
             .WithApprovedAt(TestTime.ApprovedAt)
             .Build();
-
+    
         var firstContract = LoanContractBuilder
-            .Active()
-            .WithApplication(application)
+            .Active(application)
             .Build();
 
         var secondContract = LoanContractBuilder
-            .Active()
-            .WithApplication(application)
+            .Active(application)
             .WithStartDate(TestDates.ContractStartDate.AddDays(1))
             .Build();
 
-        await using var dbContext = _fixture.CreateDbContext();
+        // 1. Сохраняем заявку и первый контракт в одном контексте
+        await using (var seedContext = _fixture.CreateDbContext())
+        {
+            seedContext.LoanApplications.Add(application);
+            seedContext.LoanContracts.Add(firstContract);
+            await seedContext.SaveChangesAsync();
+        } // Контекст уничтожается, Change Tracker чист
 
-        dbContext.LoanApplications.Add(application);
-        dbContext.LoanContracts.Add(firstContract);
+        // 2. Во втором (чистом) контексте добавляем только второй контракт
+        await using var actContext = _fixture.CreateDbContext();
+        actContext.LoanContracts.Add(secondContract);
+    
+        var unitOfWork = new UnitOfWork(actContext);
 
-        await dbContext.SaveChangesAsync();
-
-        dbContext.LoanContracts.Add(secondContract);
-
-        var unitOfWork = new UnitOfWork(dbContext);
-
-        // act
+        // Act
         var result = await unitOfWork.SaveChangesAsync();
 
-        // assert
+        // Assert
         Assert.True(result.IsFailed);
 
         Assert.Equal(

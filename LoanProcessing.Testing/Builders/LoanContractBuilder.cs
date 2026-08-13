@@ -8,19 +8,9 @@ namespace LoanProcessing.Testing.Builders;
 public sealed class LoanContractBuilder
 {
     private readonly TargetState _targetState;
-
-    private LoanApplication? _application;
+    private readonly LoanApplication _application;
 
     private DateOnly _startDate = TestDates.ContractStartDate;
-
-    private Guid _borrowerId = Guid.NewGuid();
-    private int _termMonths = 12;
-    private decimal _requestedAmount = 100_000m;
-    private string _idempotencyKey = $"test-{Guid.NewGuid():N}";
-
-    private DateTimeOffset _applicationCreatedAt = TestTime.CreatedAt;
-    private DateTimeOffset _applicationSubmittedAt = TestTime.SubmittedAt;
-    private DateTimeOffset _applicationApprovedAt = TestTime.ApprovedAt;
 
     private DateOnly _fullPaymentEffectiveDate =
         TestDates.PaymentEffectiveDate;
@@ -33,83 +23,44 @@ public sealed class LoanContractBuilder
 
     private readonly List<PaymentSeed> _payments = [];
 
-    private LoanContractBuilder(TargetState targetState)
-    {
-        _targetState = targetState;
-    }
-
-    public static LoanContractBuilder Active()
-    {
-        return new LoanContractBuilder(TargetState.Active);
-    }
-
-    public static LoanContractBuilder FullyPaid()
-    {
-        return new LoanContractBuilder(TargetState.FullyPaid);
-    }
-
-    public static LoanContractBuilder Closed()
-    {
-        return new LoanContractBuilder(TargetState.Closed);
-    }
-
-    public LoanContractBuilder WithApplication(
+    private LoanContractBuilder(
+        TargetState targetState,
         LoanApplication application)
     {
-        _application = application;
-        return this;
+        _targetState = targetState;
+        _application = application
+            ?? throw new ArgumentNullException(nameof(application));
     }
 
-    public LoanContractBuilder WithStartDate(DateOnly startDate)
+    public static LoanContractBuilder Active(
+        LoanApplication application)
+    {
+        return new LoanContractBuilder(
+            TargetState.Active,
+            application);
+    }
+
+    public static LoanContractBuilder FullyPaid(
+        LoanApplication application)
+    {
+        return new LoanContractBuilder(
+            TargetState.FullyPaid,
+            application);
+    }
+
+    public static LoanContractBuilder Closed(
+        LoanApplication application)
+    {
+        return new LoanContractBuilder(
+            TargetState.Closed,
+            application);
+    }
+
+    public LoanContractBuilder WithStartDate(
+        DateOnly startDate)
     {
         _startDate = startDate;
-        return this;
-    }
 
-    public LoanContractBuilder WithBorrowerId(Guid borrowerId)
-    {
-        _borrowerId = borrowerId;
-        return this;
-    }
-
-    public LoanContractBuilder WithTermMonths(int termMonths)
-    {
-        _termMonths = termMonths;
-        return this;
-    }
-
-    public LoanContractBuilder WithRequestedAmount(
-        decimal requestedAmount)
-    {
-        _requestedAmount = requestedAmount;
-        return this;
-    }
-
-    public LoanContractBuilder WithIdempotencyKey(
-        string idempotencyKey)
-    {
-        _idempotencyKey = idempotencyKey;
-        return this;
-    }
-
-    public LoanContractBuilder WithApplicationCreatedAt(
-        DateTimeOffset createdAt)
-    {
-        _applicationCreatedAt = createdAt;
-        return this;
-    }
-
-    public LoanContractBuilder WithApplicationSubmittedAt(
-        DateTimeOffset submittedAt)
-    {
-        _applicationSubmittedAt = submittedAt;
-        return this;
-    }
-
-    public LoanContractBuilder WithApplicationApprovedAt(
-        DateTimeOffset approvedAt)
-    {
-        _applicationApprovedAt = approvedAt;
         return this;
     }
 
@@ -141,17 +92,15 @@ public sealed class LoanContractBuilder
         DateTimeOffset closedAt)
     {
         _closedAt = closedAt;
+
         return this;
     }
 
     public LoanContract Build()
     {
-        var application = _application
-            ?? BuildApprovedApplication();
-
         var contractResult =
             LoanContract.CreateFromApprovedApplication(
-                application,
+                _application,
                 _startDate);
 
         var contract = GetValueOrThrow(
@@ -194,21 +143,8 @@ public sealed class LoanContractBuilder
         }
     }
 
-    private LoanApplication BuildApprovedApplication()
-    {
-        return LoanApplicationBuilder
-            .Approved()
-            .WithBorrowerId(_borrowerId)
-            .WithTermMonths(_termMonths)
-            .WithRequestedAmount(_requestedAmount)
-            .WithIdempotencyKey(_idempotencyKey)
-            .WithCreatedAt(_applicationCreatedAt)
-            .WithSubmittedAt(_applicationSubmittedAt)
-            .WithApprovedAt(_applicationApprovedAt)
-            .Build();
-    }
-
-    private void PayRemainingAmount(LoanContract contract)
+    private void PayRemainingAmount(
+        LoanContract contract)
     {
         if (contract.RemainingAmount == 0)
         {

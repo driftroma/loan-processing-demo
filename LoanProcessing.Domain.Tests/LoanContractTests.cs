@@ -362,9 +362,13 @@ public class LoanContractTests
     {
         var amount = 1000;
         
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();
+        
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount,TestTime.PaymentRecordedAt);
         
@@ -383,9 +387,12 @@ public class LoanContractTests
     public void RegisterPayment_ShouldFail_WhenContractIsClosed()
     {
         var amount = 100000;
-        var loanContract = LoanContractBuilder
-            .Closed()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();        
+        var loanContract = LoanContractBuilder
+            .Closed(application)
             .Build();
         
         var resultPayment = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount, TestTime.PaymentRecordedAt);
@@ -400,9 +407,12 @@ public class LoanContractTests
     {
         var amount = 100000;
         DateOnly paymentDate = default;
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount, TestTime.PaymentRecordedAt);
    
@@ -417,9 +427,12 @@ public class LoanContractTests
     {
         var amount = 100000;
         DateOnly paymentDate = TestDates.ContractStartDate.AddDays(-1);
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount, TestTime.PaymentRecordedAt);
    
@@ -434,9 +447,12 @@ public class LoanContractTests
     {
         var amount = 0;
         DateOnly paymentDate = TestDates.PaymentEffectiveDate;
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount, TestTime.PaymentRecordedAt);
    
@@ -450,9 +466,12 @@ public class LoanContractTests
     public void RegisterPayment_ShouldFail_WhenAmountIsNegative()
     {
         var amount = -100;
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         var resultPayment = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount, TestTime.PaymentRecordedAt);
    
@@ -467,9 +486,12 @@ public class LoanContractTests
     {
         var amount = 200000;
         DateOnly paymentDate = TestDates.PaymentEffectiveDate;
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         var resultPayment = loanContract.RegisterPayment(paymentDate, amount, TestTime.PaymentRecordedAt);
    
@@ -486,9 +508,12 @@ public class LoanContractTests
         var paymentAmount = 10000;
         var remainingAmount  = requestedAmount - paymentAmount;
         DateOnly paymentDate =TestDates.ContractStartDate.AddDays(1);
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithRequestedAmount(12_000m)
+            .Build();      
         var loanContract = LoanContractBuilder
-            .Active()
-            .WithRequestedAmount(requestedAmount)
+            .Active(application)
             .Build();
         var resultPayment = loanContract.RegisterPayment(paymentDate, paymentAmount, TestTime.PaymentRecordedAt);
    
@@ -499,9 +524,12 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_ShouldFail_WhenLoanIsFullyPaidButNotClosed()
     {
-        var loanContract = LoanContractBuilder
-            .FullyPaid()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .FullyPaid(application)
             .Build();
         var result = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, 1, TestTime.PaymentRecordedAt.AddDays(1));
 
@@ -513,9 +541,12 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_ShouldIncrementVersion()
     {
-        var contract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var contract = LoanContractBuilder
+            .Active(application)
             .Build();
 
         var initialVersion = contract.Version;
@@ -532,9 +563,12 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_ShouldFail_WhenRecordedAtIsDefault()
     {
-        var contract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var contract = LoanContractBuilder
+            .Active(application)
             .Build();
 
         var result = contract.RegisterPayment(
@@ -550,9 +584,13 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_ShouldNotIncrementVersion_WhenPaymentInvalid()
     {
-        var contract = LoanContractBuilder
-            .Active()
+        
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var contract = LoanContractBuilder
+            .Active(application)
             .Build();
 
         var initialVersion = contract.Version;
@@ -569,9 +607,12 @@ public class LoanContractTests
     [Fact]
     public void CloseLoanContract_ShouldIncrementVersion()
     {
-        var contract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var contract = LoanContractBuilder
+            .Active(application)
             .Build();
         var effectiveDate = contract.StartDate.AddDays(1);
         contract.RegisterPayment(
@@ -596,9 +637,12 @@ public class LoanContractTests
     public void DebtOn_ShouldBeZero_BeforeFirstDueDate()
     {
         DateOnly debtDate = TestDates.ContractStartDate.AddDays(1);
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         var result = loanContract.DebtOn(debtDate);
         Assert.True(result.IsSuccess);
@@ -609,9 +653,12 @@ public class LoanContractTests
     [Fact]
     public void DebtOn_ShouldEqualDueAmount_WhenNoPaymentsAndFirstPaymentIsDue()
     {
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         var result = loanContract.DebtOn(scheduleItem.DueDate);
@@ -624,9 +671,12 @@ public class LoanContractTests
     public void DebtOn_ShouldDecrease_WhenPaymentRegisteredBeforeDate()
     {
         const int amount = 1000;
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         var effectiveDate = scheduleItem.DueDate.AddDays(-10);
@@ -641,9 +691,12 @@ public class LoanContractTests
     public void DebtOn_ShouldIgnorePaymentsAfterGivenDate()
     {
         const int amount = 1000;
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
@@ -658,9 +711,12 @@ public class LoanContractTests
     [Fact]
     public void DebtOn_ShouldIgnoreScheduleItemsAfterGivenDate()
     {
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         var scheduleItemFirst = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         var scheduleItemSecond = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 2);
@@ -675,9 +731,12 @@ public class LoanContractTests
     public void DebtOn_ShouldCarryAdvancePaymentToNextDueDate()
     {
         const int amount = 2000;
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         var scheduleItemNext = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 2);
@@ -697,9 +756,12 @@ public class LoanContractTests
     [Fact]
     public void DebtOn_ShouldFail_WhenDateIsDefault()
     {
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
 
         var result = loanContract.DebtOn(default);
@@ -712,9 +774,12 @@ public class LoanContractTests
     [Fact]
     public void DebtOn_ShouldIncludeAllDueScheduleItems_WhenNoPaymentsWereMade()
     {
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         var scheduleItemFirst = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         var scheduleItemSecond = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 2);
@@ -732,9 +797,12 @@ public class LoanContractTests
     [Fact]
     public void CloseLoanContract_ShouldFail_WhenContractHasRemainingAmount()
     {
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .WithPayment(TestDates.PaymentEffectiveDate, 10_000m, TestTime.PaymentRecordedAt)
             .Build();
 
@@ -750,9 +818,12 @@ public class LoanContractTests
     [Fact]
     public void CloseLoanContract_ShouldClose_WhenFullyPaid()
     {
-        var loanContract = LoanContractBuilder
-            .FullyPaid()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .FullyPaid(application)
             .Build();
         var resultCloseContract = loanContract.CloseLoanContract(TestTime.ClosedAt);
    
@@ -765,9 +836,12 @@ public class LoanContractTests
     public void CloseLoanContract_ShouldFail_WhenAlreadyClosed()
     {
         var amount = 100000;
-        var loanContract = LoanContractBuilder
-            .Closed()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();      
+        var loanContract = LoanContractBuilder
+            .Closed(application)
             .Build();
 
         var againTryCloseContract = loanContract.CloseLoanContract(TestTime.ClosedAt.AddDays(1));
@@ -782,9 +856,12 @@ public class LoanContractTests
     [Fact]
     public void CloseLoanContract_ShouldFail_WhenCloseDateBeforeStartDate()
     {
-        var loanContract = LoanContractBuilder
-            .FullyPaid()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();   
+        var loanContract = LoanContractBuilder
+            .FullyPaid(application)
             .Build();
 
         var resultCloseContract = loanContract.CloseLoanContract(TestTime.CreatedAt.AddDays(-1));
@@ -801,9 +878,12 @@ public class LoanContractTests
     public void CloseLoanContract_ShouldFail_WhenCloseDateIsDefault()
     {
         DateTimeOffset closedDate = default;
-        var loanContract = LoanContractBuilder
-            .FullyPaid()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();   
+        var loanContract = LoanContractBuilder
+            .FullyPaid(application)
             .Build();
 
         var resultCloseContract = loanContract.CloseLoanContract(closedDate);
@@ -820,9 +900,12 @@ public class LoanContractTests
     public void CloseLoanContract_ShouldFail_WhenCloseDateBeforeLastPaymentDate()
     {
         var amount = 12_000m;
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(amount)
+            .Build();   
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
 
         var paymentDate = TestDates.ContractStartDate.AddMonths(2);

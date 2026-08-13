@@ -264,9 +264,13 @@ public class LoanContractHandlerTests
     public void RegisterPayment_WithValidArguments_AddsPayment()
     {
         // Arrange
-        var contract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(100_000m)
+            .Build();
+        
+        var contract = LoanContractBuilder
+            .Active(application)
             .Build();
 
         var effectiveDate = TestDates.PaymentEffectiveDate;
@@ -294,9 +298,14 @@ public class LoanContractHandlerTests
     public void RegisterPayment_WithFullyPaid_AddsPayment()
     {
         // Arrange
-        var contract = LoanContractBuilder
-            .Active()
+        
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(100_000m)
+            .Build();
+        
+        var contract = LoanContractBuilder
+            .Active(application)
             .Build();
 
         var effectiveDate = TestDates.PaymentEffectiveDate;
@@ -362,10 +371,14 @@ public class LoanContractHandlerTests
             unitOfWork,
             clock);
         const decimal paymentAmount = -1000;
-
-        var loanContract = LoanContractBuilder
-            .Active()
+        
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(100_000m)
+            .Build();
+        
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         
         var registerPaymentCommand = new RegisterPaymentCommand(
@@ -402,9 +415,13 @@ public class LoanContractHandlerTests
             unitOfWork,
             clock);
         
-        var loanContract  = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(100_000m)
+            .Build();
+        
+        var loanContract  = LoanContractBuilder
+            .Active(application)
             .Build();
         
         var firstScheduleItem = loanContract!.ScheduleItems.First();
@@ -459,10 +476,14 @@ public class LoanContractHandlerTests
             applicationRepository,
             unitOfWork,
             clock);
-
-        var loanContract = LoanContractBuilder
-            .Active()
+        
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(100_000m)
+            .Build();
+        
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         
         await contractRepository.AddAsync(loanContract);
@@ -496,10 +517,14 @@ public class LoanContractHandlerTests
             loanApplicationRepository,
             unitOfWork,
             clock);
-
-        var loanContract = LoanContractBuilder
-            .FullyPaid()
+        
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();
+        
+        var loanContract = LoanContractBuilder
+            .FullyPaid(application)
             .Build();
         
         var closeContractCommand = new CloseLoanContractCommand(
@@ -531,9 +556,13 @@ public class LoanContractHandlerTests
             unitOfWork,
             clock);
        
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(12_000m)
+            .Build();
+        
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .WithPayment(TestDates.PaymentEffectiveDate, 10_000m, TestTime.PaymentRecordedAt)
             .Build();
         var closeContractCommand = new CloseLoanContractCommand(
@@ -592,10 +621,13 @@ public class LoanContractHandlerTests
             loanApplicationRepository,
             unitOfWork,
             clock);
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithRequestedAmount(100_000m)
+            .Build();
         
         var loanContract = LoanContractBuilder
-            .Active()
-            .WithRequestedAmount(100_000m)
+            .Active(application)
             .Build();
         
         Assert.NotNull(loanContract);
@@ -654,9 +686,13 @@ public class LoanContractHandlerTests
             unitOfWork,
             clock);
         
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(100_000m)
+            .Build();
+        
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         
         Assert.NotNull(loanContract);
@@ -697,9 +733,13 @@ public class LoanContractHandlerTests
             unitOfWork,
             clock);
         
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(100_000m)
+            .Build();
+        
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         
         Assert.NotNull(loanContract);
@@ -735,9 +775,13 @@ public class LoanContractHandlerTests
             unitOfWork,
             clock);
         
-        var loanContract = LoanContractBuilder
-            .Active()
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(100_000m)
+            .Build();
+        
+        var loanContract = LoanContractBuilder
+            .Active(application)
             .Build();
         
         Assert.NotNull(loanContract);
@@ -768,34 +812,36 @@ public class LoanContractHandlerTests
             unitOfWork,
             clock);
         var startDate = TestDates.ContractStartDate;
-        var first = LoanContractBuilder
-            .Active()
+        
+        var application = LoanApplicationBuilder
+            .Approved()
             .WithRequestedAmount(100_000m)
+            .Build();
+        
+        var first = LoanContractBuilder
+            .Active(application)
             .WithStartDate(TestDates.ContractStartDate)
             .Build();
             
            
         var second = LoanContractBuilder
-            .Active()
-            .WithRequestedAmount(100_000m)
+            .Active(application)
             .WithStartDate(startDate.AddDays(2))
             .Build();
         
+        
         var third = LoanContractBuilder
-            .Active()
-            .WithRequestedAmount(100_000m)
+            .Active(application)
             .WithStartDate(startDate.AddDays(3))
             .Build();
         
         var fourth = LoanContractBuilder
-            .Active()
-            .WithRequestedAmount(100_000m)
+            .Active(application)
             .WithStartDate(startDate.AddDays(4))
             .Build();
         
         var fifth = LoanContractBuilder
-            .Active()
-            .WithRequestedAmount(100_000m)
+            .Active(application)
             .WithStartDate(startDate.AddDays(5))
             .Build();
 

@@ -32,8 +32,7 @@ public class LoanContractRepositoryTests
               .Build();
 
         var contract = LoanContractBuilder
-            .Active()
-            .WithApplication(application)
+            .Active(application)
             .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
@@ -94,9 +93,8 @@ public class LoanContractRepositoryTests
             .Build();
 
         var contract = LoanContractBuilder
-            .Active()
+            .Active(application)
             .WithPayment(TestDates.PaymentEffectiveDate, paymentAmount, TestTime.PaymentRecordedAt)
-            .WithApplication(application)
             .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
@@ -150,9 +148,8 @@ public class LoanContractRepositoryTests
             .Build();
 
         var contract = LoanContractBuilder
-            .Active()
+            .Active(application)
             .WithPayment(TestDates.PaymentEffectiveDate, paymentAmount, TestTime.PaymentRecordedAt)
-            .WithApplication(application)
             .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
@@ -206,9 +203,8 @@ public class LoanContractRepositoryTests
             .Build();
 
         var contract = LoanContractBuilder
-            .Active()
+            .Active(application)
             .WithPayment(TestDates.PaymentEffectiveDate, paymentAmount, TestTime.PaymentRecordedAt)
-            .WithApplication(application)
             .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
@@ -277,8 +273,7 @@ public class LoanContractRepositoryTests
             .Build();
 
         var contract = LoanContractBuilder
-            .Active()
-            .WithApplication(application)
+            .Active(application)
             .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
@@ -333,8 +328,7 @@ public class LoanContractRepositoryTests
             .Build();
 
         var contract = LoanContractBuilder
-            .Active()
-            .WithApplication(application)
+            .Active(application)
             .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
@@ -396,8 +390,7 @@ public class LoanContractRepositoryTests
             .Build();
 
         var contract = LoanContractBuilder
-            .Active()
-            .WithApplication(application)
+            .Active(application)
             .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
@@ -451,9 +444,8 @@ public class LoanContractRepositoryTests
             .Build();
 
         var contract = LoanContractBuilder
-            .Active()
+            .Active(application)
             .WithPayment(TestDates.PaymentEffectiveDate, 10_000m, TestTime.PaymentRecordedAt)
-            .WithApplication(application)
             .Build();
 
         await using (var dbContext = _fixture.CreateDbContext())
