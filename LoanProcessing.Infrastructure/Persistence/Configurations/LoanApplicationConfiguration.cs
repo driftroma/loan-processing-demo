@@ -1,4 +1,5 @@
 using LoanProcessing.Domain.Applications;
+using LoanProcessing.Domain.Limits;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

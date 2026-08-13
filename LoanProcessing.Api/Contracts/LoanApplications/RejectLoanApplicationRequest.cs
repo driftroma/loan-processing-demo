@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using LoanProcessing.Domain.Applications;
+using LoanProcessing.Domain.Limits;
 
 namespace LoanProcessing.Api.Contracts.LoanApplications;
 

@@ -1,4 +1,5 @@
 using LoanProcessing.Common;
+using LoanProcessing.Domain.Limits;
 using LoanProcessing.Domain.Rules;
 
 namespace LoanProcessing.Domain.Applications;
@@ -60,14 +61,14 @@ public class LoanApplication
         if (string.IsNullOrWhiteSpace(idempotencyKey))
             return Result<LoanApplication>.Failed(LoanApplicationErrors.IdempotencyKeyEmpty);
 
-        if (idempotencyKey.Length > 100)
+        if (idempotencyKey.Length > LoanApplicationLimits.IdempotencyKeyMaxLength)
             return Result<LoanApplication>.Failed(LoanApplicationErrors.IdempotencyKeyTooLong);
-        if (termMonths < 1)
+        if (termMonths is < LoanApplicationLimits.MinTermMonths or > LoanApplicationLimits.MaxTermMonths)
         {
             return Result<LoanApplication>.Failed(LoanApplicationErrors.TermMonthInvalid);
         }
 
-        if (requestedAmount <= 0)
+        if (requestedAmount is < LoanApplicationLimits.MinAmount or > LoanApplicationLimits.MaxAmount)
         {
             return Result<LoanApplication>.Failed(LoanApplicationErrors.RequestedAmountInvalid);
         }

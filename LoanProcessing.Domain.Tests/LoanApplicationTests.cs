@@ -1,5 +1,6 @@
 ﻿using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
+using LoanProcessing.Domain.Limits;
 using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
 
