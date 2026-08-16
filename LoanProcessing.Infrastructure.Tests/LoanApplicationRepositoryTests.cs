@@ -19,18 +19,44 @@ public class LoanApplicationRepositoryTests
 
     #region Queries
     [Fact]
-    public async Task LoanApplicationRepository_GetById_WhenApplicationDoesNotExist_ReturnsNull()
+    public async Task LoanApplicationRepository_GetById_WhenApplicationExist_LoanApplicationIsReturned()
     {
         // Arrange
         await _fixture.ResetDatabaseAsync();
+        var first = LoanApplicationBuilder.Draft().Build();
+        var target = LoanApplicationBuilder.Draft().Build();
 
         // Act
-        await using var assertDbContext = _fixture.CreateDbContext();
-        var repository = new LoanApplicationRepository(assertDbContext);
-        var loadedApplication = await repository.GetByIdAsync(Guid.Empty);
+        await using var dbContext = _fixture.CreateDbContext();
+        var repository = new LoanApplicationRepository(dbContext);
+        
+        dbContext.LoanApplications.AddRange(first, target);
+        await dbContext.SaveChangesAsync();
 
-        // Assert
-        Assert.Null(loadedApplication);
+        var loaded = await repository.GetByIdAsync(target.Id);
+
+        Assert.NotNull(loaded);
+        Assert.Equal(target.Id, loaded.Id);
+    }
+    
+    [Fact]
+    public async Task LoanApplicationRepository_GetById_WhenApplicationDoesNotExist_NullReturned()
+    {
+        // Arrange
+        await _fixture.ResetDatabaseAsync();
+        var firstApplication = LoanApplicationBuilder.Draft().Build();
+
+        // Act
+        await using var dbContext = _fixture.CreateDbContext();
+        dbContext.LoanApplications.Add(firstApplication);
+        var repository = new LoanApplicationRepository(dbContext);
+        
+        await dbContext.SaveChangesAsync();
+
+        var loaded =
+            await repository.GetByIdAsync(Guid.NewGuid());
+
+        Assert.Null(loaded);
     }
     
 

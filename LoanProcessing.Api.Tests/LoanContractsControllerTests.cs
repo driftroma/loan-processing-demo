@@ -7,6 +7,7 @@ using LoanProcessing.Api.Tests.Factories;
 using LoanProcessing.Application.Common;
 using LoanProcessing.Application.LoanContracts;
 using LoanProcessing.Common;
+using LoanProcessing.Testing.Common;
 using Moq;
 
 namespace LoanProcessing.Api.Tests;
@@ -118,6 +119,53 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
         response.Headers.Location.Should().NotBeNull();
         response.Headers.Location!.ToString()
             .Should().Contain(contractId.ToString());
+
+        _factory.LoanContractHandlerMock.VerifyAll();
+    }
+    
+    [Fact]
+    public async Task RegisterPayment_WhenConcurrencyConflictOccurs_Returns409()
+    {
+        // Arrange
+        var contractId = Guid.NewGuid();
+
+        var request = new RegisterPaymentRequest(
+            PaymentDate: TestDates.PaymentEffectiveDate,
+            Amount: 1_000m);
+
+        _factory.LoanContractHandlerMock
+            .Setup(x => x.RegisterPaymentAsync(
+                It.Is<RegisterPaymentCommand>(command =>
+                    command.LoanContractId == contractId &&
+                    command.EffectiveDate == request.PaymentDate &&
+                    command.Amount == request.Amount),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                Result.Failed(
+                    LoanErrors.LoanContractConcurrencyConflict));
+
+        using var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            $"/api/loan-contracts/{contractId}/payments",
+            request);
+
+        // Assert
+        response.StatusCode
+            .Should()
+            .Be(HttpStatusCode.Conflict);
+
+        var error = await response.Content
+            .ReadFromJsonAsync<ApiErrorResponse>();
+
+        error.Should().NotBeNull();
+
+        error!.Code.Should().Be(
+            LoanErrors.LoanContractConcurrencyConflict.Code);
+
+        error.Message.Should().Be(
+            LoanErrors.LoanContractConcurrencyConflict.Message);
 
         _factory.LoanContractHandlerMock.VerifyAll();
     }

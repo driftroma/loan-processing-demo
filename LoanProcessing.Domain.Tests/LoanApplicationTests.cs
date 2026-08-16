@@ -166,6 +166,25 @@ public class LoanApplicationTests
             result.Error.Type);
     }
     
+    [Fact]
+    public void Create_ShouldFail_WhenTimezoneIsNotZero()
+    {
+        // 1. Arrange
+        var requestAmount = 5000;
+        var createdAtTimeZonePlus3 = new DateTimeOffset(
+            2026, 1, 1, 10, 0, 0, 
+            new TimeSpan(3, 0, 0));
+        // 3. Act & Assert
+        var createApplicationResult = LoanApplication.Create(BorrowerId,
+            TermMonth, 
+            requestAmount,
+            createdAtTimeZonePlus3,
+            IdempotencyKey);
+        Assert.True(createApplicationResult.IsFailed);
+        Assert.Equal(LoanApplicationErrors.CreatedAtMustBeUtc.Code, createApplicationResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.CreatedAtMustBeUtc.Type, createApplicationResult.Error.Type);
+    }
+    
 
     #endregion
 
@@ -221,10 +240,11 @@ public class LoanApplicationTests
     {
         // 2. Act
         var loanApplication = LoanApplicationBuilder
-            .Draft()
+            .Submitted()
             .WithCreatedAt(TestTime.CreatedAt)
+            .WithCreatedAt(TestTime.SubmittedAt)
             .Build();
-        loanApplication.Submit(TestTime.SubmittedAt);
+        
         var submitTwoTimesResult = loanApplication.Submit(TestTime.SubmittedAt);
         
         // 3. Assert
@@ -296,6 +316,29 @@ public class LoanApplicationTests
     }
     
     [Fact]
+    public void Approve_ShouldFail_WhenTimeIsNotUtc()
+    {
+        // 1. Arrange
+        var createdAtTimeZonePlus3 = new DateTimeOffset(
+            2026, 1, 2, 18, 0, 0, 
+            new TimeSpan(3, 0, 0));
+        // 2. Act
+        var loanApplication = LoanApplicationBuilder
+            .Submitted()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .Build();
+
+        var approvedResult = loanApplication.Approve(createdAtTimeZonePlus3);
+        
+        
+        // 3. Assert
+        Assert.True(approvedResult.IsFailed);
+        Assert.Equal(LoanApplicationErrors.CreatedAtMustBeUtc.Code, approvedResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.CreatedAtMustBeUtc.Type, approvedResult.Error.Type);
+    }
+    
+    [Fact]
     public void Approve_ShouldFail_WhenApplicationIsDraft()
     {
         // 2. Act
@@ -312,6 +355,8 @@ public class LoanApplicationTests
         Assert.Null(loanApplication.ApprovedAt);
         Assert.Null(loanApplication.RejectedAt);
     }
+    
+    
     
     [Fact]
     public void Approve_ShouldFail_WhenApproveDateEarlySubmittedDate()
@@ -432,22 +477,27 @@ public class LoanApplicationTests
     [Fact]
     public void RejectedApplication_ShouldNotBeApproved()
     {
-        // 2. Act
-        var loanApplication = LoanApplicationBuilder
-            .Approved()
+        var application = LoanApplicationBuilder
+            .Rejected()
             .WithCreatedAt(TestTime.CreatedAt)
             .WithSubmittedAt(TestTime.SubmittedAt)
-            .WithApprovedAt(TestTime.ApprovedAt)
+            .WithRejectedAt(TestTime.RejectedAt)
+            .WithRejectionReason("reason")
             .Build();
 
-        var rejectResult = loanApplication.Reject(TestTime.RejectedAt,RejectionReason);
+        var result = application.Approve(
+            TestTime.RejectedAt.AddHours(1));
 
-        
-        // 3. Assert
-        Assert.True(rejectResult.IsFailed);
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            LoanApplicationErrors.CannotApproveNotSubmitted.Code,
+            result.Error!.Code);
 
-        Assert.Equal(LoanApplicationErrors.CannotRejectNotSubmitted.Code, rejectResult.Error.Code);
-        Assert.Equal(LoanApplicationErrors.CannotRejectNotSubmitted.Type, rejectResult.Error.Type);
+        Assert.Equal(
+            LoanApplicationStatus.Rejected,
+            application.Status);
+
+        Assert.Null(application.ApprovedAt);
     }
     
     [Fact]

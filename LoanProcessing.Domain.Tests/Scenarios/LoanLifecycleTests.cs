@@ -52,6 +52,8 @@ public class LoanLifecycleTests
         var createContractResult = LoanContract.CreateFromApprovedApplication(
             application,
             DateOnly.FromDateTime(startDate.UtcDateTime));
+        var markResult = application.MarkContractCreated();
+        Assert.True(markResult.IsSuccess);
 
         Assert.True(createContractResult.IsSuccess, createContractResult.Message);
 
@@ -94,5 +96,8 @@ public class LoanLifecycleTests
         Assert.True(closeResult.IsSuccess, closeResult.Message);
         Assert.Equal(LoanContractStatus.Closed, contract.Status);
         Assert.Equal(paymentDate, contract.CloseDate);
+        Assert.Equal(
+            LoanApplicationStatus.ContractCreated,
+            application.Status);
     }
 }

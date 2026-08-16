@@ -17,7 +17,7 @@ public class LoanContractTests
     };
 
     #region CreateContract
-     [Fact]
+    [Fact]
     public void CreateFromApprovedApplication_Should_CreateActiveContract()
     {
         var loanApplication = LoanApplicationBuilder
@@ -152,32 +152,33 @@ public class LoanContractTests
     
     [Theory]
     [MemberData(nameof(BoundaryDates))]
-    public void CreateFromApprovedApplication_Should_CreateDueDatesMonthlyAfterStartDate(DateOnly startDate)
+    public void CreateFromApprovedApplication_Should_CreateDueDatesMonthlyAfterStartDate(
+        DateOnly startDate)
     {
-        var loanApplication = LoanApplicationBuilder
+        var approvedAt = startDate
+            .AddDays(-1)
+            .ToUtcDateTimeOffset();
+
+        var application = LoanApplicationBuilder
             .Approved()
-            .WithCreatedAt(TestTime.CreatedAt)
-            .WithSubmittedAt(TestTime.SubmittedAt)
-            .WithApprovedAt(TestTime.ApprovedAt)
+            .WithCreatedAt(approvedAt.AddDays(-2))
+            .WithSubmittedAt(approvedAt.AddDays(-1))
+            .WithApprovedAt(approvedAt)
             .Build();
-        var result = LoanContract.CreateFromApprovedApplication(loanApplication,TestDates.ContractStartDate);
-        Assert.True(result.IsSuccess);
 
-        var contract = result.Value!;
-        
-        Assert.Equal(LoanContractStatus.Active, contract.Status);
-        Assert.Equal(loanApplication.TermMonths, contract.ScheduleItems.Count);
+        var result =
+            LoanContract.CreateFromApprovedApplication(
+                application,
+                startDate);
 
-        for (var installmentNumber = 1;
-             installmentNumber <= loanApplication.TermMonths;
-             installmentNumber++)
+        Assert.True(result.IsSuccess, result.Message);
+
+        for (var i = 1; i <= application.TermMonths; i++)
         {
-            var item = contract.ScheduleItems.Single(
-                x => x.InstallmentNumber == installmentNumber);
+            var item = result.Value!.ScheduleItems
+                .Single(x => x.InstallmentNumber == i);
 
-            Assert.Equal(
-                contract.StartDate.AddMonths(installmentNumber),
-                item.DueDate);
+            Assert.Equal(startDate.AddMonths(i), item.DueDate);
         }
     }
     
@@ -370,7 +371,8 @@ public class LoanContractTests
         var loanContract = LoanContractBuilder
             .Active(application)
             .Build();
-        loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount,TestTime.PaymentRecordedAt);
+        var result = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount,TestTime.PaymentRecordedAt);
+        Assert.True(result.IsSuccess, result.Message);
         
         Assert.NotNull(loanContract);
         Assert.NotEmpty(loanContract.Payments);
@@ -382,6 +384,27 @@ public class LoanContractTests
         Assert.Equal(loanContract.Id,payment.LoanContractId);
     }
     
+    [Fact]
+    public void RegisterPayment_Should_Fail_WhenRecordedAtIsNotUtc()
+    {
+        var amount = 1000;
+        
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithRequestedAmount(12_000m)
+            .Build();
+        
+        var loanContract = LoanContractBuilder
+            .Active(application)
+            .Build();
+        var createdAtTimeZonePlus3 = new DateTimeOffset(
+            2026, 1, 2, 18, 0, 0, 
+            new TimeSpan(3, 0, 0));
+        var result = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount, createdAtTimeZonePlus3);
+        Assert.True(result.IsFailed);
+        Assert.Equal(LoanErrors.CreatedAtMustBeUtc.Code, result.Error.Code);
+        Assert.Equal(LoanErrors.CreatedAtMustBeUtc.Type, result.Error.Type);
+    }
     
     [Fact]
     public void RegisterPayment_ShouldFail_WhenContractIsClosed()
@@ -701,11 +724,16 @@ public class LoanContractTests
         
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         var effectiveDate = scheduleItem.DueDate.AddDays(10);
-        loanContract.RegisterPayment(effectiveDate, amount, TestTime.CreatedAt.AddMonths(1).AddDays(10));
-        var result = loanContract.DebtOn(scheduleItem.DueDate);
-        Assert.True(result.IsSuccess);
-        var debtOn = result.Value;
-        Assert.Equal(scheduleItem.AmountDue,debtOn);
+        var registerResult =loanContract.RegisterPayment(effectiveDate, amount, TestTime.CreatedAt.AddMonths(1).AddDays(10));
+        Assert.True(registerResult.IsSuccess, registerResult.Message);
+
+        var payment = Assert.Single(loanContract.Payments);
+        Assert.Equal(effectiveDate, payment.EffectiveDate);
+
+        var debtResult = loanContract.DebtOn(scheduleItem.DueDate);
+
+        Assert.True(debtResult.IsSuccess);
+        Assert.Equal(scheduleItem.AmountDue, debtResult.Value);
     }
     
     [Fact]

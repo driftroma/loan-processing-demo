@@ -183,7 +183,7 @@ public class LoanContractRepositoryTests
         Assert.Equal(0 , debt);
     }
     
-     [Fact]
+    [Fact]
     public async Task LoanContractMapping_WhenContractIsLoaded_CollectionsAreReadOnlyOutsideButRestoredByEf()
     {
         // Arrange
@@ -248,8 +248,22 @@ public class LoanContractRepositoryTests
         Assert.Equal(firstDueDate, loadedPayment.EffectiveDate);
 
         // Коллекции read-only 
-        Assert.IsAssignableFrom<IReadOnlyCollection<Payment>>(loadedContract.Payments);
-        Assert.IsAssignableFrom<IReadOnlyCollection<PaymentScheduleItem>>(loadedContract.ScheduleItems);
+        var payments = Assert.IsAssignableFrom<ICollection<Payment>>(
+            loadedContract.Payments);
+
+        Assert.True(payments.IsReadOnly);
+
+        Assert.Throws<NotSupportedException>(
+            () => payments.Clear());
+
+        var scheduleItems =
+            Assert.IsAssignableFrom<ICollection<PaymentScheduleItem>>(
+                loadedContract.ScheduleItems);
+
+        Assert.True(scheduleItems.IsReadOnly);
+
+        Assert.Throws<NotSupportedException>(
+            () => scheduleItems.Clear());
         
         var debtResult = loadedContract.DebtOn(firstDueDate);
 
@@ -305,6 +319,93 @@ public class LoanContractRepositoryTests
 
         // Act
         var existsContract = await repository.GetByLoanApplicationIdAsync(Guid.NewGuid());
+
+        // Assert
+        Assert.Null(existsContract);
+    }
+    
+    [Fact]
+    public async Task GetByIdAsync_ShouldReturnContract_WhenContractExists()
+    {
+        // Arrange
+        await _fixture.ResetDatabaseAsync();
+
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
+
+        var contract = LoanContractBuilder
+            .Active(application)
+            .Build();
+        
+        var application1 = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .WithRequestedAmount(5000)
+            .Build();
+
+        var contract1 = LoanContractBuilder
+            .Active(application1)
+            .Build();
+
+        await using (var dbContext = _fixture.CreateDbContext())
+        {
+            dbContext.LoanApplications.Add(application);
+            dbContext.LoanApplications.Add(application1);
+            dbContext.LoanContracts.Add(contract);
+            dbContext.LoanContracts.Add(contract1);
+
+            await dbContext.SaveChangesAsync();
+        }
+
+        await using var assertDbContext = _fixture.CreateDbContext();
+        var repository = new LoanContractRepository(assertDbContext);
+
+        // Act
+        var existsContract = await repository.GetByIdAsync(contract.Id);
+
+        // Assert
+        Assert.NotNull(existsContract);
+    }
+    
+    [Fact]
+    public async Task GetByIdAsync_ShouldReturnNull_WhenContractDoesNotExists()
+    {
+        // Arrange
+        await _fixture.ResetDatabaseAsync();
+
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
+
+        var contract = LoanContractBuilder
+            .Active(application)
+            .Build();
+        
+       
+
+        await using (var dbContext = _fixture.CreateDbContext())
+        {
+            dbContext.LoanApplications.Add(application);
+            dbContext.LoanContracts.Add(contract);
+         
+
+            await dbContext.SaveChangesAsync();
+        }
+
+        await using var assertDbContext = _fixture.CreateDbContext();
+        var repository = new LoanContractRepository(assertDbContext);
+
+        // Act
+        var existsContract = await repository.GetByIdAsync(Guid.NewGuid());
 
         // Assert
         Assert.Null(existsContract);
@@ -371,6 +472,9 @@ public class LoanContractRepositoryTests
 
         // Assert
         Assert.Equal(PostgresErrorCodes.UniqueViolation, exception.SqlState);
+        Assert.Equal(
+            "IX_payment_schedule_items_LoanContractId_InstallmentNumber",
+            exception.ConstraintName);
     }
     
     [Fact]
@@ -422,6 +526,9 @@ public class LoanContractRepositoryTests
 
         // Assert
         Assert.Equal(PostgresErrorCodes.UniqueViolation, exception.SqlState);
+        Assert.Equal(
+            "IX_loan_contracts_LoanApplicationId",
+            exception.ConstraintName);
     }
 
     #endregion

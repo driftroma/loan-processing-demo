@@ -6,7 +6,6 @@ using LoanProcessing.Application.Tests.Fake;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Contracts;
-using LoanProcessing.Testing;
 using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
 
@@ -32,7 +31,7 @@ public class LoanContractHandlerTests
             .Approved()
             .WithCreatedAt(TestTime.CreatedAt)
             .WithSubmittedAt(TestTime.SubmittedAt)
-            .WithSubmittedAt(TestTime.ApprovedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
             .Build();
 
         await loanApplicationRepository.AddAsync(loanApplication);
@@ -73,7 +72,7 @@ public class LoanContractHandlerTests
     var application = LoanApplicationBuilder.Approved()
         .WithCreatedAt(TestTime.CreatedAt)
         .WithSubmittedAt(TestTime.SubmittedAt)
-        .WithSubmittedAt(TestTime.ApprovedAt)
+        .WithApprovedAt(TestTime.ApprovedAt)
         .Build();
 
     await loanApplicationRepository.AddAsync(application);
@@ -123,7 +122,7 @@ public class LoanContractHandlerTests
         var application = LoanApplicationBuilder.Approved()
             .WithCreatedAt(TestTime.CreatedAt)
             .WithSubmittedAt(TestTime.SubmittedAt)
-            .WithSubmittedAt(TestTime.ApprovedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
             .Build();
         
         await loanApplicationRepository.AddAsync(application);
@@ -166,7 +165,7 @@ public class LoanContractHandlerTests
         var application = LoanApplicationBuilder.Approved()
             .WithCreatedAt(TestTime.CreatedAt)
             .WithSubmittedAt(TestTime.SubmittedAt)
-            .WithSubmittedAt(TestTime.ApprovedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
             .Build();
         
         Assert.NotNull(application.ApprovedAt);
@@ -261,71 +260,89 @@ public class LoanContractHandlerTests
 
     #region RegisterPayment
     [Fact]
-    public void RegisterPayment_WithValidArguments_AddsPayment()
+    public async Task RegisterPaymentAsync_WhenPaymentIsValid_AddsPaymentAndSaves()
     {
-        // Arrange
+        var contracts = new FakeLoanContractRepository();
+        var applications = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var clock = new FakeClock(TestTime.PaymentRecordedAt);
+
         var application = LoanApplicationBuilder
             .Approved()
-            .WithRequestedAmount(100_000m)
+            .WithRequestedAmount(12_000m)
             .Build();
-        
+
         var contract = LoanContractBuilder
             .Active(application)
             .Build();
 
-        var effectiveDate = TestDates.PaymentEffectiveDate;
-        var recordedAt = TestTime.PaymentRecordedAt;
-        const decimal amount = 10_000m;
+        await contracts.AddAsync(contract);
 
-        // Act
-        var result = contract.RegisterPayment(
-            effectiveDate,
-            amount,
-            recordedAt);
+        var handler = new LoanContractHandler(
+            contracts,
+            applications,
+            unitOfWork,
+            clock);
 
-        // Assert
-        Assert.True(result.IsSuccess);
+        var command = new RegisterPaymentCommand(
+            contract.Id,
+            TestDates.PaymentEffectiveDate,
+            1_000m);
+
+        var result =
+            await handler.RegisterPaymentAsync(command);
+
+        Assert.True(result.IsSuccess, result.Message);
 
         var payment = Assert.Single(contract.Payments);
+        Assert.Equal(1_000m, payment.Amount);
+        Assert.Equal(clock.UtcNow, payment.RecordedAt);
 
-        Assert.Equal(effectiveDate, payment.EffectiveDate);
-        Assert.Equal(recordedAt, payment.RecordedAt);
-        Assert.Equal(amount, payment.Amount);
-        Assert.Equal(90_000m, contract.RemainingAmount);
+        Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
     
     [Fact]
-    public void RegisterPayment_WithFullyPaid_AddsPayment()
+    public async Task  RegisterPayment_WithFullyPaid_AddsPayment()
     {
         // Arrange
         
+        var contracts = new FakeLoanContractRepository();
+        var applications = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var clock = new FakeClock(TestTime.PaymentRecordedAt);
+
         var application = LoanApplicationBuilder
             .Approved()
-            .WithRequestedAmount(100_000m)
+            .WithRequestedAmount(12_000m)
             .Build();
-        
+
         var contract = LoanContractBuilder
             .Active(application)
             .Build();
 
-        var effectiveDate = TestDates.PaymentEffectiveDate;
-        var recordedAt = TestTime.PaymentRecordedAt;
-        const decimal amount = 100_000m;
+        await contracts.AddAsync(contract);
 
-        // Act
-        var result = contract.RegisterPayment(
-            effectiveDate,
-            amount,
-            recordedAt);
+        var handler = new LoanContractHandler(
+            contracts,
+            applications,
+            unitOfWork,
+            clock);
 
-        // Assert
-        Assert.True(result.IsSuccess);
+        var command = new RegisterPaymentCommand(
+            contract.Id,
+            TestDates.PaymentEffectiveDate,
+            12_000m);
+
+        var result =
+            await handler.RegisterPaymentAsync(command);
+
+        Assert.True(result.IsSuccess, result.Message);
 
         var payment = Assert.Single(contract.Payments);
+        Assert.Equal(12_000m, payment.Amount);
+        Assert.Equal(clock.UtcNow, payment.RecordedAt);
 
-        Assert.Equal(effectiveDate, payment.EffectiveDate);
-        Assert.Equal(recordedAt, payment.RecordedAt);
-        Assert.Equal(amount, payment.Amount);
+        Assert.Equal(1, unitOfWork.SaveChangesCallCount);
         Assert.Equal(0, contract.RemainingAmount);
     }
     

@@ -3,7 +3,9 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using LoanProcessing.Api.Contracts.LoanApplications;
 using LoanProcessing.Api.Contracts.LoanApplications.Enums;
+using LoanProcessing.Api.Tests.Contracts;
 using LoanProcessing.Api.Tests.Factories;
+using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Infrastructure.Persistence;
 using LoanProcessing.Testing.Builders;
@@ -85,6 +87,12 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
 
         // assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var error = await response.Content
+            .ReadFromJsonAsync<ApiErrorResponse>();
+
+        error.Should().NotBeNull();
+        error!.Code.Should().Be(
+            MoneyErrors.PrecisionError.Code);
 
         using var scope = Factory.Services.CreateScope();
 
@@ -199,20 +207,25 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
     public async Task Approve_WhenApplicationIsSubmitted_Returns204AndChangesStatus()
     {
         // Arrange
-        var loanApplication = LoanApplicationBuilder
+        var target = LoanApplicationBuilder
             .Submitted()
             .WithCreatedAt(TestTime.CreatedAt)
             .WithSubmittedAt(TestTime.SubmittedAt)
             .Build();
-
-        loanApplication.Submit(TestTime.SubmittedAt);
+        
+        var another = LoanApplicationBuilder
+            .Submitted()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithRequestedAmount(5000)
+            .Build();
 
         using (var scope = Factory.Services.CreateScope())
         {
             var dbContext = scope.ServiceProvider
                 .GetRequiredService<LoanProcessingDbContext>();
 
-            dbContext.Set<LoanApplication>().Add(loanApplication);
+            dbContext.Set<LoanApplication>().AddRange(target,another);
 
             await dbContext.SaveChangesAsync();
         }
@@ -221,12 +234,12 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
         // Act
 
         var responseApprove = await Client.PostAsync(
-            $"/api/loan-applications/{loanApplication.Id}/approve",
+            $"/api/loan-applications/{target.Id}/approve",
             null);
         responseApprove.StatusCode.Should().Be(HttpStatusCode.NoContent);
         
         var getApplicationResponse = await Client.GetAsync(
-            $"/api/loan-applications/{loanApplication.Id}");
+            $"/api/loan-applications/{target.Id}");
         
         // Assert
         getApplicationResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -234,17 +247,33 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
             .ReadFromJsonAsync<LoanApplicationDetailResponse>();
 
         result.Should().NotBeNull();
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider
+                .GetRequiredService<LoanProcessingDbContext>();
+            var states = await dbContext.LoanApplications
+                .AsNoTracking()
+                .ToDictionaryAsync(x => x.Id);
 
-        result!.Id.Should().Be(loanApplication.Id);
-        result.BorrowerId.Should().Be(loanApplication.BorrowerId);
-        result.TermMonths.Should().Be(loanApplication.TermMonths);
-        result.RequestedAmount.Should().Be(loanApplication.RequestedAmount);
-        result.CreatedAt.Should().Be(loanApplication.CreatedAt);
+            states[target.Id].Status
+                .Should().Be(LoanApplicationStatus.Approved);
+
+            states[another.Id].Status
+                .Should().Be(LoanApplicationStatus.Submitted);
+        }
+        
+
+        result!.Id.Should().Be(target.Id);
+        result.BorrowerId.Should().Be(target.BorrowerId);
+        result.TermMonths.Should().Be(target.TermMonths);
+        result.RequestedAmount.Should().Be(target.RequestedAmount);
+        result.CreatedAt.Should().Be(target.CreatedAt);
         result.SubmittedAt.Should().Be(TestTime.SubmittedAt);
         result.ApprovedAt.Should().Be(TestTime.ApprovedAt);
         result.RejectedAt.Should().BeNull();
         result.RejectionReason.Should().BeNull();
         result.Status.Should().Be(LoanApplicationStatusResponse.Approved);
+        
     }
     
     [Fact]
@@ -258,7 +287,6 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
             .WithCreatedAt(TestTime.CreatedAt)
             .WithSubmittedAt(TestTime.SubmittedAt)
             .Build();
-        loanApplication.Submit(TestTime.SubmittedAt);
 
         using (var scope = Factory.Services.CreateScope())
         {

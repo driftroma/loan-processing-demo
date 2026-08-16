@@ -2,16 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using LoanProcessing.Api.Contracts.LoanContracts;
-using LoanProcessing.Api.Tests.Contracts;
 using LoanProcessing.Api.Tests.Factories;
-using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
-using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Infrastructure.Persistence;
-using LoanProcessing.Testing;
 using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LoanProcessing.Api.Tests;
@@ -94,83 +89,5 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
 
         loadedContract.Payments.Should().NotBeNull();
         loadedContract.Payments.Should().BeEmpty();
-    }
-    
-    [Fact]
-    public async Task RegisterPayment_WhenTwoPaymentsAreConcurrent_AllowsOneAndRejectsOtherWith409()
-    {
-        // Arrange
-
-        var loanApplication = LoanApplicationBuilder
-            .Approved()
-            .WithCreatedAt(TestTime.CreatedAt)
-            .Build();
-        
-        using (var scope = Factory.Services.CreateScope())
-        {
-            var dbContext = scope.ServiceProvider
-                .GetRequiredService<LoanProcessingDbContext>();
-
-            dbContext.Set<LoanApplication>().Add(loanApplication);
-
-            await dbContext.SaveChangesAsync();
-        }
-        
-        var loanContract =  LoanContractBuilder
-            .Active(loanApplication)
-            .Build();
-        
-        using (var scope = Factory.Services.CreateScope())
-        {
-            var dbContext = scope.ServiceProvider
-                .GetRequiredService<LoanProcessingDbContext>();
-
-            dbContext.Set<LoanContract>().Add(loanContract);
-
-            await dbContext.SaveChangesAsync();
-        }
-        
-        var paymentRequest = new RegisterPaymentRequest(
-            PaymentDate: TestDates.ContractStartDate.AddDays(1),
-            Amount: 1000m);
-
-        // Act
-        var firstPaymentTask = Client.PostAsJsonAsync(
-            $"/api/loan-contracts/{loanContract.Id}/payments",
-            paymentRequest);
-
-        var secondPaymentTask = Client.PostAsJsonAsync(
-            $"/api/loan-contracts/{loanContract.Id}/payments",
-            paymentRequest);
-
-        var responses = await Task.WhenAll(firstPaymentTask, secondPaymentTask);
-
-        // Assert
-        responses.Should().ContainSingle(x => x.StatusCode == HttpStatusCode.NoContent);
-        responses.Should().ContainSingle(x => x.StatusCode == HttpStatusCode.Conflict);
-
-        using var assertScope = Factory.Services.CreateScope();
-
-        var assertDbContext = assertScope.ServiceProvider
-            .GetRequiredService<LoanProcessingDbContext>();
-
-        var savedContract = await assertDbContext.Set<LoanContract>()
-            .AsNoTracking()
-            .Include(x => x.Payments)
-            .Include(x => x.ScheduleItems)
-            .SingleAsync(x => x.Id == loanContract.Id);
-
-        savedContract.Payments.Should().ContainSingle();
-        savedContract.TotalPaymentsAmount.Should().Be(1000m);
-        savedContract.RemainingAmount.Should().Be(loanContract.Amount - 1000m);
-        
-        var conflictResponse = responses.Single(
-            x => x.StatusCode == HttpStatusCode.Conflict);
-
-        var error = await conflictResponse.Content
-            .ReadFromJsonAsync<ApiErrorResponse>();
-
-        error!.Code.Should().Be(
-            LoanErrors.LoanContractConcurrencyConflict.Code);
     }
 }

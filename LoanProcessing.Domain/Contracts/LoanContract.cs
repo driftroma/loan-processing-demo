@@ -207,7 +207,7 @@ public class LoanContract
         return Result.Success();
     }
 
-    public Result RegisterPayment(
+    public Result  RegisterPayment(
         DateOnly effectiveDate,
         decimal amount,
         DateTimeOffset recordedAt)
