@@ -1,5 +1,6 @@
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Limits;
+using LoanProcessing.Infrastructure.Constants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -39,6 +40,6 @@ public class LoanApplicationConfiguration : IEntityTypeConfiguration<LoanApplica
             .IsRequired();
         builder.HasIndex(x => new {x.BorrowerId,x.IdempotencyKey})
             .IsUnique()
-            .HasDatabaseName("UX_loan_applications_borrower_id_idempotency_key");
+            .HasDatabaseName(PersistenceConstraintNames.LoanApplicationIdempotency);
     }
 }

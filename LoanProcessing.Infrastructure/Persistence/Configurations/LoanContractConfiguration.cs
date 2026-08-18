@@ -1,5 +1,6 @@
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Contracts;
+using LoanProcessing.Infrastructure.Constants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -30,7 +31,8 @@ public class LoanContractConfiguration : IEntityTypeConfiguration<LoanContract>
         builder.Property(x => x.LoanApplicationId)
             .IsRequired();
         builder.HasIndex(x => x.LoanApplicationId)
-            .IsUnique();
+            .IsUnique()
+            .HasDatabaseName(PersistenceConstraintNames.ContractPerApplication);;
         builder.Property(x => x.Version)
             .IsConcurrencyToken()
             .IsRequired();

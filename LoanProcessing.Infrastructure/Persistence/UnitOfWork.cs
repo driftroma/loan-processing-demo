@@ -2,6 +2,7 @@ using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Contracts;
+using LoanProcessing.Infrastructure.Constants;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -9,11 +10,6 @@ namespace LoanProcessing.Infrastructure.Persistence;
 
 public class UnitOfWork : IUnitOfWork
 {
-    private const string LoanContractLoanApplicationUniqueIndexName =
-        "IX_loan_contracts_LoanApplicationId";
-    private const string LoanApplicationIdempotencyUniqueIndexName =
-        "UX_loan_applications_borrower_id_idempotency_key";
-
     private readonly LoanProcessingDbContext _dbContext;
 
     public UnitOfWork(LoanProcessingDbContext dbContext)
@@ -50,7 +46,8 @@ public class UnitOfWork : IUnitOfWork
         catch (DbUpdateException exception)
             when (IsUniqueViolation(
                       exception,
-                      LoanContractLoanApplicationUniqueIndexName))
+                      PersistenceConstraintNames.ContractPerApplication
+                      ))
         {
             return Result.Failed(
                 LoanErrors.LoanContractAlreadyExists);
@@ -58,7 +55,7 @@ public class UnitOfWork : IUnitOfWork
         catch (DbUpdateException exception)
             when (IsUniqueViolation(
                       exception,
-                      LoanApplicationIdempotencyUniqueIndexName))
+                      PersistenceConstraintNames.LoanApplicationIdempotency))
         {
             return Result.Failed(
                 LoanApplicationErrors.IdempotencyKeyAlreadyExists);

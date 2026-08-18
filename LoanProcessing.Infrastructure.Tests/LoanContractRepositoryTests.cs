@@ -1,4 +1,5 @@
 using LoanProcessing.Domain.Contracts;
+using LoanProcessing.Infrastructure.Constants;
 using LoanProcessing.Infrastructure.Repositories;
 using LoanProcessing.Infrastructure.Tests.Fixtures;
 using LoanProcessing.Testing.Builders;
@@ -527,7 +528,7 @@ public class LoanContractRepositoryTests
         // Assert
         Assert.Equal(PostgresErrorCodes.UniqueViolation, exception.SqlState);
         Assert.Equal(
-            "IX_loan_contracts_LoanApplicationId",
+            PersistenceConstraintNames.ContractPerApplication,
             exception.ConstraintName);
     }
 
