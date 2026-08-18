@@ -18,7 +18,7 @@ public static class ControllerExtensions
             ErrorType.NotFound => controller.NotFound(response),
             ErrorType.Conflict => controller.Conflict(response),
             ErrorType.Validation => controller.BadRequest(response),
-            _ => controller.BadRequest(response)
+            _ => controller.StatusCode(StatusCodes.Status500InternalServerError, response)
         };
     }
 }
