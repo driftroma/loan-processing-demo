@@ -4,7 +4,7 @@ namespace LoanProcessing.Api.Tests;
 
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class ApiTestContainerCollection
-    : ICollectionFixture<ApiTestСontainerWebApplicationFactory>
+    : ICollectionFixture<ApiTestContainerWebApplicationFactory>
 {
     public const string Name = "Api testcontainer collection";
 }

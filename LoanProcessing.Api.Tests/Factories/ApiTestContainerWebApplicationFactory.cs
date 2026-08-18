@@ -14,7 +14,7 @@ using Testcontainers.PostgreSql;
 
 namespace LoanProcessing.Api.Tests.Factories;
 
-public sealed class ApiTestСontainerWebApplicationFactory
+public sealed class ApiTestContainerWebApplicationFactory
     : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private const string ConnectionStringEnvironmentVariable =

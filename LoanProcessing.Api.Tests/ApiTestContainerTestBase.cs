@@ -6,12 +6,12 @@ public abstract class ApiTestContainerTestBase
     : IAsyncLifetime
 {
     protected ApiTestContainerTestBase(
-        ApiTestСontainerWebApplicationFactory factory)
+        ApiTestContainerWebApplicationFactory factory)
     {
         Factory = factory;
     }
 
-    protected ApiTestСontainerWebApplicationFactory Factory { get; }
+    protected ApiTestContainerWebApplicationFactory Factory { get; }
 
     protected HttpClient Client { get; private set; } = null!;
 

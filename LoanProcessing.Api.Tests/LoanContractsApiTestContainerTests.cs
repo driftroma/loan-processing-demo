@@ -17,7 +17,7 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
 
 {
     public LoanContractsApiTestContainerTests(
-        ApiTestСontainerWebApplicationFactory factory)
+        ApiTestContainerWebApplicationFactory factory)
         : base(factory)
     {
     }

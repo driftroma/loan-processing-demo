@@ -19,7 +19,7 @@ namespace LoanProcessing.Api.Tests;
 public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
 {
     public LoanApplicationsApiTestContainerTests(
-        ApiTestСontainerWebApplicationFactory factory)
+        ApiTestContainerWebApplicationFactory factory)
         : base(factory)
     {
     }
