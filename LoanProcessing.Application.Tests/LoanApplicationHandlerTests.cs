@@ -73,6 +73,116 @@ public class LoanApplicationHandlerTests
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
     
+    [Fact]
+    public async Task CreateAsync_WhenSameIdempotencyKeyAndPayload_ReturnsExistingApplication()
+    {
+        // Arrange
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var fakeClock = new FakeClock(TestTime.ApprovedAt);
+        var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
+        var existing =
+            LoanApplicationBuilder
+                .Draft()
+                .WithIdempotencyKey("key-1")
+                .Build();
+
+        await repository.AddAsync(existing);
+        
+        var command =
+            new CreateLoanApplicationCommand(
+                existing.BorrowerId,
+                existing.TermMonths,
+                existing.RequestedAmount,
+                "key-1");
+
+        // Act
+
+        var result =
+            await service.CreateAsync(command);
+        
+        // Assert
+
+        Assert.True(result.IsSuccess);
+
+        Assert.Equal(
+            existing.Id,
+            result.Value);
+    }
+    
+    [Fact]
+    public async Task CreateAsync_WhenSameKeyDifferentPayload_ReturnsConflict()
+    {
+        // Arrange
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var fakeClock = new FakeClock(TestTime.ApprovedAt);
+        var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
+        var existing =
+            LoanApplicationBuilder
+                .Draft()
+                .WithIdempotencyKey("key-1")
+                .WithRequestedAmount(1000)
+                .Build();
+
+
+        repository.AddAsync(existing);
+        
+        var command =
+            new CreateLoanApplicationCommand(
+                existing.BorrowerId,
+                5000,
+                24,
+                "key-1");
+
+        // Act
+        var result =
+            await service.CreateAsync(command);
+
+        // Assert
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            LoanApplicationErrors.IdempotencyKeyPayloadConflict.Code,
+            result.Error.Code);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenSameIdempotencyKeyAndSamePayload_ReturnsExistingApplication()
+    {
+        // Arrange
+        // Act
+        // Assert
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var fakeClock = new FakeClock(TestTime.ApprovedAt);
+        var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
+        var existing =
+            LoanApplicationBuilder
+                .Draft()
+                .WithIdempotencyKey("key-1")
+                .WithRequestedAmount(1000)
+                .Build();
+        // Act
+        repository.AddAsync(existing);
+        
+        var command =
+            new CreateLoanApplicationCommand(
+                existing.BorrowerId,
+                12,
+                1000,
+                "key-1");
+
+        // Act
+        var result =
+            await service.CreateAsync(command);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            existing.Id,
+            result.Value);
+    }
+    
     #endregion
 
     #region Submit
@@ -189,6 +299,58 @@ public class LoanApplicationHandlerTests
         Assert.Null(storedApplication.ApprovedAt);
         Assert.Equal(LoanApplicationStatus.Draft, storedApplication.Status);
         Assert.Equal(0, unitOfWork.SaveChangesCallCount);
+    }
+    
+    [Fact]
+    public async Task Approve_WhenApplicationNotFound_ReturnsNotFound()
+    {
+        //arrange
+        var application = LoanApplicationBuilder
+            .Submitted()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .Build();
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var fakeClock = new FakeClock(TestTime.ApprovedAt);
+        var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
+        await repository.AddAsync(application);
+        var approvedCommand = new ApproveLoanApplicationCommand(
+            LoanApplicationId: Guid.Empty);
+        //act
+        var approvedResult = await service.ApproveAsync(approvedCommand);
+        var storedApplication  = repository.Items.Single();
+        //assert
+        Assert.True(approvedResult.IsFailed);
+        Assert.Equal(NotFoundErrors.LoanApplicationNotFound.Code, approvedResult.Error.Code);
+        Assert.Equal(NotFoundErrors.LoanApplicationNotFound.Type, approvedResult.Error.Type);
+        Assert.Null(storedApplication.ApprovedAt);
+        Assert.Equal(LoanApplicationStatus.Submitted, storedApplication.Status);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
+    }
+    
+    [Fact]
+    public async Task Approve_WhenUnitOfWorkFails_ReturnsError()
+    {
+        //arrange
+        var application = LoanApplicationBuilder
+            .Submitted()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .Build();
+        var repository = new FakeLoanApplicationRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        unitOfWork.SaveResult = Result.Failed(LoanApplicationErrors.IdempotencyKeyAlreadyExists);
+        var fakeClock = new FakeClock(TestTime.ApprovedAt);
+        var service = new LoanApplicationHandler(repository, unitOfWork, fakeClock);
+        await repository.AddAsync(application);
+        var approvedCommand = new ApproveLoanApplicationCommand(
+            LoanApplicationId: application.Id);
+        //act
+        var approvedResult = await service.ApproveAsync(approvedCommand);
+        //assert
+        Assert.True(approvedResult.IsFailed);
+        Assert.Equal(LoanApplicationErrors.IdempotencyKeyAlreadyExists.Code, approvedResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.IdempotencyKeyAlreadyExists.Type, approvedResult.Error.Type);
+
     }
     
     #endregion
