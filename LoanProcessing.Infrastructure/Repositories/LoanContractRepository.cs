@@ -58,4 +58,5 @@ public class LoanContractRepository : ILoanContractRepository
     {
         return await _dbContext.LoanContracts.CountAsync(cancellationToken);
     }
+    
 }

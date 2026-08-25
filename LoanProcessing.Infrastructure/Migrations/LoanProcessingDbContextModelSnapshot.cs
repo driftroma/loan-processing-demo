@@ -113,7 +113,8 @@ namespace LoanProcessing.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("LoanApplicationId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_loan_contracts_LoanApplicationId");
 
                     b.ToTable("loan_contracts", "loans");
                 });
@@ -130,6 +131,11 @@ namespace LoanProcessing.Infrastructure.Migrations
                     b.Property<DateOnly>("EffectiveDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<Guid>("LoanContractId")
                         .HasColumnType("uuid");
 
@@ -139,6 +145,10 @@ namespace LoanProcessing.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("LoanContractId", "EffectiveDate");
+
+                    b.HasIndex("LoanContractId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_payments_loan_contract_id_idempotency_key");
 
                     b.ToTable("payments", "loans");
                 });

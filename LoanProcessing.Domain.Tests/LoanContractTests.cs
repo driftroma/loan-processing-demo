@@ -361,8 +361,8 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_Should_AddPayment()
     {
-        var amount = 1000;
-        
+        const int amount = 1000;
+        const string idempotencyKey = "abc";
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -371,7 +371,7 @@ public class LoanContractTests
         var loanContract = LoanContractBuilder
             .Active(application)
             .Build();
-        var result = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount,TestTime.PaymentRecordedAt);
+        var result = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount,TestTime.PaymentRecordedAt,idempotencyKey);
         Assert.True(result.IsSuccess, result.Message);
         
         Assert.NotNull(loanContract);
@@ -387,8 +387,8 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_Should_Fail_WhenRecordedAtIsNotUtc()
     {
-        var amount = 1000;
-        
+        const int amount = 1000;
+        const string idempotencyKey = "abc";
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -400,7 +400,7 @@ public class LoanContractTests
         var createdAtTimeZonePlus3 = new DateTimeOffset(
             2026, 1, 2, 18, 0, 0, 
             new TimeSpan(3, 0, 0));
-        var result = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount, createdAtTimeZonePlus3);
+        var result = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount, createdAtTimeZonePlus3,idempotencyKey);
         Assert.True(result.IsFailed);
         Assert.Equal(LoanErrors.CreatedAtMustBeUtc.Code, result.Error.Code);
         Assert.Equal(LoanErrors.CreatedAtMustBeUtc.Type, result.Error.Type);
@@ -409,7 +409,8 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_ShouldFail_WhenContractIsClosed()
     {
-        var amount = 100000;
+        const int amount = 100000;
+        const string idempotencyKey = "abc";
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -418,7 +419,7 @@ public class LoanContractTests
             .Closed(application)
             .Build();
         
-        var resultPayment = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount, TestTime.PaymentRecordedAt);
+        var resultPayment = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount, TestTime.PaymentRecordedAt,idempotencyKey);
         
         Assert.True(resultPayment.IsFailed);
         Assert.Equal(LoanErrors.LoanContractIsClosed.Code,resultPayment.Error.Code);
@@ -428,7 +429,8 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_ShouldFail_WhenPaymentDateIsDefault()
     {
-        var amount = 100000;
+        const int amount = 100000;
+        const string idempotencyKey = "abc";
         DateOnly paymentDate = default;
         var application = LoanApplicationBuilder
             .Approved()
@@ -437,7 +439,7 @@ public class LoanContractTests
         var loanContract = LoanContractBuilder
             .Active(application)
             .Build();
-        var resultPayment = loanContract.RegisterPayment(paymentDate, amount, TestTime.PaymentRecordedAt);
+        var resultPayment = loanContract.RegisterPayment(paymentDate, amount, TestTime.PaymentRecordedAt,idempotencyKey);
    
         Assert.True(resultPayment.IsFailed);
         Assert.Equal(PaymentErrors.PaymentEffectiveDateEmpty.Code,resultPayment.Error.Code);
@@ -448,7 +450,8 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_ShouldFail_WhenPaymentDateBeforeStartDate()
     {
-        var amount = 100000;
+        const int amount = 100000;
+        const string idempotencyKey = "abc";
         DateOnly paymentDate = TestDates.ContractStartDate.AddDays(-1);
         var application = LoanApplicationBuilder
             .Approved()
@@ -457,7 +460,7 @@ public class LoanContractTests
         var loanContract = LoanContractBuilder
             .Active(application)
             .Build();
-        var resultPayment = loanContract.RegisterPayment(paymentDate, amount, TestTime.PaymentRecordedAt);
+        var resultPayment = loanContract.RegisterPayment(paymentDate, amount, TestTime.PaymentRecordedAt,idempotencyKey);
    
         Assert.True(resultPayment.IsFailed);
         Assert.Equal(PaymentErrors.PaymentDateEarlierStartDateOfContract.Code,resultPayment.Error.Code);
@@ -469,6 +472,7 @@ public class LoanContractTests
     public void RegisterPayment_ShouldFail_WhenAmountIsZero()
     {
         var amount = 0;
+        const string idempotencyKey = "abc";
         DateOnly paymentDate = TestDates.PaymentEffectiveDate;
         var application = LoanApplicationBuilder
             .Approved()
@@ -477,7 +481,7 @@ public class LoanContractTests
         var loanContract = LoanContractBuilder
             .Active(application)
             .Build();
-        var resultPayment = loanContract.RegisterPayment(paymentDate, amount, TestTime.PaymentRecordedAt);
+        var resultPayment = loanContract.RegisterPayment(paymentDate, amount, TestTime.PaymentRecordedAt,idempotencyKey);
    
         Assert.True(resultPayment.IsFailed);
         Assert.Equal(PaymentErrors.PaymentAmountIsNegative.Code,resultPayment.Error.Code);
@@ -488,7 +492,8 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_ShouldFail_WhenAmountIsNegative()
     {
-        var amount = -100;
+        const int amount = -100;
+        const string idempotencyKey = "abc";
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -496,7 +501,7 @@ public class LoanContractTests
         var loanContract = LoanContractBuilder
             .Active(application)
             .Build();
-        var resultPayment = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount, TestTime.PaymentRecordedAt);
+        var resultPayment = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount, TestTime.PaymentRecordedAt,idempotencyKey);
    
         Assert.True(resultPayment.IsFailed);
         Assert.Equal(PaymentErrors.PaymentAmountIsNegative.Code,resultPayment.Error.Code);
@@ -507,8 +512,9 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_ShouldFail_WhenAmountGreaterThanRemainingAmount()
     {
-        var amount = 200000;
-        DateOnly paymentDate = TestDates.PaymentEffectiveDate;
+        const int amount = 200000;
+        const string idempotencyKey = "abc";
+        var paymentDate = TestDates.PaymentEffectiveDate;
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -516,7 +522,7 @@ public class LoanContractTests
         var loanContract = LoanContractBuilder
             .Active(application)
             .Build();
-        var resultPayment = loanContract.RegisterPayment(paymentDate, amount, TestTime.PaymentRecordedAt);
+        var resultPayment = loanContract.RegisterPayment(paymentDate, amount, TestTime.PaymentRecordedAt,idempotencyKey);
    
         Assert.True(resultPayment.IsFailed);
         Assert.Equal(PaymentErrors.PaymentAmountIsGreaterThanRemainingAmount.Code,resultPayment.Error.Code);
@@ -528,9 +534,10 @@ public class LoanContractTests
     public void RegisterPayment_ShouldDecreaseRemainingAmount()
     {
         const int requestedAmount = 12000;
-        var paymentAmount = 10000;
-        var remainingAmount  = requestedAmount - paymentAmount;
-        DateOnly paymentDate =TestDates.ContractStartDate.AddDays(1);
+        const int paymentAmount = 10000;
+        const string idempotencyKey = "abc";
+        const int remainingAmount = requestedAmount - paymentAmount;
+        var paymentDate =TestDates.ContractStartDate.AddDays(1);
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -538,7 +545,7 @@ public class LoanContractTests
         var loanContract = LoanContractBuilder
             .Active(application)
             .Build();
-        var resultPayment = loanContract.RegisterPayment(paymentDate, paymentAmount, TestTime.PaymentRecordedAt);
+        var resultPayment = loanContract.RegisterPayment(paymentDate, paymentAmount, TestTime.PaymentRecordedAt,idempotencyKey);
    
         Assert.True(resultPayment.IsSuccess);
         Assert.Equal(remainingAmount,loanContract.RemainingAmount);
@@ -547,6 +554,7 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_ShouldFail_WhenLoanIsFullyPaidButNotClosed()
     {
+        const string idempotencyKey = "abc";
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -554,7 +562,7 @@ public class LoanContractTests
         var loanContract = LoanContractBuilder
             .FullyPaid(application)
             .Build();
-        var result = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, 1, TestTime.PaymentRecordedAt.AddDays(1));
+        var result = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, 1, TestTime.PaymentRecordedAt.AddDays(1),idempotencyKey);
 
         Assert.True(result.IsFailed);
         Assert.Equal(LoanErrors.LoanIsPaidOff.Code, result.Error.Code);
@@ -564,6 +572,7 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_ShouldIncrementVersion()
     {
+        const string idempotencyKey = "abc";
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -577,7 +586,8 @@ public class LoanContractTests
         var result = contract.RegisterPayment(
             effectiveDate,
             1000m,
-            effectiveDate.ToUtcDateTimeOffset());
+            effectiveDate.ToUtcDateTimeOffset(),
+            idempotencyKey);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(initialVersion + 1, contract.Version);
@@ -586,6 +596,7 @@ public class LoanContractTests
     [Fact]
     public void RegisterPayment_ShouldFail_WhenRecordedAtIsDefault()
     {
+        const string idempotencyKey = "abc";
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -597,7 +608,8 @@ public class LoanContractTests
         var result = contract.RegisterPayment(
             contract.StartDate,
             100m,
-            default);
+            default,
+            idempotencyKey);
 
         Assert.True(result.IsFailed);
         Assert.Equal(PaymentErrors.PaymentRecordedAtEmpty.Code, result.Error!.Code);
@@ -608,6 +620,7 @@ public class LoanContractTests
     public void RegisterPayment_ShouldNotIncrementVersion_WhenPaymentInvalid()
     {
         
+        const string idempotencyKey = "abc";
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -621,7 +634,8 @@ public class LoanContractTests
         var result = contract.RegisterPayment(
             effectiveDate,
             -1000m,
-            TestTime.PaymentRecordedAt);
+            TestTime.PaymentRecordedAt,
+            idempotencyKey);
 
         Assert.True(result.IsFailed);
         Assert.Equal(initialVersion, contract.Version);
@@ -630,6 +644,7 @@ public class LoanContractTests
     [Fact]
     public void CloseLoanContract_ShouldIncrementVersion()
     {
+        const string idempotencyKey = "abc";
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -641,7 +656,8 @@ public class LoanContractTests
         contract.RegisterPayment(
             effectiveDate,
             contract.RemainingAmount,
-            TestTime.PaymentRecordedAt);
+            TestTime.PaymentRecordedAt,
+            idempotencyKey);
 
         var versionAfterPayment = contract.Version;
         var result = contract.CloseLoanContract(
@@ -659,7 +675,7 @@ public class LoanContractTests
     [Fact]
     public void DebtOn_ShouldBeZero_BeforeFirstDueDate()
     {
-        DateOnly debtDate = TestDates.ContractStartDate.AddDays(1);
+        var debtDate = TestDates.ContractStartDate.AddDays(1);
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -694,6 +710,7 @@ public class LoanContractTests
     public void DebtOn_ShouldDecrease_WhenPaymentRegisteredBeforeDate()
     {
         const int amount = 1000;
+        const string idempotencyKey = "abc";
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -703,7 +720,7 @@ public class LoanContractTests
             .Build();
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         var effectiveDate = scheduleItem.DueDate.AddDays(-10);
-        loanContract.RegisterPayment(effectiveDate, amount, TestTime.CreatedAt.AddMonths(1).AddDays(-10));
+        loanContract.RegisterPayment(effectiveDate, amount, TestTime.CreatedAt.AddMonths(1).AddDays(-10),idempotencyKey);
         var result = loanContract.DebtOn(scheduleItem.DueDate);
         Assert.True(result.IsSuccess);
         var debtOn = result.Value;
@@ -714,6 +731,7 @@ public class LoanContractTests
     public void DebtOn_ShouldIgnorePaymentsAfterGivenDate()
     {
         const int amount = 1000;
+        const string idempotencyKey = "abc";
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -724,7 +742,7 @@ public class LoanContractTests
         
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         var effectiveDate = scheduleItem.DueDate.AddDays(10);
-        var registerResult =loanContract.RegisterPayment(effectiveDate, amount, TestTime.CreatedAt.AddMonths(1).AddDays(10));
+        var registerResult =loanContract.RegisterPayment(effectiveDate, amount, TestTime.CreatedAt.AddMonths(1).AddDays(10),idempotencyKey);
         Assert.True(registerResult.IsSuccess, registerResult.Message);
 
         var payment = Assert.Single(loanContract.Payments);
@@ -759,6 +777,7 @@ public class LoanContractTests
     public void DebtOn_ShouldCarryAdvancePaymentToNextDueDate()
     {
         const int amount = 2000;
+        const string idempotencyKey = "abc";
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -769,7 +788,7 @@ public class LoanContractTests
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         var scheduleItemNext = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 2);
         var effectiveDate = scheduleItem.DueDate;
-        loanContract.RegisterPayment(effectiveDate, amount,TestTime.CreatedAt.AddMonths(1));
+        loanContract.RegisterPayment(effectiveDate, amount,TestTime.CreatedAt.AddMonths(1),idempotencyKey);
         var resultFirst = loanContract.DebtOn(scheduleItem.DueDate);
         Assert.True(resultFirst.IsSuccess);
         var debtOn = resultFirst.Value;
@@ -863,7 +882,7 @@ public class LoanContractTests
     [Fact]
     public void CloseLoanContract_ShouldFail_WhenAlreadyClosed()
     {
-        var amount = 100000;
+        const int amount = 100000;
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -927,7 +946,8 @@ public class LoanContractTests
     [Fact]
     public void CloseLoanContract_ShouldFail_WhenCloseDateBeforeLastPaymentDate()
     {
-        var amount = 12_000m;
+        const decimal amount = 12_000m;
+        const string idempotencyKey = "abc";
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(amount)
@@ -939,7 +959,7 @@ public class LoanContractTests
         var paymentDate = TestDates.ContractStartDate.AddMonths(2);
         var closeDate = TestTime.LoanContractCreated.AddDays(1);
 
-        loanContract.RegisterPayment(paymentDate, amount,TestTime.LoanContractCreated.AddMonths(2));
+        loanContract.RegisterPayment(paymentDate, amount,TestTime.LoanContractCreated.AddMonths(2),idempotencyKey);
 
         var result = loanContract.CloseLoanContract(closeDate);
 

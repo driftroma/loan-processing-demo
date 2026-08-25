@@ -10,6 +10,7 @@ public class Payment
     public DateOnly EffectiveDate { get; private set;}
     public DateTimeOffset RecordedAt { get; private set; }
     public decimal Amount { get; private set;}
+    public string IdempotencyKey { get; private set; } = null!;
     
     private Payment()
     {
@@ -18,7 +19,8 @@ public class Payment
         Guid loanContractId,
         DateOnly effectiveDate,
         decimal amount,
-        DateTimeOffset recordedAt)
+        DateTimeOffset recordedAt,
+        string idempotencyKey)
     {
         if (loanContractId == Guid.Empty)
             throw new ArgumentException(PaymentErrors.LoanContractIdEmpty.Message);
@@ -38,10 +40,14 @@ public class Payment
             throw new ArgumentException(checkPrecisionResult.Error.Message);
         }
         
+        if (string.IsNullOrWhiteSpace(idempotencyKey))
+            throw new ArgumentException(PaymentErrors.IdempotencyKeyEmpty.Message);
+        
         Id = Guid.NewGuid();
         LoanContractId = loanContractId;
         EffectiveDate = effectiveDate;
         Amount = amount;
         RecordedAt = recordedAt;
+        IdempotencyKey = idempotencyKey;
     }
 }

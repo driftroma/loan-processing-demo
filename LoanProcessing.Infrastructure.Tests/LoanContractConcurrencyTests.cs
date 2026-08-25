@@ -21,6 +21,8 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
     {
         // Arrange
         await _fixture.ResetDatabaseAsync();
+        const string idempotencyToken = "abc";
+        const string idempotencyTokenTwo = "dfg";
         var application = LoanApplicationBuilder
             .Approved()
             .WithRequestedAmount(12_000m)
@@ -59,12 +61,14 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
         var result1 = contract1.RegisterPayment(
             TestDates.PaymentEffectiveDate,
             paymentAmount1,
-            TestTime.PaymentRecordedAt);
+            TestTime.PaymentRecordedAt,
+            idempotencyToken);
 
         var result2 = contract2.RegisterPayment(
             TestDates.PaymentEffectiveDate,
             paymentAmount2,
-            TestTime.PaymentRecordedAt);
+            TestTime.PaymentRecordedAt,
+            idempotencyTokenTwo);
 
         // Assert domain-level result
         Assert.True(result1.IsSuccess, result1.Error?.Message ?? result1.Error?.Code);
@@ -90,6 +94,8 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
     public async Task SaveChanges_WhenTwoPaymentsUseSameContractVersion_AllowsOnlyOneSave()
     {
         // Arrange
+        const string idempotencyToken = "abc";
+        const string idempotencyTokenTwo = "dfg";
         await _fixture.ResetDatabaseAsync();
 
         const decimal loanAmount = 12_000m;
@@ -138,12 +144,14 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
         var paymentResult1 = contract1.RegisterPayment(
             TestDates.PaymentEffectiveDate,
             paymentAmount,
-            TestTime.PaymentRecordedAt);
+            TestTime.PaymentRecordedAt,
+            idempotencyToken);
 
         var paymentResult2 = contract2.RegisterPayment(
             TestDates.PaymentEffectiveDate,
             paymentAmount,
-            TestTime.PaymentRecordedAt);
+            TestTime.PaymentRecordedAt,
+            idempotencyTokenTwo);
 
         // Сначала доказываем, что domain не отверг второй платёж.
         Assert.True(
@@ -205,6 +213,8 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
     public async Task SaveChanges_WhenTwoPaymentsUseSameContractVersion_SaveChangesReturnError()
     {
         // Arrange
+        const string idempotencyToken = "abc";
+        const string idempotencyTokenTwo = "dfg";
         await _fixture.ResetDatabaseAsync();
 
         const decimal loanAmount = 12_000m;
@@ -253,12 +263,14 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
         var paymentResult1 = contract1.RegisterPayment(
             TestDates.PaymentEffectiveDate,
             paymentAmount,
-            TestTime.PaymentRecordedAt);
+            TestTime.PaymentRecordedAt,
+            idempotencyToken);
 
         var paymentResult2 = contract2.RegisterPayment(
             TestDates.PaymentEffectiveDate,
             paymentAmount,
-            TestTime.PaymentRecordedAt);
+            TestTime.PaymentRecordedAt,
+            idempotencyTokenTwo);
 
         // Сначала доказываем, что domain не отверг второй платёж.
         Assert.True(

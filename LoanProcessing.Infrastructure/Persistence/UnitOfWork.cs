@@ -52,6 +52,15 @@ public class UnitOfWork : IUnitOfWork
             return Result.Failed(
                 LoanErrors.LoanContractAlreadyExists);
         }
+        
+        catch (DbUpdateException exception)
+            when (IsUniqueViolation(
+                      exception,
+                      PersistenceConstraintNames.PaymentIdempotency))
+        {
+            return Result.Failed(PaymentErrors.IdempotencyKeyAlreadyExists);
+        }
+        
         catch (DbUpdateException exception)
             when (IsUniqueViolation(
                       exception,

@@ -12,19 +12,21 @@ public class LoanContractHandler : ILoanContractHandler
 {
     private readonly ILoanContractRepository _loanContractRepository;
     private readonly ILoanApplicationRepository  _loanApplicationRepository;
+    private readonly IPaymentQueryRepository _paymentQueryRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IClock _clock;
 
     public LoanContractHandler(
         ILoanContractRepository loanContractRepository,
         ILoanApplicationRepository loanApplicationRepository,
-        IUnitOfWork unitOfWork
-        , IClock clock)
+        IUnitOfWork unitOfWork,
+        IClock clock, IPaymentQueryRepository paymentQueryRepository)
     {
         _loanContractRepository = loanContractRepository;
         _loanApplicationRepository = loanApplicationRepository;
         _unitOfWork = unitOfWork;
         _clock = clock;
+        _paymentQueryRepository = paymentQueryRepository;
     }
 
     public async Task<Result<Guid>> CreateFromApplicationAsync(
@@ -74,30 +76,93 @@ public class LoanContractHandler : ILoanContractHandler
 
     }
 
-    public async Task<Result> RegisterPaymentAsync(
-        RegisterPaymentCommand command,
-        CancellationToken cancellationToken = default)
+   public async Task<Result<Guid>> RegisterPaymentAsync(
+    RegisterPaymentCommand command,
+    CancellationToken cancellationToken = default)
     {
-        var loanContract = await _loanContractRepository.GetByIdAsync(command.LoanContractId, cancellationToken);
+        var existingPayment =
+            await _paymentQueryRepository.GetByIdempotencyKeyAsync(
+                command.LoanContractId,
+                command.IdempotencyKey,
+                cancellationToken);
+
+        if (existingPayment is not null)
+        {
+            return IsSamePayload(command, existingPayment)
+                ? Result<Guid>.Success(existingPayment.Id)
+                : Result<Guid>.Failed(
+                    PaymentErrors.PaymentIdempotencyPayloadConflict);
+        }
+
+        var loanContract =
+            await _loanContractRepository.GetByIdAsync(
+                command.LoanContractId,
+                cancellationToken);
+
         if (loanContract is null)
         {
-            return Result.Failed(NotFoundErrors.LoanContractNotFound);
+            return Result<Guid>.Failed(
+                NotFoundErrors.LoanContractNotFound);
         }
-        var result = loanContract.RegisterPayment(
+
+        var registerResult = loanContract.RegisterPayment(
             command.EffectiveDate,
             command.Amount,
-            _clock.UtcNow);
-        if (result.IsFailed)
+            _clock.UtcNow,
+            command.IdempotencyKey);
+
+        if (registerResult.IsFailed)
         {
-            return result;
+            return registerResult;
         }
-        var saveResult = await _unitOfWork.SaveChangesAsync(cancellationToken);
-        if (saveResult.IsFailed)
+
+        var saveResult =
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (saveResult.IsSuccess)
         {
-            return Result.Failed(saveResult.Error!);
+            return Result<Guid>.Success(registerResult.Value);
         }
-        return Result.Success();
+
+        if (!IsRecoverablePaymentConflict(saveResult.Error))
+        {
+            return Result<Guid>.Failed(saveResult.Error!);
+        }
+
+        /*
+         * PaymentQueryRepository создаст НОВЫЙ DbContext.
+         *
+         * Старый контекст по-прежнему содержит:
+         * - несохранённый Payment;
+         * - изменённый LoanContract;
+         * - устаревший Version.
+         *
+         * Но этот контекст здесь больше не используется.
+         */
+        var concurrentPayment =
+            await _paymentQueryRepository.GetByIdempotencyKeyAsync(
+                command.LoanContractId,
+                command.IdempotencyKey,
+                cancellationToken);
+
+        if (concurrentPayment is null)
+        {
+            /*
+             * Конфликт договора был вызван не таким же
+             * идемпотентным запросом, а другой операцией.
+             */
+            return Result<Guid>.Failed(saveResult.Error!);
+        }
+
+        if (!IsSamePayload(command, concurrentPayment))
+        {
+            return Result<Guid>.Failed(
+                PaymentErrors.PaymentIdempotencyPayloadConflict);
+        }
+
+        return Result<Guid>.Success(concurrentPayment.Id);
     }
+
 
     public async Task<Result<decimal>> GetDebtAsync(
         GetDebtQuery query,
@@ -178,5 +243,28 @@ public class LoanContractHandler : ILoanContractHandler
             return Result<LoanContractDetailDto>.Failed(NotFoundErrors.LoanContractNotFound);
         }
         return Result<LoanContractDetailDto>.Success(loanContract.ToDetailDto());
+    }
+    
+    private static bool IsRecoverablePaymentConflict(AppError? error)
+    {
+        if (error is null)
+        {
+            return false;
+        }
+
+        return error.Code ==
+               PaymentErrors.IdempotencyKeyAlreadyExists.Code ||
+               error.Code ==
+               LoanErrors.LoanContractConcurrencyConflict.Code;
+    }
+
+    private static bool IsSamePayload(
+        RegisterPaymentCommand command,
+        Payment existingPayment)
+    {
+        return command.EffectiveDate ==
+               existingPayment.EffectiveDate &&
+               command.Amount ==
+               existingPayment.Amount;
     }
 }

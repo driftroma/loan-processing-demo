@@ -3,4 +3,5 @@ namespace LoanProcessing.Application.LoanContracts;
 public record RegisterPaymentCommand(
     Guid LoanContractId,
     DateOnly EffectiveDate,
-    decimal Amount);
+    decimal Amount,
+    string IdempotencyKey);

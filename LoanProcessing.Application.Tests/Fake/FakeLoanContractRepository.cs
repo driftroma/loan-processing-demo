@@ -3,45 +3,79 @@ using LoanProcessing.Domain.Contracts;
 
 namespace LoanProcessing.Application.Tests.Fake;
 
-public class FakeLoanContractRepository : ILoanContractRepository
+public sealed class FakeLoanContractRepository
+    : ILoanContractRepository
 {
-    private readonly Dictionary<Guid, LoanContract> _items = new();
+    private readonly FakeLoanStore _store;
 
-    public IReadOnlyCollection<LoanContract> Items => _items.Values.ToList();
-    
-
-    public Task<LoanContract?> GetByIdAsync(Guid id,CancellationToken cancellationToken = default)
+    public FakeLoanContractRepository(FakeLoanStore store)
     {
-        _items.TryGetValue(id, out var contract);
+        _store = store;
+    }
+
+    public IReadOnlyCollection<LoanContract> Items =>
+        _store.Contracts.Values.ToArray();
+
+    public Task<LoanContract?> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        _store.Contracts.TryGetValue(id, out var contract);
+
+        return Task.FromResult<LoanContract?>(contract);
+    }
+
+    public Task<LoanContract?> GetByLoanApplicationIdAsync(
+        Guid loanApplicationId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var contract = _store.Contracts.Values
+            .SingleOrDefault(
+                x => x.LoanApplicationId == loanApplicationId);
+
         return Task.FromResult(contract);
     }
 
-    public Task<LoanContract?> GetByLoanApplicationIdAsync(Guid id, CancellationToken cancellationToken = default)
+    public Task AddAsync(
+        LoanContract loanContract,
+        CancellationToken cancellationToken = default)
     {
-        var existContract = _items.Values
-            .FirstOrDefault(x => x.LoanApplicationId == id);
-        return Task.FromResult(existContract);
-    }
+        cancellationToken.ThrowIfCancellationRequested();
 
-    public Task AddAsync(LoanContract loanContract,CancellationToken cancellationToken = default)
-    {
-        _items[loanContract.Id] = loanContract;
+        _store.Contracts.Add(
+            loanContract.Id,
+            loanContract);
+
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyCollection<LoanContract>> GetPageAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyCollection<LoanContract>> GetPageAsync(
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
     {
-        var result = _items.Values
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var contracts = _store.Contracts.Values
             .OrderByDescending(x => x.StartDate)
             .ThenBy(x => x.Id)
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
-            .ToList();
-        return Task.FromResult<IReadOnlyCollection<LoanContract>>(result);
+            .ToArray();
+
+        return Task.FromResult<IReadOnlyCollection<LoanContract>>(
+            contracts);
     }
 
-    public Task<int> GetCountAsync(CancellationToken cancellationToken = default)
+    public Task<int> GetCountAsync(
+        CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(_items.Count);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return Task.FromResult(_store.Contracts.Count);
     }
 }

@@ -2,6 +2,7 @@
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Testing.Common;
+using LoanProcessing.Testing.Exceptions;
 
 namespace LoanProcessing.Testing.Builders;
 
@@ -9,6 +10,8 @@ public sealed class LoanContractBuilder
 {
     private readonly TargetState _targetState;
     private readonly LoanApplication _application;
+    private const string FullPaymentIdempotencyKey =
+        "full-payment";
 
     private DateOnly _startDate = TestDates.ContractStartDate;
 
@@ -67,13 +70,16 @@ public sealed class LoanContractBuilder
     public LoanContractBuilder WithPayment(
         DateOnly effectiveDate,
         decimal amount,
-        DateTimeOffset recordedAt)
+        DateTimeOffset recordedAt,
+        string? idempotencyKey = null)
     {
         _payments.Add(
             new PaymentSeed(
                 effectiveDate,
                 amount,
-                recordedAt));
+                recordedAt,
+                idempotencyKey 
+                ?? $"payment-{_payments.Count + 1}"));
 
         return this;
     }
@@ -103,7 +109,7 @@ public sealed class LoanContractBuilder
                 _application,
                 _startDate);
 
-        var contract = GetValueOrThrow(
+        var contract = EnsureSuccess(
             contractResult,
             "create loan contract");
 
@@ -113,7 +119,8 @@ public sealed class LoanContractBuilder
                 contract.RegisterPayment(
                     payment.EffectiveDate,
                     payment.Amount,
-                    payment.RecordedAt),
+                    payment.RecordedAt,
+                    idempotencyKey: payment.IdempotencyKey),
                 "register seeded payment");
         }
 
@@ -155,42 +162,49 @@ public sealed class LoanContractBuilder
             contract.RegisterPayment(
                 effectiveDate: _fullPaymentEffectiveDate,
                 amount: contract.RemainingAmount,
-                recordedAt: _fullPaymentRecordedAt),
+                recordedAt: _fullPaymentRecordedAt,
+                idempotencyKey: FullPaymentIdempotencyKey),
             "fully pay loan contract");
-    }
-
-    private static T GetValueOrThrow<T>(
-        Result<T> result,
-        string operation)
-    {
-        if (result.IsFailed)
-        {
-            throw new InvalidOperationException(
-                $"Test setup failed to {operation}. " +
-                $"{result.Error?.Code}: {result.Error?.Message}");
-        }
-
-        return result.Value
-            ?? throw new InvalidOperationException(
-                $"Test setup failed to {operation}: value is null.");
     }
 
     private static void EnsureSuccess(
         Result result,
         string operation)
     {
+        if (result.IsSuccess)
+        {
+            return;
+        }
+
+        throw new TestDataCreationException(
+            $"Unable to {operation}. " +
+            $"Domain error: {result.Error.Code}. " +
+            $"{result.Error.Message}");
+    }
+    
+    private static T EnsureSuccess<T>(
+        Result<T> result,
+        string operation)
+    {
         if (result.IsFailed)
         {
-            throw new InvalidOperationException(
-                $"Test setup failed to {operation}. " +
-                $"{result.Error?.Code}: {result.Error?.Message}");
+            throw new TestDataCreationException(
+                $"Unable to {operation}. " +
+                $"Domain error: {result.Error.Code}. " +
+                $"{result.Error.Message}");
         }
+
+        return result.Value
+               ?? throw new TestDataCreationException(
+                   $"Unable to {operation}: result value is null.");
     }
+    
 
     private sealed record PaymentSeed(
         DateOnly EffectiveDate,
         decimal Amount,
-        DateTimeOffset RecordedAt);
+        DateTimeOffset RecordedAt,
+        string IdempotencyKey);
 
     private enum TargetState
     {

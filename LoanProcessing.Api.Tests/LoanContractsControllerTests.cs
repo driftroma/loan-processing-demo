@@ -128,10 +128,13 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
     {
         // Arrange
         var contractId = Guid.NewGuid();
-
+        var idempotencyToken = "abc";
         var request = new RegisterPaymentRequest(
             PaymentDate: TestDates.PaymentEffectiveDate,
-            Amount: 1_000m);
+            Amount: 1_000m,
+            idempotencyToken);
+        
+    
 
         _factory.LoanContractHandlerMock
             .Setup(x => x.RegisterPaymentAsync(
@@ -141,7 +144,7 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
                     command.Amount == request.Amount),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(
-                Result.Failed(
+                Result<Guid>.Failed(
                     LoanErrors.LoanContractConcurrencyConflict));
 
         using var client = _factory.CreateClient();

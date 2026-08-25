@@ -23,4 +23,8 @@
       <ProjectReference Include="..\LoanProcessing.Testing\LoanProcessing.Testing.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="Builders\" />
+    </ItemGroup>
+
 </Project>

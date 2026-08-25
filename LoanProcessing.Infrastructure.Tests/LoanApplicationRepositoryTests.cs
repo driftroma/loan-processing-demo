@@ -4,6 +4,7 @@ using LoanProcessing.Infrastructure.Repositories;
 using LoanProcessing.Infrastructure.Tests.Fixtures;
 using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
+using Microsoft.EntityFrameworkCore;
 
 namespace LoanProcessing.Infrastructure.Tests;
 
@@ -137,6 +138,94 @@ public class LoanApplicationRepositoryTests
         Assert.Equal(application.TermMonths, loadedApplication.TermMonths);
         Assert.Equal(LoanApplicationStatus.Draft, loadedApplication.Status);
         Assert.Equal(TestTime.CreatedAt, loadedApplication.CreatedAt);
+    }
+    
+    [Fact]
+    public async Task Save_WhenDuplicateIdempotencyKey_ShouldFailWithUniqueConstraint()
+    {
+        await using var context = _fixture.CreateDbContext();
+        var borrowerId = Guid.NewGuid();
+        var first =
+            LoanApplicationBuilder
+                .Draft()
+                .WithBorrowerId(borrowerId)
+                .WithIdempotencyKey("abc")
+                .Build();
+
+        var second =
+            LoanApplicationBuilder
+                .Draft()
+                .WithBorrowerId(borrowerId)
+                .WithIdempotencyKey("abc")
+                .Build();
+
+
+        context.Add(first);
+        await context.SaveChangesAsync();
+
+
+        context.Add(second);
+
+
+        var exception =
+            await Assert.ThrowsAsync<DbUpdateException>(
+                () => context.SaveChangesAsync());
+
+
+        Assert.Contains(
+            "unique",
+            exception.InnerException?.Message,
+            StringComparison.OrdinalIgnoreCase);
+    }
+    
+    
+    [Fact]
+    public async Task Approve_WhenConcurrentUpdate_ShouldFailForSecondContext()
+    {
+        var borrowerId = Guid.NewGuid();
+
+        var application =
+            LoanApplicationBuilder
+                .Submitted()
+                .WithBorrowerId(borrowerId)
+                .WithIdempotencyKey("abc")
+                .Build();
+
+
+        await using (var seedContext = _fixture.CreateDbContext())
+        {
+            seedContext.Add(application);
+            await seedContext.SaveChangesAsync();
+        }
+
+
+        await using var context1 = _fixture.CreateDbContext();
+        await using var context2 = _fixture.CreateDbContext();
+
+
+        var app1 =
+            await context1.LoanApplications
+                .SingleAsync(x => x.Id == application.Id);
+
+
+        var app2 =
+            await context2.LoanApplications
+                .SingleAsync(x => x.Id == application.Id);
+
+
+        // оба имеют Version = 1
+
+
+        app1.Approve(TestTime.ApprovedAt);
+
+        app2.Approve(TestTime.ApprovedAt);
+
+
+        await context1.SaveChangesAsync();
+
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(
+            () => context2.SaveChangesAsync());
     }
     
 

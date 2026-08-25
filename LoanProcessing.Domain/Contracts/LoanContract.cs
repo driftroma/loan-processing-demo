@@ -207,60 +207,65 @@ public class LoanContract
         return Result.Success();
     }
 
-    public Result  RegisterPayment(
+    public Result<Guid>  RegisterPayment(
         DateOnly effectiveDate,
         decimal amount,
-        DateTimeOffset recordedAt)
+        DateTimeOffset recordedAt,
+        string idempotencyKey)
     {
         if (Status == LoanContractStatus.Closed)
         {
-            return  Result.Failed(LoanErrors.LoanContractIsClosed );
+            return  Result<Guid>.Failed(LoanErrors.LoanContractIsClosed );
         }
 
         if (effectiveDate == default)
         {
-            return Result.Failed(PaymentErrors.PaymentEffectiveDateEmpty);
+            return Result<Guid>.Failed(PaymentErrors.PaymentEffectiveDateEmpty);
         }
 
         var checkPrecisionResult = MoneyPrecisionRule.EnsureMoneyPrecision(amount);
         if (checkPrecisionResult.IsFailed)
         {
-            return  checkPrecisionResult;
+            return  Result<Guid>.Failed(checkPrecisionResult.Error) ;
         }
         
         if (IsFullyPaid)
         {
-            return Result.Failed(LoanErrors.LoanIsPaidOff);
+            return Result<Guid>.Failed(LoanErrors.LoanIsPaidOff);
         }
         if (effectiveDate < StartDate)
         {
-            return Result.Failed(PaymentErrors.PaymentDateEarlierStartDateOfContract);
+            return Result<Guid>.Failed(PaymentErrors.PaymentDateEarlierStartDateOfContract);
         }
         
         if (amount <= 0)
         {
-            return Result.Failed(PaymentErrors.PaymentAmountIsNegative);
+            return Result<Guid>.Failed(PaymentErrors.PaymentAmountIsNegative);
         }
         if (amount > RemainingAmount)
         {
-            return Result.Failed(PaymentErrors.PaymentAmountIsGreaterThanRemainingAmount);
+            return Result<Guid>.Failed(PaymentErrors.PaymentAmountIsGreaterThanRemainingAmount);
         }
         
         if (recordedAt == default)
         {
-            return Result.Failed(PaymentErrors.PaymentRecordedAtEmpty);
+            return Result<Guid>.Failed(PaymentErrors.PaymentRecordedAtEmpty);
         }
         
         if (recordedAt.Offset != TimeSpan.Zero)
         {
-            return Result.Failed(
+            return Result<Guid>.Failed(
                 LoanErrors.CreatedAtMustBeUtc);
         }
+        if (string.IsNullOrEmpty(idempotencyKey))
+        {
+            return Result<Guid>.Failed(PaymentErrors.IdempotencyKeyEmpty);
+        }
         
-        var payment = new Payment(Id, effectiveDate, amount, recordedAt);
+        var payment = new Payment(Id, effectiveDate, amount, recordedAt, idempotencyKey);
         _payments.Add(payment);
         IncrementVersion();
-        return Result.Success();
+        return Result<Guid>.Success(payment.Id);
 
     }
 
@@ -317,6 +322,5 @@ public class LoanContract
 
         return Result.Success();
     }
-    
     
 }

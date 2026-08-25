@@ -50,7 +50,8 @@ public static class LoanContractDtoMapper
             payment.Id,
             payment.LoanContractId,
             payment.EffectiveDate,
-            payment.Amount);
+            payment.Amount,
+            payment.RecordedAt);
     }
 
     private static PaymentScheduleItemDto ToDto(this PaymentScheduleItem item)

@@ -11,7 +11,7 @@ public interface ILoanContractHandler
     Task<Result<Guid>> CreateFromApplicationAsync(
         CreateLoanContractCommand command,
         CancellationToken cancellationToken = default);
-    Task<Result> RegisterPaymentAsync(
+    Task<Result<Guid>> RegisterPaymentAsync(
         RegisterPaymentCommand command,
         CancellationToken cancellationToken = default);
     Task<Result<decimal>> GetDebtAsync(

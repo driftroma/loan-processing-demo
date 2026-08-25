@@ -12,12 +12,7 @@ public static class TestUtils
             0,
             0,TimeSpan.Zero);
     }
-    
-    public static DateOnly UtcDateOnly(int year, int month, int day)
-    {
-        return   DateOnly.FromDateTime(UtcDate(year, month, day).UtcDateTime);
-    }
-    
+
     public static DateTimeOffset ToUtcDateTimeOffset(this DateOnly date)
     {
         return new DateTimeOffset(date, TimeOnly.MinValue, TimeSpan.Zero);

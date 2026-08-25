@@ -62,7 +62,8 @@ public class LoanContractsController : ControllerBase
         var commandRegisterPayment = new RegisterPaymentCommand(
             LoanContractId:id,
             EffectiveDate:request.PaymentDate,
-            Amount:request.Amount);
+            Amount:request.Amount,
+            IdempotencyKey:request.IdempotencyKey);
         var registerPaymentResult  = await _loanContractHandler.RegisterPaymentAsync(
             commandRegisterPayment,
             cancellationToken);

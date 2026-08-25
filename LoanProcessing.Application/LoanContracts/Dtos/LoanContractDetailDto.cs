@@ -17,8 +17,9 @@ public sealed record LoanContractDetailDto(
 public sealed record PaymentDto(
     Guid Id,
     Guid LoanContractId,
-    DateOnly PaidAt,
-    decimal Amount);
+    DateOnly EffectiveDate,
+    decimal Amount,
+    DateTimeOffset RecordedAt);
 
 public sealed record PaymentScheduleItemDto(
     Guid Id,

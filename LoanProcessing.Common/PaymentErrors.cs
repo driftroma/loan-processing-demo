@@ -36,4 +36,20 @@ public static class PaymentErrors
         Code: "Payment.ExistNotPaidOffPayment",
         Message: "По договору есть непогашенные платежи.",
         Type: ErrorType.Conflict);
+    
+    public static readonly AppError IdempotencyKeyEmpty = new(
+        Code: "Payment.IdempotencyKeyEmpty",
+        Message: "Ключ идемпотентности обязателен.",
+        Type: ErrorType.Validation);
+    
+    public static readonly AppError PaymentIdempotencyPayloadConflict = new(
+        Code: "Payment.IdempotencyPayloadConflict",
+        Message: "Ключ идемпотентности уже использовался с другими параметрами платежа.",
+        Type: ErrorType.Conflict);
+    
+    public static readonly AppError IdempotencyKeyAlreadyExists = new(
+        Code: "Payment.IdempotencyKeyAlreadyExists",
+        Message: "Платёж с таким ключом идемпотентности уже существует",
+        Type: ErrorType.Conflict);
+    
 }

@@ -21,8 +21,9 @@ public static class DependencyInjection
             throw new InvalidOperationException(
                 "Connection string 'LoanProcessingDatabase' is not configured.");
         }
-
-        services.AddDbContext<LoanProcessingDbContext>(options =>
+        
+        // для query-репозиториев
+        services.AddDbContextFactory<LoanProcessingDbContext>(options =>
         {
             options.UseNpgsql(
                 connectionString,
@@ -34,9 +35,13 @@ public static class DependencyInjection
                         LoansPersistenceConstants.Schema);
                 });
         });
-
+        
+        //для write-репозиториев
+        services.AddScoped<LoanProcessingDbContext>(sp =>
+            sp.GetRequiredService<IDbContextFactory<LoanProcessingDbContext>>().CreateDbContext());
         services.AddScoped<ILoanApplicationRepository, LoanApplicationRepository>();
         services.AddScoped<ILoanContractRepository, LoanContractRepository>();
+        services.AddScoped<IPaymentQueryRepository, PaymentQueryRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<IClock, SystemClock>();
 

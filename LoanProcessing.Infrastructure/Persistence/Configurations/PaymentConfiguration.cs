@@ -1,4 +1,5 @@
 using LoanProcessing.Domain.Contracts;
+using LoanProcessing.Infrastructure.Constants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -20,5 +21,11 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(x => x.LoanContractId)
             .IsRequired();
         builder.HasIndex(x => new { x.LoanContractId, PaidAt = x.EffectiveDate });
+        builder.Property(x => x.IdempotencyKey)
+            .HasMaxLength(100)
+            .IsRequired();
+        builder.HasIndex(x => new {x.LoanContractId,x.IdempotencyKey})
+            .IsUnique()
+            .HasDatabaseName(PersistenceConstraintNames.PaymentIdempotency);
     }
 }

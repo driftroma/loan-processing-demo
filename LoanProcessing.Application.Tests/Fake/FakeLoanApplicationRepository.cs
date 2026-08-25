@@ -3,42 +3,101 @@ using LoanProcessing.Domain.Applications;
 
 namespace LoanProcessing.Application.Tests.Fake;
 
-public class FakeLoanApplicationRepository : ILoanApplicationRepository
+internal sealed class FakeLoanApplicationRepository
+    : ILoanApplicationRepository
 {
-    private readonly Dictionary<Guid, LoanApplication> _items = new();
+    private readonly FakeLoanStore _store;
 
-    public IReadOnlyCollection<LoanApplication> Items => _items.Values.ToList();
-    public Task<LoanApplication?> GetByIdAsync(Guid id,CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Для изолированных тестов LoanApplicationHandler.
+    /// </summary>
+    public FakeLoanApplicationRepository()
+        : this(new FakeLoanStore())
     {
-        _items.TryGetValue(id, out var application);
-        return Task.FromResult(application);
     }
 
-    public Task<IReadOnlyList<LoanApplication>> GetPageAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Для тестов, в которых несколько репозиториев
+    /// должны использовать одно общее хранилище.
+    /// </summary>
+    public FakeLoanApplicationRepository(
+        FakeLoanStore store)
     {
-        IReadOnlyList<LoanApplication> result = _items.Values
-            .OrderByDescending(x => x.CreatedAt)
-            .ThenBy(x => x.Id)
-            .Skip((pageNumber - 1) * pageSize)
-            .Take(pageSize)
-            .ToList();
-        return  Task.FromResult(result);
+        _store = store
+            ?? throw new ArgumentNullException(nameof(store));
     }
 
-    public Task AddAsync(LoanApplication application,CancellationToken cancellationToken = default)
+    public IReadOnlyCollection<LoanApplication> Items =>
+        _store.Applications.Values.ToArray();
+
+    public Task<LoanApplication?> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
     {
-        _items[application.Id] = application;
+        cancellationToken.ThrowIfCancellationRequested();
+
+        _store.Applications.TryGetValue(
+            id,
+            out var application);
+
+        return Task.FromResult<LoanApplication?>(
+            application);
+    }
+
+    public Task<IReadOnlyList<LoanApplication>> GetPageAsync(
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        IReadOnlyList<LoanApplication> applications =
+            _store.Applications.Values
+                .OrderByDescending(x => x.CreatedAt)
+                .ThenBy(x => x.Id)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToArray();
+
+        return Task.FromResult(applications);
+    }
+
+    public Task AddAsync(
+        LoanApplication application,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentNullException.ThrowIfNull(application);
+
+        _store.Applications.Add(
+            application.Id,
+            application);
+
         return Task.CompletedTask;
     }
 
-    public Task<int> CountAsync(CancellationToken cancellationToken = default)
+    public Task<int> CountAsync(
+        CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(_items.Count);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return Task.FromResult(
+            _store.Applications.Count);
     }
 
-    public Task<LoanApplication?> GetByIdempotencyKeyAsync(Guid borrowerId, string idempotencyKey, CancellationToken cancellationToken = default)
+    public Task<LoanApplication?> GetByIdempotencyKeyAsync(
+        Guid borrowerId,
+        string idempotencyKey,
+        CancellationToken cancellationToken = default)
     {
-        var result = _items.Values.FirstOrDefault(x => x.BorrowerId == borrowerId && x.IdempotencyKey == idempotencyKey);
-        return Task.FromResult(result);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var application = _store.Applications.Values
+            .SingleOrDefault(x =>
+                x.BorrowerId == borrowerId &&
+                x.IdempotencyKey == idempotencyKey);
+
+        return Task.FromResult(application);
     }
 }

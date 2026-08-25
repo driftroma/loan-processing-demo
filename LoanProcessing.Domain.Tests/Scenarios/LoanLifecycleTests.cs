@@ -10,7 +10,7 @@ public class LoanLifecycleTests
     {
         // Step 1: Create loan application
         var borrowerId = Guid.NewGuid();
-
+        const string idempotencyKey = "abc";
         var createdAt = TestUtils.UtcDate(2026, 1, 1);
         var submittedAt = TestUtils.UtcDate(2026, 1, 2);
         var approvedAt = TestUtils.UtcDate(2026, 1, 3);
@@ -76,7 +76,8 @@ public class LoanLifecycleTests
         var registerPaymentResult = contract.RegisterPayment(
             DateOnly.FromDateTime(paymentDate.UtcDateTime),
             requestedAmount,
-            paymentDate);
+            paymentDate,
+            idempotencyKey);
 
         Assert.True(registerPaymentResult.IsSuccess, registerPaymentResult.Message);
 

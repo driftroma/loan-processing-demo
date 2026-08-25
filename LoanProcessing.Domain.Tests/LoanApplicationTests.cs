@@ -13,8 +13,6 @@ public class LoanApplicationTests
     const decimal RequestAmount = 100_000m;
     const string RejectionReason = "test reason";
     static readonly DateTimeOffset CreatedDate = TestUtils.UtcDate(2000, 2, 1);
-    static readonly DateTimeOffset SubmittedDate = TestUtils.UtcDate(2000, 2, 2);
-    static readonly DateTimeOffset RejectedDate = TestUtils.UtcDate(2000, 2, 3);
     static readonly string  IdempotencyKey = "abc";
 
     #region Create
@@ -274,6 +272,38 @@ public class LoanApplicationTests
         Assert.Null(loanApplication.RejectedAt);
     }
     
+    [Fact]
+    public void Submit_ShouldFail_WhenApplicationIsApproved()
+    {
+        var loanApplication = LoanApplicationBuilder
+            .Approved()
+            .Build();
+
+        var result = loanApplication.Submit(TestTime.ApprovedAt);
+        Assert.True(result.IsFailed);
+        Assert.Equal(LoanApplicationErrors.CannotSubmitNotDraft.Code, result.Error.Code);
+        Assert.Equal(LoanApplicationErrors.CannotSubmitNotDraft.Type, result.Error.Type);
+        Assert.NotNull(loanApplication.SubmittedAt);
+        Assert.NotNull(loanApplication.ApprovedAt);
+        Assert.Null(loanApplication.RejectedAt);
+    }
+    
+    [Fact]
+    public void Submit_ShouldFail_WhenApplicationIsSubmitted()
+    {
+        var loanApplication = LoanApplicationBuilder
+            .Submitted()
+            .Build();
+
+        var result = loanApplication.Submit(TestTime.SubmittedAt);
+        Assert.True(result.IsFailed);
+        Assert.Equal(LoanApplicationErrors.CannotSubmitNotDraft.Code, result.Error.Code);
+        Assert.Equal(LoanApplicationErrors.CannotSubmitNotDraft.Type, result.Error.Type);
+        Assert.NotNull(loanApplication.SubmittedAt);
+        Assert.Null(loanApplication.ApprovedAt);
+        Assert.Null(loanApplication.RejectedAt);
+    }
+    
   
     
 
@@ -355,7 +385,38 @@ public class LoanApplicationTests
         Assert.Null(loanApplication.ApprovedAt);
         Assert.Null(loanApplication.RejectedAt);
     }
+
+    [Fact]
+    public void Approve_ShouldFail_WhenApplicationIsRejected()
+    {
+        var loanApplication = LoanApplicationBuilder
+            .Rejected()
+            .Build();
+
+        var result = loanApplication.Approve(TestTime.ApprovedAt);
+        Assert.True(result.IsFailed);
+        Assert.Equal(LoanApplicationErrors.CannotApproveNotSubmitted.Code,result.Error.Code);
+        Assert.Equal(LoanApplicationErrors.CannotApproveNotSubmitted.Type,result.Error.Type);
+        Assert.Null(loanApplication.ApprovedAt);
+        Assert.NotNull(loanApplication.RejectedAt);
+        
+    }
     
+    [Fact]
+    public void Approve_ShouldFail_WhenApplicationIsApproved()
+    {
+        var loanApplication = LoanApplicationBuilder
+            .Approved()
+            .Build();
+
+        var result = loanApplication.Approve(TestTime.ApprovedAt);
+        Assert.True(result.IsFailed);
+        Assert.Equal(LoanApplicationErrors.CannotApproveNotSubmitted.Code,result.Error.Code);
+        Assert.Equal(LoanApplicationErrors.CannotApproveNotSubmitted.Type,result.Error.Type);
+        Assert.NotNull(loanApplication.ApprovedAt);
+        Assert.Null(loanApplication.RejectedAt);
+        
+    }
     
     
     [Fact]
