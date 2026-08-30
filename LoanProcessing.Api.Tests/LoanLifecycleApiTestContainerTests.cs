@@ -30,7 +30,7 @@ public class LoanLifecycleApiTestContainerTests
         // Arrange
 
         var borrowerId = Guid.NewGuid();
-
+        const string idempotencyToken = "abc";
 
         // ===========================
         // 1. Create Loan Application
@@ -141,7 +141,6 @@ public class LoanLifecycleApiTestContainerTests
         // Иначе CloseLoanContract упадёт:
         // closeDate < LastPaymentDate
         Factory.Clock.UtcNow = TestTime.PaymentRecordedAt;
-        var idempotencyToken = "abc";
         var paymentRequest =
             new RegisterPaymentRequest(
                 PaymentDate: TestDates.PaymentEffectiveDate,
