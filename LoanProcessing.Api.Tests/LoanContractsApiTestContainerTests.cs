@@ -59,7 +59,7 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
         createResponse.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var createContractResponse = await createResponse.Content
-            .ReadFromJsonAsync<CreateLoanContractResponse>();
+            .ReadFromJsonAsync<CreateLoanContractResponse>(TestJson.Options);
 
         createContractResponse.Should().NotBeNull();
         createContractResponse!.Id.Should().NotBeEmpty();
@@ -72,7 +72,7 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
         getResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var loadedContract = await getResponse.Content
-            .ReadFromJsonAsync<LoanContractDetailResponse>();
+            .ReadFromJsonAsync<LoanContractDetailResponse>(TestJson.Options);
 
         loadedContract.Should().NotBeNull();
 

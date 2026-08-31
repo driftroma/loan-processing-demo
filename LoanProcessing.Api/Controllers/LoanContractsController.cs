@@ -50,7 +50,7 @@ public class LoanContractsController : ControllerBase
     }
     
     [HttpPost("{id:guid}/payments")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(RegisterPaymentResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -59,17 +59,24 @@ public class LoanContractsController : ControllerBase
         RegisterPaymentRequest request,
         CancellationToken cancellationToken)
     {
-        var commandRegisterPayment = new RegisterPaymentCommand(
-            LoanContractId:id,
-            EffectiveDate:request.PaymentDate,
-            Amount:request.Amount,
-            IdempotencyKey:request.IdempotencyKey);
-        var registerPaymentResult  = await _loanContractHandler.RegisterPaymentAsync(
-            commandRegisterPayment,
-            cancellationToken);
-        return registerPaymentResult .IsFailed 
-            ? this.ToActionResult(registerPaymentResult.Error!) 
-            : NoContent();
+        var command = new RegisterPaymentCommand(
+            LoanContractId: id,
+            EffectiveDate: request.PaymentDate,
+            Amount: request.Amount,
+            IdempotencyKey: request.IdempotencyKey);
+
+        var result = await _loanContractHandler.RegisterPaymentAsync(command, cancellationToken);
+
+        if (result.IsFailed)
+        {
+            return this.ToActionResult(result.Error!);
+        }
+
+        var response = new RegisterPaymentResponse(result.Value);
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id },          // Location указывает на договор
+            response);
     }
     
     [HttpGet("{id:guid}")]

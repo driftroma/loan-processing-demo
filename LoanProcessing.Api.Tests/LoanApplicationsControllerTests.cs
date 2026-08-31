@@ -64,7 +64,7 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var body = await response.Content
-            .ReadFromJsonAsync<LoanApplicationDetailResponse>();
+            .ReadFromJsonAsync<LoanApplicationDetailResponse>(TestJson.Options);
 
         body.Should().NotBeNull();
         body!.Id.Should().Be(applicationId);
@@ -164,7 +164,7 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var body = await response.Content.ReadFromJsonAsync<
-            PagedResponse<LoanApplicationListItemResponse>>();
+            PagedResponse<LoanApplicationListItemResponse>>(TestJson.Options);
 
         body.Should().NotBeNull();
         body!.PageNumber.Should().Be(2);

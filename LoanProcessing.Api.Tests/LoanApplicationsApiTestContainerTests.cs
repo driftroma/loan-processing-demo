@@ -45,7 +45,7 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var createdResponse = await response.Content
-            .ReadFromJsonAsync<CreateLoanApplicationResponse>();
+            .ReadFromJsonAsync<CreateLoanApplicationResponse>(TestJson.Options);
 
         createdResponse.Should().NotBeNull();
         createdResponse!.Id.Should().NotBeEmpty();
@@ -133,7 +133,7 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var result = await response.Content
-            .ReadFromJsonAsync<LoanApplicationDetailResponse>();
+            .ReadFromJsonAsync<LoanApplicationDetailResponse>(TestJson.Options);
 
         result.Should().NotBeNull();
 
@@ -187,7 +187,7 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
         // Assert
         getApplicationResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var result = await getApplicationResponse.Content
-            .ReadFromJsonAsync<LoanApplicationDetailResponse>();
+            .ReadFromJsonAsync<LoanApplicationDetailResponse>(TestJson.Options);
 
         result.Should().NotBeNull();
 
@@ -244,7 +244,7 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
         // Assert
         getApplicationResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var result = await getApplicationResponse.Content
-            .ReadFromJsonAsync<LoanApplicationDetailResponse>();
+            .ReadFromJsonAsync<LoanApplicationDetailResponse>(TestJson.Options);
 
         result.Should().NotBeNull();
         using (var scope = Factory.Services.CreateScope())
@@ -312,7 +312,7 @@ public class LoanApplicationsApiTestContainerTests  : ApiTestContainerTestBase
         // Assert
         getApplicationResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var result = await getApplicationResponse.Content
-            .ReadFromJsonAsync<LoanApplicationDetailResponse>();
+            .ReadFromJsonAsync<LoanApplicationDetailResponse>(TestJson.Options);
 
         result.Should().NotBeNull();
 
