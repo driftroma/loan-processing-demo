@@ -52,4 +52,9 @@ public static class PaymentErrors
         Message: "Платёж с таким ключом идемпотентности уже существует",
         Type: ErrorType.Conflict);
     
+    public static readonly AppError IdempotencyKeyTooLong = new(
+        Code: "Payment.IdempotencyKeyTooLong",
+        Message: "Ключ идемпотентности не может быть длиннее 100 символов.",
+        Type: ErrorType.Validation);
+    
 }

@@ -1,5 +1,6 @@
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
+using LoanProcessing.Domain.Limits;
 using LoanProcessing.Domain.Rules;
 
 namespace LoanProcessing.Domain.Contracts;
@@ -257,9 +258,16 @@ public class LoanContract
             return Result<Guid>.Failed(
                 LoanErrors.CreatedAtMustBeUtc);
         }
-        if (string.IsNullOrEmpty(idempotencyKey))
+        if (string.IsNullOrWhiteSpace(idempotencyKey))
         {
             return Result<Guid>.Failed(PaymentErrors.IdempotencyKeyEmpty);
+        }
+        
+        if (idempotencyKey.Length >
+            PaymentLimits.IdempotencyKeyMaxLength)
+        {
+            return Result<Guid>.Failed(
+                PaymentErrors.IdempotencyKeyTooLong);
         }
         
         var payment = new Payment(Id, effectiveDate, amount, recordedAt, idempotencyKey);
