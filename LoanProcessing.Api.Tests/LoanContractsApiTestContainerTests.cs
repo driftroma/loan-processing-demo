@@ -2,12 +2,17 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using LoanProcessing.Api.Contracts.LoanContracts;
+using LoanProcessing.Api.Tests.Concurrency;
 using LoanProcessing.Api.Tests.Factories;
+using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Infrastructure.Persistence;
 using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace LoanProcessing.Api.Tests;
 
@@ -89,5 +94,197 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
 
         loadedContract.Payments.Should().NotBeNull();
         loadedContract.Payments.Should().BeEmpty();
+    }
+    
+    [Fact]
+public async Task RegisterPayment_WhenIdenticalRequestsAreSentConcurrently_ReturnsSamePaymentAndPersistsItOnce()
+{
+    // Arrange
+    const decimal loanAmount = 12_000m;
+    const decimal paymentAmount = 1_000m;
+    const string idempotencyKey =
+        "concurrent-payment-request-123";
+
+    var application = LoanApplicationBuilder
+        .Approved()
+        .WithRequestedAmount(loanAmount)
+        .Build();
+
+    var contract = LoanContractBuilder
+        .Active(application)
+        .Build();
+
+    var initialVersion =
+        contract.Version;
+
+    var initialRemainingAmount =
+        contract.RemainingAmount;
+
+    var saveBarrier =
+        new TwoRequestSaveBarrier();
+
+    /*
+     * Создаём производную test factory только для этого теста.
+     *
+         * Остальные API-тесты продолжат использовать
+         * обычный UnitOfWork без барьера.
+         */
+    await using var concurrentFactory =
+            Factory.WithWebHostBuilder(builder =>
+            {
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<IUnitOfWork>();
+
+                    services.AddScoped<IUnitOfWork>(
+                        serviceProvider =>
+                        {
+                            var dbContext =
+                                serviceProvider.GetRequiredService<
+                                    LoanProcessingDbContext>();
+
+                            var realUnitOfWork =
+                                new UnitOfWork(dbContext);
+
+                            return new GatedUnitOfWork(
+                                realUnitOfWork,
+                                saveBarrier);
+                        });
+                });
+            });
+
+        /*
+         * Seed выполняем через DbContext напрямую.
+         *
+         * Если использовать IUnitOfWork, seed тоже попадёт
+         * в барьер и будет ждать второй SaveChanges.
+         */
+        await using (var seedScope =
+                     concurrentFactory.Services.CreateAsyncScope())
+        {
+            var seedContext =
+                seedScope.ServiceProvider
+                    .GetRequiredService<LoanProcessingDbContext>();
+
+            seedContext.LoanApplications.Add(application);
+            seedContext.LoanContracts.Add(contract);
+
+            await seedContext.SaveChangesAsync();
+        }
+
+        using var firstClient =
+            concurrentFactory.CreateClient();
+
+        using var secondClient =
+            concurrentFactory.CreateClient();
+
+        var request = new RegisterPaymentRequest(
+            PaymentDate: TestDates.PaymentEffectiveDate,
+            Amount: paymentAmount,
+            IdempotencyKey: idempotencyKey);
+
+        var endpoint =
+            $"/api/loan-contracts/{contract.Id}/payments";
+
+        // Act
+        var firstRequestTask =
+            firstClient.PostAsJsonAsync(
+                endpoint,
+                request);
+
+        var secondRequestTask =
+            secondClient.PostAsJsonAsync(
+                endpoint,
+                request);
+
+        var responses =
+            await Task.WhenAll(
+                    firstRequestTask,
+                    secondRequestTask)
+                .WaitAsync(TimeSpan.FromSeconds(30));
+
+        // Assert HTTP results
+        saveBarrier.Arrived.Should().Be(2);
+
+        responses.Should()
+            .OnlyContain(response =>
+                response.IsSuccessStatusCode);
+        
+        responses[0].StatusCode
+            .Should()
+            .Be(HttpStatusCode.OK);
+
+        responses[1].StatusCode
+            .Should()
+            .Be(HttpStatusCode.OK);
+
+        var firstPaymentResponse =
+            await responses[0].Content
+                .ReadFromJsonAsync<RegisterPaymentResponse>();
+
+        var secondPaymentResponse =
+            await responses[1].Content
+                .ReadFromJsonAsync<RegisterPaymentResponse>();
+
+        firstPaymentResponse.Should().NotBeNull();
+        secondPaymentResponse.Should().NotBeNull();
+
+        firstPaymentResponse!.Id
+            .Should()
+            .NotBeEmpty();
+
+        secondPaymentResponse!.Id
+            .Should()
+            .Be(firstPaymentResponse.Id);
+
+        // Assert actual PostgreSQL state
+        await using var assertScope =
+            concurrentFactory.Services.CreateAsyncScope();
+
+        var assertContext =
+            assertScope.ServiceProvider
+                .GetRequiredService<LoanProcessingDbContext>();
+
+        var savedContract =
+            await assertContext.LoanContracts
+                .AsNoTracking()
+                .Include(x => x.ScheduleItems)
+                .Include(x => x.Payments)
+                .SingleAsync(x => x.Id == contract.Id);
+
+        var savedPayment =
+            Assert.Single(savedContract.Payments);
+
+        savedPayment.Id
+            .Should()
+            .Be(firstPaymentResponse.Id);
+
+        savedPayment.LoanContractId
+            .Should()
+            .Be(contract.Id);
+
+        savedPayment.IdempotencyKey
+            .Should()
+            .Be(idempotencyKey);
+
+        savedPayment.Amount
+            .Should()
+            .Be(paymentAmount);
+
+        savedPayment.EffectiveDate
+            .Should()
+            .Be(TestDates.PaymentEffectiveDate);
+
+        savedContract.TotalPaymentsAmount
+            .Should()
+            .Be(paymentAmount);
+
+        savedContract.RemainingAmount
+            .Should()
+            .Be(initialRemainingAmount - paymentAmount);
+
+        savedContract.Version
+            .Should()
+            .Be(initialVersion + 1);
     }
 }
