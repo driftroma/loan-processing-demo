@@ -50,7 +50,9 @@ public class LoanContractsController : ControllerBase
     }
     
     [HttpPost("{id:guid}/payments")]
-    [ProducesResponseType(typeof(RegisterPaymentResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(
+        typeof(RegisterPaymentResponse),
+        StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -73,10 +75,7 @@ public class LoanContractsController : ControllerBase
         }
 
         var response = new RegisterPaymentResponse(result.Value);
-        return CreatedAtAction(
-            nameof(GetById),
-            new { id },          // Location указывает на договор
-            response);
+        return Ok(response);
     }
     
     [HttpGet("{id:guid}")]

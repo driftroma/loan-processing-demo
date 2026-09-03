@@ -156,7 +156,7 @@ public class LoanLifecycleApiTestContainerTests
 
         paymentResponse.StatusCode
             .Should()
-            .Be(HttpStatusCode.Created);
+            .Be(HttpStatusCode.OK);
 
 
 
