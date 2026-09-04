@@ -6,6 +6,7 @@ using LoanProcessing.Application.Tests.Fake;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Contracts;
+using LoanProcessing.Domain.Limits;
 using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
 
@@ -588,6 +589,7 @@ public class LoanContractHandlerTests
         Assert.Equal(
             2,
             paymentQueryRepository.CallCount);
+        
     }
     
     [Fact]
@@ -848,6 +850,285 @@ public class LoanContractHandlerTests
 
         Assert.Equal(1, unitOfWork.SaveChangesCallCount);
         Assert.Equal(2, paymentQueryRepository.CallCount);
+    }
+    
+   [Fact]
+    public async Task RegisterPaymentAsync_WhenRecoveryFindsPaymentWithDifferentPayload_ReturnsIdempotencyPayloadConflict()
+    {
+        // Arrange
+        const string idempotencyKey =
+            "payment-request-123";
+
+        const decimal commandAmount = 1_000m;
+        const decimal concurrentPaymentAmount = 1_100m;
+
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithRequestedAmount(100_000m)
+            .Build();
+
+        /*
+         * Этот платёж играет роль платежа,
+         * сохранённого конкурентным запросом.
+         *
+         * Idempotency key совпадает с командой,
+         * но сумма отличается.
+         */
+        var contract = LoanContractBuilder
+            .Active(application)
+            .WithPayment(
+                TestDates.PaymentEffectiveDate,
+                concurrentPaymentAmount,
+                TestTime.PaymentRecordedAt,
+                idempotencyKey)
+            .Build();
+
+        var concurrentPayment =
+            Assert.Single(contract.Payments);
+
+        var store = new FakeLoanStore();
+
+        var applicationRepository =
+            new FakeLoanApplicationRepository(store);
+
+        var contractRepository =
+            new FakeLoanContractRepository(store);
+
+        await applicationRepository.AddAsync(application);
+        await contractRepository.AddAsync(contract);
+
+        /*
+         * Первый поиск: платежа ещё нет.
+         * Recovery-поиск: конкурентный платёж появился.
+         */
+        var paymentQueryRepository =
+            new ScriptedPaymentQueryRepository(
+                null,
+                concurrentPayment);
+
+        var unitOfWork = new FakeUnitOfWork
+        {
+            SaveResult = Result.Failed(
+                LoanErrors.LoanContractConcurrencyConflict)
+        };
+
+        var clock =
+            new FakeClock(TestTime.PaymentRecordedAt);
+
+        var handler = new LoanContractHandler(
+            contractRepository,
+            applicationRepository,
+            unitOfWork,
+            clock,
+            paymentQueryRepository);
+
+        var command = new RegisterPaymentCommand(
+            LoanContractId: contract.Id,
+            EffectiveDate: TestDates.PaymentEffectiveDate,
+            Amount: commandAmount,
+            IdempotencyKey: idempotencyKey);
+
+        /*
+         * Предусловия теста:
+         * ключ и дата совпадают, отличается только сумма.
+         */
+        Assert.Equal(
+            command.IdempotencyKey,
+            concurrentPayment.IdempotencyKey);
+
+        Assert.Equal(
+            command.EffectiveDate,
+            concurrentPayment.EffectiveDate);
+
+        Assert.NotEqual(
+            command.Amount,
+            concurrentPayment.Amount);
+
+        // Act
+        var result =
+            await handler.RegisterPaymentAsync(command);
+
+        // Assert
+        Assert.True(
+            result.IsFailed,
+            "Recovery с отличающимся payload должен завершиться ошибкой.");
+
+        Assert.NotNull(result.Error);
+
+        Assert.Equal(
+            PaymentErrors.PaymentIdempotencyPayloadConflict.Code,
+            result.Error.Code);
+
+        Assert.Equal(
+            PaymentErrors.PaymentIdempotencyPayloadConflict.Type,
+            result.Error.Type);
+
+        Assert.Equal(
+            1,
+            unitOfWork.SaveChangesCallCount);
+
+        Assert.Equal(
+            2,
+            paymentQueryRepository.CallCount);
+    }
+    
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task RegisterPaymentAsync_WhenIdempotencyKeyIsMissing_ReturnsValidationError(
+        string? idempotencyKey)
+    {
+        // Arrange
+        var context = new LoanContractHandlerTestContext(
+            TestTime.PaymentRecordedAt);
+
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithRequestedAmount(100_000m)
+            .Build();
+
+        var contract = LoanContractBuilder
+            .Active(application)
+            .Build();
+
+        await context.Contracts.AddAsync(contract);
+
+        var command = new RegisterPaymentCommand(
+            LoanContractId: contract.Id,
+            EffectiveDate: TestDates.PaymentEffectiveDate,
+            Amount: 1_000m,
+            IdempotencyKey: idempotencyKey!);
+
+        // Act
+        var result =
+            await context.Sut.RegisterPaymentAsync(command);
+
+        // Assert
+        Assert.True(result.IsFailed);
+        Assert.NotNull(result.Error);
+
+        Assert.Equal(
+            PaymentErrors.IdempotencyKeyEmpty.Code,
+            result.Error.Code);
+
+        Assert.Equal(
+            PaymentErrors.IdempotencyKeyEmpty.Type,
+            result.Error.Type);
+
+        Assert.Empty(contract.Payments);
+
+        Assert.Equal(
+            0,
+            context.UnitOfWork.SaveChangesCallCount);
+    }
+    
+    [Fact]
+    public async Task RegisterPaymentAsync_WhenIdempotencyKeyExceedsMaximumLength_ReturnsValidationError()
+    {
+        // Arrange
+        var context = new LoanContractHandlerTestContext(
+            TestTime.PaymentRecordedAt);
+
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithRequestedAmount(100_000m)
+            .Build();
+
+        var contract = LoanContractBuilder
+            .Active(application)
+            .Build();
+
+        await context.Contracts.AddAsync(contract);
+
+        var tooLongIdempotencyKey = new string(
+            'a',
+            PaymentLimits.IdempotencyKeyMaxLength + 1);
+
+        var command = new RegisterPaymentCommand(
+            LoanContractId: contract.Id,
+            EffectiveDate: TestDates.PaymentEffectiveDate,
+            Amount: 1_000m,
+            IdempotencyKey: tooLongIdempotencyKey);
+
+        // Act
+        var result =
+            await context.Sut.RegisterPaymentAsync(command);
+
+        // Assert
+        Assert.True(result.IsFailed);
+        Assert.NotNull(result.Error);
+
+        Assert.Equal(
+            PaymentErrors.IdempotencyKeyTooLong.Code,
+            result.Error.Code);
+
+        Assert.Equal(
+            PaymentErrors.IdempotencyKeyTooLong.Type,
+            result.Error.Type);
+
+        Assert.Empty(contract.Payments);
+
+        Assert.Equal(
+            0,
+            context.UnitOfWork.SaveChangesCallCount);
+    }
+    
+    [Fact]
+    public async Task RegisterPaymentAsync_WhenIdempotencyKeyHasMaximumLength_RegistersPayment()
+    {
+        // Arrange
+        var context = new LoanContractHandlerTestContext(
+            TestTime.PaymentRecordedAt);
+
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithRequestedAmount(100_000m)
+            .Build();
+
+        var contract = LoanContractBuilder
+            .Active(application)
+            .Build();
+
+        await context.Contracts.AddAsync(contract);
+
+        var maximumLengthIdempotencyKey = new string(
+            'a',
+            PaymentLimits.IdempotencyKeyMaxLength);
+
+        var command = new RegisterPaymentCommand(
+            LoanContractId: contract.Id,
+            EffectiveDate: TestDates.PaymentEffectiveDate,
+            Amount: 1_000m,
+            IdempotencyKey: maximumLengthIdempotencyKey);
+
+        // Act
+        var result =
+            await context.Sut.RegisterPaymentAsync(command);
+
+        // Assert
+        Assert.True(
+            result.IsSuccess,
+            result.Error?.Message);
+
+        var payment =
+            Assert.Single(contract.Payments);
+
+        Assert.Equal(
+            maximumLengthIdempotencyKey,
+            payment.IdempotencyKey);
+
+        Assert.Equal(
+            PaymentLimits.IdempotencyKeyMaxLength,
+            payment.IdempotencyKey.Length);
+
+        Assert.Equal(
+            result.Value,
+            payment.Id);
+
+        Assert.Equal(
+            1,
+            context.UnitOfWork.SaveChangesCallCount);
     }
 
     #endregion
