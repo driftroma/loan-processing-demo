@@ -3,5 +3,5 @@ namespace LoanProcessing.Api.Contracts.LoanContracts;
 public sealed record PaymentResponse(
     Guid Id,
     Guid LoanContractId,
-    DateOnly PaidAt,
+    DateOnly EffectiveDate,
     decimal Amount);

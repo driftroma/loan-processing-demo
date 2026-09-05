@@ -1,4 +1,5 @@
 using LoanProcessing.Application.Abstractions;
+using LoanProcessing.Common;
 using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -24,12 +25,13 @@ public class LoanContractRepository : ILoanContractRepository
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken: cancellationToken);
     }
 
-    public async Task<LoanContract?> GetByLoanApplicationIdAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<bool> ExistsByLoanApplicationIdAsync(Guid loanApplicationId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.LoanContracts
-            .Include(x => x.ScheduleItems)
-            .Include(x => x.Payments)
-            .FirstOrDefaultAsync(x => x.LoanApplicationId == id, cancellationToken: cancellationToken);
+            .AsNoTracking()
+            .AnyAsync(
+                x => x.LoanApplicationId == loanApplicationId,
+                cancellationToken);
     }
 
     public async Task AddAsync(
@@ -44,11 +46,12 @@ public class LoanContractRepository : ILoanContractRepository
         int pageSize,
         CancellationToken cancellationToken = default)
     {
+        var skip = PaginationHelper.CalculateSkip(pageNumber, pageSize);
         return  await _dbContext.LoanContracts
             .AsNoTracking()
             .OrderByDescending(x => x.StartDate)
             .ThenBy(x => x.Id)
-            .Skip((pageNumber - 1) * pageSize)
+            .Skip(skip)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
     }

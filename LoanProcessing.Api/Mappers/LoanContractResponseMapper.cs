@@ -58,7 +58,7 @@ internal static class LoanContractResponseMapper
         return new PaymentResponse(
             Id: dto.Id,
             LoanContractId: dto.LoanContractId,
-            PaidAt: dto.EffectiveDate,
+            EffectiveDate: dto.EffectiveDate,
             Amount: dto.Amount);
     }
 

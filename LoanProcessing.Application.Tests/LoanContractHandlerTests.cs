@@ -78,12 +78,11 @@ public class LoanContractHandlerTests
 
     Assert.NotNull(updatedApplication);
     Assert.Equal(LoanApplicationStatus.ContractCreated, updatedApplication.Status);
-    
-    var createdContract = Assert.Single(context.Applications.Items);
-    Assert.Equal(application.Id, createdContract.Id);
-    Assert.Equal(application.BorrowerId, createdContract.BorrowerId);
-    Assert.Equal(application.RequestedAmount, createdContract.RequestedAmount);
-    Assert.Equal(application.TermMonths, createdContract.TermMonths);
+    var createdApplication = Assert.Single(context.Applications.Items);
+    Assert.Equal(application.Id, createdApplication.Id);
+    Assert.Equal(application.BorrowerId, createdApplication.BorrowerId);
+    Assert.Equal(application.RequestedAmount, createdApplication.RequestedAmount);
+    Assert.Equal(application.TermMonths, createdApplication.TermMonths);
 
     Assert.Equal(1, context.UnitOfWork.SaveChangesCallCount);
 }
@@ -1547,6 +1546,113 @@ public class LoanContractHandlerTests
             new[] { first.Id },
             thirdPage.Items.Select(x => x.Id).ToArray());
     }
+    
+    [Fact]
+    public async Task GetLoanContractsAsync_ShouldFail_WhenPageNumberExceedsMaximum()
+    {
+        // Arrange
+        var context = new LoanContractHandlerTestContext(
+            TestTime.LoanContractCreated);
+
+        const int pageNumber = 10_001;  // > PaginationLimits.MaxPageNumber
+        const int pageSize = 10;
+
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithRequestedAmount(100_000m)
+            .Build();
+
+        var loanContract = LoanContractBuilder
+            .Active(application)
+            .Build();
+
+        Assert.NotNull(loanContract);
+        await context.Contracts.AddAsync(loanContract!);
+
+        var query = new GetAllLoanContractsQuery(pageNumber, pageSize);
+
+        // Act
+        var result = await context.Sut.GetLoanContractsAsync(query);
+
+        // Assert
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            PagedResultErrors.InvalidPageNumber.Code,
+            result.Error!.Code);
+        Assert.Equal(
+            PagedResultErrors.InvalidPageNumber.Type,
+            result.Error.Type);
+    }
+
+    [Fact]
+    public async Task GetLoanContractsAsync_ShouldFail_WhenPageSizeExceedsMaximum()
+    {
+        // Arrange
+        var context = new LoanContractHandlerTestContext(
+            TestTime.LoanContractCreated);
+
+        const int pageNumber = 1;
+        const int pageSize = 101;  // > PaginationLimits.MaxPageSize
+
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithRequestedAmount(100_000m)
+            .Build();
+
+        var loanContract = LoanContractBuilder
+            .Active(application)
+            .Build();
+
+        Assert.NotNull(loanContract);
+        await context.Contracts.AddAsync(loanContract!);
+
+        var query = new GetAllLoanContractsQuery(pageNumber, pageSize);
+
+        // Act
+        var result = await context.Sut.GetLoanContractsAsync(query);
+
+        // Assert
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            PagedResultErrors.InvalidPageSize.Code,
+            result.Error!.Code);
+        Assert.Equal(
+            PagedResultErrors.InvalidPageSize.Type,
+            result.Error.Type);
+    }
+
+    [Fact]
+    public async Task GetLoanContractsAsync_ShouldSucceed_WhenPageNumberIsAtMaximum()
+    {
+        // Arrange
+        var context = new LoanContractHandlerTestContext(
+            TestTime.LoanContractCreated);
+
+        const int pageNumber = 10_000;  // == PaginationLimits.MaxPageNumber
+        const int pageSize = 100;       // == PaginationLimits.MaxPageSize
+
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithRequestedAmount(100_000m)
+            .Build();
+
+        var loanContract = LoanContractBuilder
+            .Active(application)
+            .Build();
+
+        Assert.NotNull(loanContract);
+        await context.Contracts.AddAsync(loanContract!);
+
+        var query = new GetAllLoanContractsQuery(pageNumber, pageSize);
+
+        // Act
+        var result = await context.Sut.GetLoanContractsAsync(query);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Value!.Items);  // Нет данных на странице 10000
+    }
+
 
     #endregion
 }

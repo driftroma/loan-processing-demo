@@ -303,10 +303,10 @@ public class LoanContractRepositoryTests
         var repository = new LoanContractRepository(assertDbContext);
 
         // Act
-        var existsContract = await repository.GetByLoanApplicationIdAsync(application.Id);
+        var existsContract = await repository.ExistsByLoanApplicationIdAsync(application.Id);
 
         // Assert
-        Assert.NotNull(existsContract);
+        Assert.True(existsContract);
     }
     
     [Fact]
@@ -319,10 +319,10 @@ public class LoanContractRepositoryTests
         var repository = new LoanContractRepository(dbContext);
 
         // Act
-        var existsContract = await repository.GetByLoanApplicationIdAsync(Guid.NewGuid());
+        var existsContract = await repository.ExistsByLoanApplicationIdAsync(Guid.NewGuid());
 
         // Assert
-        Assert.Null(existsContract);
+        Assert.True(existsContract);
     }
     
     [Fact]

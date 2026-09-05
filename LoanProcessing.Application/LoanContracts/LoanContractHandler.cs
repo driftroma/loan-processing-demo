@@ -67,11 +67,12 @@ public class LoanContractHandler : ILoanContractHandler
         Guid loanApplicationId,
         CancellationToken token)
     {
-        var loanContract = await _loanContractRepository.GetByLoanApplicationIdAsync(loanApplicationId, cancellationToken: token);
-        if (loanContract is not null)
+        var exists = await _loanContractRepository.ExistsByLoanApplicationIdAsync(loanApplicationId, cancellationToken: token);
+        if (exists)
         {
             return Result.Failed(LoanErrors.LoanContractAlreadyExists);
         }
+
         return Result.Success();
 
     }
@@ -204,13 +205,13 @@ public class LoanContractHandler : ILoanContractHandler
         GetAllLoanContractsQuery query,
         CancellationToken cancellationToken = default)
     {
-        if (query.PageNumber <= 0)
+        if (query.PageNumber <= 0 || query.PageNumber > PaginationLimits.MaxPageNumber )
         {
             return Result<PagedResult<LoanContractListItemDto>>.Failed(
                 PagedResultErrors.InvalidPageNumber);
         }
 
-        if (query.PageSize <= 0 || query.PageSize > 100)
+        if (query.PageSize <= 0 || query.PageSize > PaginationLimits.MaxPageSize)
         {
             return Result<PagedResult<LoanContractListItemDto>>.Failed(
                 PagedResultErrors.InvalidPageSize);

@@ -169,13 +169,13 @@ public class LoanApplicationHandler : ILoanApplicationHandler
         GetAllLoanApplicationsQuery query,
         CancellationToken cancellationToken = default)
     {
-        if (query.PageNumber <= 0)
+        if (query.PageNumber <= 0 || query.PageNumber > PaginationLimits.MaxPageNumber)
         {
             return Result<PagedResult<LoanApplicationListItemDto>>.Failed(
                 PagedResultErrors.InvalidPageNumber);
         }
 
-        if (query.PageSize <= 0 || query.PageSize > 100)
+        if (query.PageSize <= 0 || query.PageSize > PaginationLimits.MaxPageSize)
         {
             return Result<PagedResult<LoanApplicationListItemDto>>.Failed(
                 PagedResultErrors.InvalidPageSize);

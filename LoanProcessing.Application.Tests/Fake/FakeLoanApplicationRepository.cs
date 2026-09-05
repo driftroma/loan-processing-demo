@@ -1,4 +1,5 @@
 using LoanProcessing.Application.Abstractions;
+using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 
 namespace LoanProcessing.Application.Tests.Fake;
@@ -50,12 +51,12 @@ internal sealed class FakeLoanApplicationRepository
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-
+        var skip = PaginationHelper.CalculateSkip(pageNumber, pageSize);
         IReadOnlyList<LoanApplication> applications =
             _store.Applications.Values
                 .OrderByDescending(x => x.CreatedAt)
                 .ThenBy(x => x.Id)
-                .Skip((pageNumber - 1) * pageSize)
+                .Skip(skip)
                 .Take(pageSize)
                 .ToArray();
 

@@ -1,4 +1,5 @@
 using LoanProcessing.Application.Abstractions;
+using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -26,11 +27,12 @@ public class LoanApplicationRepository : ILoanApplicationRepository
         int pageSize, 
         CancellationToken cancellationToken = default)
     {
+        var skip = PaginationHelper.CalculateSkip(pageNumber, pageSize);
         return   await _dbContext.LoanApplications
             .AsNoTracking()
             .OrderByDescending(x => x.CreatedAt)
             .ThenBy(x => x.Id)
-            .Skip((pageNumber - 1) * pageSize)
+            .Skip(skip)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
     }

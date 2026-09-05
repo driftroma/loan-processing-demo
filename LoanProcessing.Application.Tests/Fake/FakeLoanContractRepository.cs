@@ -1,4 +1,5 @@
 using LoanProcessing.Application.Abstractions;
+using LoanProcessing.Common;
 using LoanProcessing.Domain.Contracts;
 
 namespace LoanProcessing.Application.Tests.Fake;
@@ -27,17 +28,16 @@ public sealed class FakeLoanContractRepository
         return Task.FromResult<LoanContract?>(contract);
     }
 
-    public Task<LoanContract?> GetByLoanApplicationIdAsync(
+    public Task<bool> ExistsByLoanApplicationIdAsync(
         Guid loanApplicationId,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var contract = _store.Contracts.Values
-            .SingleOrDefault(
-                x => x.LoanApplicationId == loanApplicationId);
+        var exists = _store.Contracts.Values
+            .Any(x => x.LoanApplicationId == loanApplicationId);
 
-        return Task.FromResult(contract);
+        return Task.FromResult(exists);
     }
 
     public Task AddAsync(
@@ -59,11 +59,11 @@ public sealed class FakeLoanContractRepository
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-
+        var skip = PaginationHelper.CalculateSkip(pageNumber, pageSize);
         var contracts = _store.Contracts.Values
             .OrderByDescending(x => x.StartDate)
             .ThenBy(x => x.Id)
-            .Skip((pageNumber - 1) * pageSize)
+            .Skip(skip)
             .Take(pageSize)
             .ToArray();
 
