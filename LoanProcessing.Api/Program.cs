@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using LoanProcessing.Api.Middleware;
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.LoanApplications;
 using LoanProcessing.Application.LoanContracts;
@@ -40,7 +41,9 @@ public class Program
         builder.Services.AddLoanProcessingInfrastructure(builder.Configuration);
 
         var app = builder.Build();
-
+        app.UseMiddleware<RequestLoggingMiddleware>(); 
+        app.UseMiddleware<ExceptionHandlingMiddleware>(); 
+        
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
