@@ -15,14 +15,17 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LoanProcessing.Api.Tests;
 
 
 [Collection(ApiTestContainerCollection.Name)]
 public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
-
 {
+    private static readonly ILogger<UnitOfWork> UnitOfWorkLogger =
+        NullLogger<UnitOfWork>.Instance;
     public LoanContractsApiTestContainerTests(
         ApiTestContainerWebApplicationFactory factory)
         : base(factory)
@@ -146,7 +149,7 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
                                         LoanProcessingDbContext>();
 
                                 var realUnitOfWork =
-                                    new UnitOfWork(dbContext);
+                                    new UnitOfWork(dbContext,UnitOfWorkLogger);
 
                                 return new GatedUnitOfWork(
                                     realUnitOfWork,
@@ -342,7 +345,7 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
                                     LoanProcessingDbContext>();
 
                             var realUnitOfWork =
-                                new UnitOfWork(dbContext);
+                                new UnitOfWork(dbContext,UnitOfWorkLogger);
 
                             return new GatedUnitOfWork(
                                 realUnitOfWork,

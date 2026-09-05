@@ -310,7 +310,7 @@ public class LoanContractRepositoryTests
     }
     
     [Fact]
-    public async Task GetByLoanApplicationIdAsync_ShouldReturnNull_WhenContractDoesNotExist()
+    public async Task GetByLoanApplicationIdAsync_ShouldReturnFalse_WhenContractDoesNotExist()
     {
         // Arrange
         await _fixture.ResetDatabaseAsync();
@@ -322,7 +322,7 @@ public class LoanContractRepositoryTests
         var existsContract = await repository.ExistsByLoanApplicationIdAsync(Guid.NewGuid());
 
         // Assert
-        Assert.True(existsContract);
+        Assert.False(existsContract);
     }
     
     [Fact]

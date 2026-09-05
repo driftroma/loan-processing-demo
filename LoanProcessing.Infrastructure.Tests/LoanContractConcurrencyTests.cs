@@ -5,12 +5,16 @@ using LoanProcessing.Infrastructure.Tests.Fixtures;
 using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LoanProcessing.Infrastructure.Tests;
 
 public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixture>
 {
     private readonly InfrastructureTestFixture _fixture;
+    private static readonly ILogger<UnitOfWork> UnitOfWorkLogger =
+        NullLogger<UnitOfWork>.Instance;
 
     public LoanContractConcurrencyTests(InfrastructureTestFixture fixture)
     {
@@ -125,8 +129,8 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
         var repository1 = new LoanContractRepository(context1);
         var repository2 = new LoanContractRepository(context2);
 
-        var unitOfWork1 = new UnitOfWork(context1);
-        var unitOfWork2 = new UnitOfWork(context2);
+        var unitOfWork1 = new UnitOfWork(context1, UnitOfWorkLogger);
+        var unitOfWork2 = new UnitOfWork(context2, UnitOfWorkLogger);
 
         // КРИТИЧЕСКИ ВАЖНО:
         // оба агрегата читаются ДО первого SaveChanges.
@@ -244,8 +248,8 @@ public class LoanContractConcurrencyTests : IClassFixture<InfrastructureTestFixt
         var repository1 = new LoanContractRepository(context1);
         var repository2 = new LoanContractRepository(context2);
 
-        var unitOfWork1 = new UnitOfWork(context1);
-        var unitOfWork2 = new UnitOfWork(context2);
+        var unitOfWork1 = new UnitOfWork(context1, UnitOfWorkLogger);
+        var unitOfWork2 = new UnitOfWork(context2, UnitOfWorkLogger);
 
         // КРИТИЧЕСКИ ВАЖНО:
         // оба агрегата читаются ДО первого SaveChanges.

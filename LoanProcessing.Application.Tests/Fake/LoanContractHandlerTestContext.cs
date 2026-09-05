@@ -1,5 +1,7 @@
 ﻿using LoanProcessing.Application.LoanContracts;
 using LoanProcessing.Testing.Common;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LoanProcessing.Application.Tests.Fake;
 
@@ -19,6 +21,9 @@ internal sealed class LoanContractHandlerTestContext
 
     public LoanContractHandler Sut { get; }
 
+    private readonly ILogger<LoanContractHandler> _unitOfWorkLogger =
+        NullLogger<LoanContractHandler>.Instance;
+
     public LoanContractHandlerTestContext(
         DateTimeOffset? utcNow = null)
     {
@@ -37,12 +42,14 @@ internal sealed class LoanContractHandlerTestContext
 
         Clock = new FakeClock(
             utcNow ?? TestTime.PaymentRecordedAt);
+        
 
         Sut = new LoanContractHandler(
             Contracts,
             Applications,
             UnitOfWork,
             Clock,
-            Payments);
+            Payments,
+            _unitOfWorkLogger);
     }
 }

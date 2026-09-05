@@ -9,11 +9,16 @@ using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Domain.Limits;
 using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LoanProcessing.Application.Tests;
 
 public class LoanContractHandlerTests
 {
+    private static readonly ILogger<LoanContractHandler> UnitOfWorkLogger =
+        NullLogger<LoanContractHandler>.Instance;
+    
     #region CreateContract
      [Fact]
     public async Task CreateFromApplicationAsync_ShouldCreateContract_WhenApplicationApproved()
@@ -560,7 +565,8 @@ public class LoanContractHandlerTests
             applicationRepository,
             unitOfWork,
             clock,
-            paymentQueryRepository);
+            paymentQueryRepository,
+            UnitOfWorkLogger);
 
         var command = new RegisterPaymentCommand(
             LoanContractId: contract.Id,
@@ -647,7 +653,8 @@ public class LoanContractHandlerTests
             applicationRepository,
             unitOfWork,
             clock,
-            paymentQueryRepository);
+            paymentQueryRepository,
+            UnitOfWorkLogger);
 
         var command = new RegisterPaymentCommand(
             LoanContractId: contract.Id,
@@ -725,7 +732,8 @@ public class LoanContractHandlerTests
             applicationRepository,
             unitOfWork,
             clock,
-            paymentQueryRepository);
+            paymentQueryRepository,
+            UnitOfWorkLogger);
 
         var command = new RegisterPaymentCommand(
             LoanContractId: contract.Id,
@@ -821,7 +829,8 @@ public class LoanContractHandlerTests
             applicationRepository,
             unitOfWork,
             clock,
-            paymentQueryRepository);
+            paymentQueryRepository,
+            UnitOfWorkLogger);
 
         var command = new RegisterPaymentCommand(
             LoanContractId: contract.Id,
@@ -919,7 +928,8 @@ public class LoanContractHandlerTests
             applicationRepository,
             unitOfWork,
             clock,
-            paymentQueryRepository);
+            paymentQueryRepository,
+            UnitOfWorkLogger);
 
         var command = new RegisterPaymentCommand(
             LoanContractId: contract.Id,

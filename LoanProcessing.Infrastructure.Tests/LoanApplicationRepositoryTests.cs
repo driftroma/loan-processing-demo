@@ -5,6 +5,8 @@ using LoanProcessing.Infrastructure.Tests.Fixtures;
 using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LoanProcessing.Infrastructure.Tests;
 
@@ -12,6 +14,8 @@ namespace LoanProcessing.Infrastructure.Tests;
 public class LoanApplicationRepositoryTests
 {
     private readonly InfrastructureTestFixture _fixture;
+    private static readonly ILogger<UnitOfWork> UnitOfWorkLogger =
+        NullLogger<UnitOfWork>.Instance;
 
     public LoanApplicationRepositoryTests(InfrastructureTestFixture fixture)
     {
@@ -85,7 +89,7 @@ public class LoanApplicationRepositoryTests
         await using (var actDbContext = _fixture.CreateDbContext())
         {
             var token = CancellationToken.None;
-            var uOfWork = new UnitOfWork(actDbContext);
+            var uOfWork = new UnitOfWork(actDbContext, UnitOfWorkLogger);
             var repository = new LoanApplicationRepository(actDbContext);
             var loanApplication = await repository.GetByIdAsync(application.Id);
             Assert.NotNull(loanApplication);

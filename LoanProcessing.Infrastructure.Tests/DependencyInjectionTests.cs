@@ -59,6 +59,7 @@ public class DependencyInjectionTests
     {
         // Arrange
         var services = new ServiceCollection();
+        services.AddLogging(); 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -99,6 +100,7 @@ public class DependencyInjectionTests
     {
         // Arrange
         var services = new ServiceCollection();
+        services.AddLogging();
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {

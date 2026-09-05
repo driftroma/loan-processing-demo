@@ -5,6 +5,8 @@ using LoanProcessing.Infrastructure.Tests.Fixtures;
 using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LoanProcessing.Infrastructure.Tests;
 
@@ -12,7 +14,8 @@ namespace LoanProcessing.Infrastructure.Tests;
 public class UnitOfWorkTests
 {
     private readonly InfrastructureTestFixture _fixture;
-    
+    private static readonly ILogger<UnitOfWork> UnitOfWorkLogger =
+        NullLogger<UnitOfWork>.Instance;
     public UnitOfWorkTests(InfrastructureTestFixture fixture)
     {
         _fixture = fixture;
@@ -52,7 +55,7 @@ public class UnitOfWorkTests
         await using var actContext = _fixture.CreateDbContext();
         actContext.LoanContracts.Add(secondContract);
     
-        var unitOfWork = new UnitOfWork(actContext);
+        var unitOfWork = new UnitOfWork(actContext, UnitOfWorkLogger);
 
         // Act
         var result = await unitOfWork.SaveChangesAsync();
@@ -176,7 +179,7 @@ public class UnitOfWorkTests
                 duplicatePaymentId);
 
             var unitOfWork =
-                new UnitOfWork(actContext);
+                new UnitOfWork(actContext, UnitOfWorkLogger);
 
             // Act
             var result =
