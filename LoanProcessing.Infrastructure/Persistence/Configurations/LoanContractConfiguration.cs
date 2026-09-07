@@ -32,7 +32,7 @@ public class LoanContractConfiguration : IEntityTypeConfiguration<LoanContract>
             .IsRequired();
         builder.HasIndex(x => x.LoanApplicationId)
             .IsUnique()
-            .HasDatabaseName(PersistenceConstraintNames.ContractPerApplication);;
+            .HasDatabaseName(PersistenceConstraintNames.ContractPerApplication);
         builder.Property(x => x.Version)
             .IsConcurrencyToken()
             .IsRequired();

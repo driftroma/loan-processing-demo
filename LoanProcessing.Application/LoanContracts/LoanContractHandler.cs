@@ -177,7 +177,14 @@ public class LoanContractHandler : ILoanContractHandler
             return Result<Guid>.Failed(
                 NotFoundErrors.LoanContractNotFound);
         }
-
+        // Платёж мог сохраниться другим запросом между первоначальным
+        // поиском по ключу и загрузкой договора.
+        // Проверяем повтор до проверок остатка и статуса.
+        var existingPaymentInAggregate = loanContract.Payments.FirstOrDefault(x => x.IdempotencyKey == command.IdempotencyKey);
+        if (existingPaymentInAggregate is not null)
+        {
+            return ResolveExistingPayment(command, existingPaymentInAggregate,"AggregateLookup");
+        }
         var registerResult = loanContract.RegisterPayment(
             command.EffectiveDate,
             command.Amount,

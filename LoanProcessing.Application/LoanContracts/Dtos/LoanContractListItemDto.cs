@@ -1,4 +1,4 @@
-using LoanProcessing.Application.LoanContracts.enums;
+using LoanProcessing.Application.LoanContracts.Enums;
 
 namespace LoanProcessing.Application.LoanContracts.Dtos;
 

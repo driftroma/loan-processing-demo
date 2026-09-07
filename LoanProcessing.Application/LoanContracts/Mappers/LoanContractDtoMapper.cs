@@ -1,5 +1,5 @@
 using LoanProcessing.Application.LoanContracts.Dtos;
-using LoanProcessing.Application.LoanContracts.enums;
+using LoanProcessing.Application.LoanContracts.Enums;
 using LoanProcessing.Domain.Contracts;
 
 namespace LoanProcessing.Application.LoanContracts.Mappers;
