@@ -1,9 +1,11 @@
 using System.Text.Json.Serialization;
+using LoanProcessing.Api.ExceptionHandlers;
 using LoanProcessing.Api.Middleware;
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.LoanApplications;
 using LoanProcessing.Application.LoanContracts;
 using LoanProcessing.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.OpenApi.Models;
 
 namespace LoanProcessing.Api;
@@ -19,6 +21,27 @@ public class Program
             .AddJsonOptions(options =>
             {
                 options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            })
+            .ConfigureApiBehaviorOptions(options =>
+            {
+                options.InvalidModelStateResponseFactory = context =>
+                {
+                    var httpContext = context.HttpContext;
+                    var problemDetails = new ValidationProblemDetails(context.ModelState)
+                    {
+                        Status = StatusCodes.Status400BadRequest,
+                        Title = "Validation error",
+                        Type = "https://httpstatuses.com/400",
+                        Instance = httpContext.Request.Path
+                    };
+
+                    problemDetails.Extensions["traceId"] = httpContext.TraceIdentifier;
+
+                    return new BadRequestObjectResult(problemDetails)
+                    {
+                        ContentTypes = { "application/problem+json" }
+                    };
+                };
             });
 
         builder.Services.AddEndpointsApiExplorer();
@@ -39,10 +62,10 @@ public class Program
 
         // Infrastructure: DbContext, repositories, UnitOfWork
         builder.Services.AddLoanProcessingInfrastructure(builder.Configuration);
-
+        builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+        builder.Services.AddProblemDetails();
         var app = builder.Build();
         app.UseMiddleware<RequestLoggingMiddleware>(); 
-        app.UseMiddleware<ExceptionHandlingMiddleware>(); 
         
         if (app.Environment.IsDevelopment())
         {

@@ -5,20 +5,42 @@ namespace LoanProcessing.Api.Extensions;
 
 public static class ControllerExtensions
 {
-    public static IActionResult ToActionResult(this ControllerBase controller, AppError error)
+    public static IActionResult ToProblemDetailsResult(
+        this ControllerBase controller,
+        AppError error)
     {
-        var response = new
+        var httpContext = controller.HttpContext;
+        var statusCode = error.Type switch
         {
-            code = error.Code,
-            message = error.Message
+            ErrorType.Validation => StatusCodes.Status400BadRequest,
+            ErrorType.NotFound  => StatusCodes.Status404NotFound,
+            ErrorType.Conflict  => StatusCodes.Status409Conflict,
+            _ => StatusCodes.Status500InternalServerError
         };
 
-        return error.Type switch
+        var problemDetails = new ProblemDetails
         {
-            ErrorType.NotFound => controller.NotFound(response),
-            ErrorType.Conflict => controller.Conflict(response),
-            ErrorType.Validation => controller.BadRequest(response),
-            _ => controller.StatusCode(StatusCodes.Status500InternalServerError, response)
+            Status = statusCode,
+            Title = error.Type switch
+            {
+                ErrorType.Validation => "Validation error",
+                ErrorType.NotFound   => "Resource not found",
+                ErrorType.Conflict   => "Conflict",
+                _ => "Internal server error"
+            },
+            Detail = error.Message,
+            Type = $"https://httpstatuses.com/{statusCode}",
+            Instance = httpContext.Request.Path
+        };
+
+        // Кастомное поле code в extensions
+        problemDetails.Extensions["code"] = error.Code;
+        problemDetails.Extensions["traceId"] = httpContext.TraceIdentifier;
+
+        return new ObjectResult(problemDetails)
+        {
+            StatusCode = statusCode,
+            ContentTypes = { "application/problem+json" }
         };
     }
 }

@@ -40,7 +40,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return this.ToActionResult(result.Error!);
+            return this.ToProblemDetailsResult(result.Error!);
         }
 
         var response = new CreateLoanApplicationResponse(result.Value);
@@ -65,7 +65,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return this.ToActionResult(result.Error!);
+            return this.ToProblemDetailsResult(result.Error!);
         }
         var loanApplication = result.Value!;
         
@@ -86,7 +86,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (loanApplicationsResult.IsFailed)
         {
-            return this.ToActionResult(loanApplicationsResult.Error!);
+            return this.ToProblemDetailsResult(loanApplicationsResult.Error!);
         }
         
         var response = loanApplicationsResult.Value!
@@ -112,7 +112,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return this.ToActionResult(result.Error!);
+            return this.ToProblemDetailsResult(result.Error!);
         }
         
         return NoContent();
@@ -136,7 +136,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return this.ToActionResult(result.Error!);
+            return this.ToProblemDetailsResult(result.Error!);
         }
         
         return NoContent();
@@ -162,7 +162,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return this.ToActionResult(result.Error!);
+            return this.ToProblemDetailsResult(result.Error!);
         }
         
         return NoContent();

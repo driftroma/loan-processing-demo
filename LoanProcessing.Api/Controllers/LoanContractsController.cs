@@ -38,7 +38,7 @@ public class LoanContractsController : ControllerBase
             cancellationToken);
         if (loanContractResult.IsFailed)
         {
-            return this.ToActionResult(loanContractResult.Error!);
+            return this.ToProblemDetailsResult(loanContractResult.Error!);
         }
 
         var loanContractId = loanContractResult.Value!;
@@ -71,7 +71,7 @@ public class LoanContractsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return this.ToActionResult(result.Error!);
+            return this.ToProblemDetailsResult(result.Error!);
         }
 
         var response = new RegisterPaymentResponse(result.Value);
@@ -87,7 +87,7 @@ public class LoanContractsController : ControllerBase
         var loanContractResult =  await _loanContractHandler.GetLoanContractByIdAsync(query,cancellationToken);
         if (loanContractResult.IsFailed)
         {
-            return this.ToActionResult(loanContractResult.Error!);
+            return this.ToProblemDetailsResult(loanContractResult.Error!);
         }
 
         var loanContract = loanContractResult.Value!;
@@ -109,7 +109,7 @@ public class LoanContractsController : ControllerBase
         var contractsResult = await _loanContractHandler.GetLoanContractsAsync(query,cancellationToken);
         if (contractsResult.IsFailed)
         {
-            return this.ToActionResult(contractsResult.Error!);
+            return this.ToProblemDetailsResult(contractsResult.Error!);
         }
         
         var response = contractsResult.Value!
@@ -127,7 +127,7 @@ public class LoanContractsController : ControllerBase
         var loanContractResult =  await _loanContractHandler.GetDebtAsync(query,cancellationToken);
         if (loanContractResult.IsFailed)
         {
-            return this.ToActionResult(loanContractResult.Error!);
+            return this.ToProblemDetailsResult(loanContractResult.Error!);
         }
 
         var debt = loanContractResult.Value!;
@@ -147,6 +147,6 @@ public class LoanContractsController : ControllerBase
         var commandCloseContract = new CloseLoanContractCommand(
             LoanContractId:id);
         var closeContractResult = await _loanContractHandler.CloseContractAsync(commandCloseContract,cancellationToken);
-        return closeContractResult.IsFailed ? this.ToActionResult(closeContractResult.Error!) : NoContent();
+        return closeContractResult.IsFailed ? this.ToProblemDetailsResult(closeContractResult.Error!) : NoContent();
     }
 }
