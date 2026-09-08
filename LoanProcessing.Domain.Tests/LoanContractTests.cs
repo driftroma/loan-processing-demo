@@ -354,6 +354,56 @@ public class LoanContractTests
         Assert.Equal(amount, contract.TotalScheduledAmount);
     }
     
+    [Theory]
+    [InlineData(1)]
+    [InlineData(12)]
+    [InlineData(360)]
+    public void CreateFromApprovedApplication_ShouldFail_WhenStartDateIsTooLate(
+        int termMonths)
+    {
+        var maxStartDate = DateOnly.MaxValue.AddMonths(-termMonths);
+        var tooLateStartDate = maxStartDate.AddDays(1);
+
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithTermMonths(termMonths)
+            .Build();
+
+        var result = LoanContract.CreateFromApprovedApplication(
+            application,
+            tooLateStartDate);
+
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            LoanErrors.StartDateTooLate.Code,
+            result.Error!.Code);
+        Assert.Equal(
+            LoanErrors.StartDateTooLate.Type,
+            result.Error.Type);
+    }
+    
+    [Theory]
+    [InlineData(1)]
+    [InlineData(12)]
+    [InlineData(360)]
+    public void CreateFromApprovedApplication_ShouldSucceed_WhenStartDateIsMaxAllowed(
+        int termMonths)
+    {
+        var maxStartDate = DateOnly.MaxValue.AddMonths(-termMonths);
+
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithTermMonths(termMonths)
+            .Build();
+
+        var result = LoanContract.CreateFromApprovedApplication(
+            application,
+            maxStartDate);
+
+        Assert.True(result.IsSuccess, result.Message);
+        Assert.Equal(termMonths, result.Value!.ScheduleItems.Count);
+    }
+    
     
     #endregion
    

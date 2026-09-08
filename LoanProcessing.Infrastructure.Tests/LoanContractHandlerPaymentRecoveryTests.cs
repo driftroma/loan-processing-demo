@@ -9,7 +9,6 @@ using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using Xunit;
 
 namespace LoanProcessing.Infrastructure.Tests;
 
@@ -43,9 +42,7 @@ public class LoanContractHandlerPaymentRecoveryTests
             .WithRequestedAmount(loanAmount)
             .Build();
         var contract = LoanContractBuilder.Active(application).Build();
-
-        var markResult = application.MarkContractCreated();
-        Assert.True(markResult.IsSuccess, markResult.Error?.Message);
+        
         var initialVersion = contract.Version;
 
         await using (var seedContext = _fixture.CreateDbContext())
@@ -55,7 +52,7 @@ public class LoanContractHandlerPaymentRecoveryTests
             await seedContext.SaveChangesAsync(cancellationToken);
         }
 
-        // Request B uses this context. Its aggregate has no payments.
+        // Запрос B использует этот контекст. В его агрегате нет платежей.
         await using var requestContext = _fixture.CreateDbContext();
         var contracts = new LoanContractRepository(requestContext);
         var loadedContract = await contracts.GetByIdAsync(contract.Id, cancellationToken);
@@ -70,14 +67,14 @@ public class LoanContractHandlerPaymentRecoveryTests
             new UnitOfWork(requestContext, NullLogger<UnitOfWork>.Instance),
             async token =>
             {
-                // B has already passed domain validation and added a local
-                // payment, but has not persisted anything yet.
+                // Запрос B уже прошёл доменную валидацию и добавил локальный
+                // платёж, но ещё ничего не сохранил в базу.
                 var localPayment = Assert.Single(loadedContract.Payments);
                 Assert.Equal(idempotencyKey, localPayment.IdempotencyKey);
                 Assert.Equal(loanAmount, localPayment.Amount);
 
-                // Request A commits through a separate real context.
-                // This fixes the interleaving without Task.Delay or timing races.
+                // Запрос A коммитит изменения через отдельный реальный контекст.
+                // Это гарантирует нужное чередование без использования Task.Delay или гонок по времени.
                 await using var competingContext = _fixture.CreateDbContext();
                 var competingRepository = new LoanContractRepository(competingContext);
                 var competingContract = await competingRepository.GetByIdAsync(
@@ -111,10 +108,10 @@ public class LoanContractHandlerPaymentRecoveryTests
             Amount: loanAmount,
             IdempotencyKey: idempotencyKey);
 
-        // Act: A commits immediately before B's real SaveChanges.
+        // Act: A коммитит изменения непосредственно перед реальным SaveChanges запроса B.
         var result = await handler.RegisterPaymentAsync(command, cancellationToken);
 
-        // Assert: B really attempted a save and received a recoverable conflict.
+        // Assert: B действительно попытался сохранить данные и получил восстанавливаемый конфликт.
         Assert.Equal(1, unitOfWork.SaveChangesCallCount);
         Assert.NotNull(unitOfWork.LastResult);
         Assert.True(unitOfWork.LastResult!.IsFailed);
@@ -124,7 +121,7 @@ public class LoanContractHandlerPaymentRecoveryTests
             || saveError.Code == PaymentErrors.IdempotencyKeyAlreadyExists.Code,
             $"Unexpected save error: {saveError.Code}");
 
-        // The initial query missed the payment; recovery found A's payment.
+        // Первоначальный запрос не нашёл платёж; механизм восстановления нашёл платёж запроса A.
         Assert.Equal(2, paymentQueries.Results.Count);
         Assert.Null(paymentQueries.Results[0]);
         var recoveredPayment = paymentQueries.Results[1];
@@ -134,7 +131,7 @@ public class LoanContractHandlerPaymentRecoveryTests
         Assert.Equal(contract.Id, recoveredPayment.LoanContractId);
         Assert.Equal(winningAmount, recoveredPayment.Amount);
 
-        // B's unsaved candidate is not the payment returned by recovery.
+        // Несохранённый кандидат запроса B — это не тот платёж, который вернуло восстановление.
         var unsavedPayment = Assert.Single(loadedContract.Payments);
         Assert.NotEqual(winningPaymentId, unsavedPayment.Id);
 
@@ -153,7 +150,7 @@ public class LoanContractHandlerPaymentRecoveryTests
             Assert.NotEqual(unsavedPayment.Id, result.Value);
         }
 
-        // Verify the database, not B's dirty ChangeTracker.
+        // Проверяем базу данных, а не грязный ChangeTracker запроса B.
         await using var assertContext = _fixture.CreateDbContext();
         var savedContract = await assertContext.LoanContracts
             .AsNoTracking()

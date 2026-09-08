@@ -143,7 +143,7 @@ public class LoanLifecycleApiTestContainerTests
         Factory.Clock.UtcNow = TestTime.PaymentRecordedAt;
         var paymentRequest =
             new RegisterPaymentRequest(
-                PaymentDate: TestDates.PaymentEffectiveDate,
+                EffectiveDate: TestDates.PaymentEffectiveDate,
                 Amount: 1200m,
                 idempotencyToken);
 

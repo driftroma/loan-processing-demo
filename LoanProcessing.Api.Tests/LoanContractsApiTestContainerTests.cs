@@ -184,7 +184,7 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
                 concurrentFactory.CreateClient();
 
             var request = new RegisterPaymentRequest(
-                PaymentDate: TestDates.PaymentEffectiveDate,
+                EffectiveDate: TestDates.PaymentEffectiveDate,
                 Amount: paymentAmount,
                 IdempotencyKey: idempotencyKey);
 
@@ -385,13 +385,13 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
          */
         var firstRequest =
             new RegisterPaymentRequest(
-                PaymentDate: TestDates.PaymentEffectiveDate,
+                EffectiveDate: TestDates.PaymentEffectiveDate,
                 Amount: firstPaymentAmount,
                 IdempotencyKey: idempotencyKey);
 
         var secondRequest =
             new RegisterPaymentRequest(
-                PaymentDate: TestDates.PaymentEffectiveDate,
+                EffectiveDate: TestDates.PaymentEffectiveDate,
                 Amount: secondPaymentAmount,
                 IdempotencyKey: idempotencyKey);
 
@@ -542,5 +542,43 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
         savedContract.Version
             .Should()
             .Be(initialVersion + 1);
+    }
+    
+    [Fact]
+    public async Task CreateContract_WhenStartDateIsTooLate_Returns400()
+    {
+        // Arrange
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
+
+        using var scope = Factory.Services.CreateScope();
+
+        var dbContext = scope.ServiceProvider
+            .GetRequiredService<LoanProcessingDbContext>();
+
+        dbContext.LoanApplications.Add(application);
+        await dbContext.SaveChangesAsync();
+
+        var request = new CreateLoanContractRequest(
+            LoanApplicationId: application.Id,
+            StartDate: DateOnly.MaxValue);
+
+        // Act
+        var response = await Client.PostAsJsonAsync(
+            "/api/loan-contracts",
+            request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var error = await response.Content
+            .ReadFromJsonAsync<ApiErrorResponse>();
+
+        error.Should().NotBeNull();
+        error!.Code.Should().Be(LoanErrors.StartDateTooLate.Code);
     }
 }

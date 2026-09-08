@@ -107,7 +107,7 @@ public class LoanApplication
             IncrementVersion();
             return Result.Success();
         }
-        return Result.Failed(LoanApplicationErrors.CanNotCreatedNotApproved);
+        return Result.Failed(LoanApplicationErrors.CannotCreateContractNotApproved);
     }
     public Result Submit(
         DateTimeOffset submittedAt)

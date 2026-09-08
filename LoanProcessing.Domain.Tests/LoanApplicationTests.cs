@@ -240,7 +240,7 @@ public class LoanApplicationTests
         var loanApplication = LoanApplicationBuilder
             .Submitted()
             .WithCreatedAt(TestTime.CreatedAt)
-            .WithCreatedAt(TestTime.SubmittedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
             .Build();
         
         var submitTwoTimesResult = loanApplication.Submit(TestTime.SubmittedAt);
@@ -680,7 +680,7 @@ public class LoanApplicationTests
         // Assert
         Assert.True(result.IsFailed);
         Assert.Equal(
-            LoanApplicationErrors.CanNotCreatedNotApproved.Code,
+            LoanApplicationErrors.CannotCreateContractNotApproved.Code,
             result.Error!.Code);
 
         Assert.Equal(LoanApplicationStatus.Draft, application.Status);
@@ -702,7 +702,7 @@ public class LoanApplicationTests
         // Assert
         Assert.True(result.IsFailed);
         Assert.Equal(
-            LoanApplicationErrors.CanNotCreatedNotApproved.Code,
+            LoanApplicationErrors.CannotCreateContractNotApproved.Code,
             result.Error!.Code);
 
         Assert.Equal(LoanApplicationStatus.Submitted, application.Status);
@@ -727,7 +727,7 @@ public class LoanApplicationTests
         // Assert
         Assert.True(result.IsFailed);
         Assert.Equal(
-            LoanApplicationErrors.CanNotCreatedNotApproved.Code,
+            LoanApplicationErrors.CannotCreateContractNotApproved.Code,
             result.Error!.Code);
 
         Assert.Equal(LoanApplicationStatus.Rejected, application.Status);

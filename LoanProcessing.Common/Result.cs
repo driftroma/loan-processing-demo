@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace LoanProcessing.Common;
 
 public class Result
@@ -41,10 +43,12 @@ public class Result
 
 public class Result<T>
 {
-    public bool IsSuccess { get; }
     public AppError?  Error { get; }
     public string Message => Error?.Message ?? string.Empty;
-    public bool IsFailed => !IsSuccess;
+    [MemberNotNullWhen(true, nameof(Value))]
+    public bool IsSuccess { get; }
+    [MemberNotNullWhen(true, nameof(Value))]
+    public bool IsFailed =>  Error is not null;
     public T? Value { get; }
    
 

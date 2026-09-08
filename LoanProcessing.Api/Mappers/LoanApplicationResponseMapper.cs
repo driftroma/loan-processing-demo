@@ -20,7 +20,8 @@ internal static class LoanApplicationResponseMapper
             ApprovedAt: dto.ApprovedAt,
             RejectedAt: dto.RejectedAt,
             RejectionReason: dto.RejectionReason,
-            Status: dto.Status.ToResponse());
+            Status: dto.Status.ToResponse(),
+            Version:dto.Version);
     }
 
     internal static LoanApplicationListItemResponse ToResponse(

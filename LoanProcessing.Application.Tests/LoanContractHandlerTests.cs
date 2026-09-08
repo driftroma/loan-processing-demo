@@ -1093,38 +1093,40 @@ public class LoanContractHandlerTests
         
         var startDate = TestDates.ContractStartDate;
         
-        var application = LoanApplicationBuilder
-            .Approved()
-            .WithRequestedAmount(100_000m)
-            .Build();
-        
+        // Создаём 5 РАЗНЫХ заявок
+        var app1 = LoanApplicationBuilder.Approved().WithRequestedAmount(100_000m).Build();
+        var app2 = LoanApplicationBuilder.Approved().WithRequestedAmount(100_000m).Build();
+        var app3 = LoanApplicationBuilder.Approved().WithRequestedAmount(100_000m).Build();
+        var app4 = LoanApplicationBuilder.Approved().WithRequestedAmount(100_000m).Build();
+        var app5 = LoanApplicationBuilder.Approved().WithRequestedAmount(100_000m).Build();
+
+        // Каждый договор привязан к своей заявке
         var first = LoanContractBuilder
-            .Active(application)
-            .WithStartDate(TestDates.ContractStartDate)
+            .Active(app1)
+            .WithStartDate(startDate)
             .Build();
             
-           
         var second = LoanContractBuilder
-            .Active(application)
+            .Active(app2)
             .WithStartDate(startDate.AddDays(2))
             .Build();
         
-        
         var third = LoanContractBuilder
-            .Active(application)
+            .Active(app3)
             .WithStartDate(startDate.AddDays(3))
             .Build();
         
         var fourth = LoanContractBuilder
-            .Active(application)
+            .Active(app4)
             .WithStartDate(startDate.AddDays(4))
             .Build();
         
         var fifth = LoanContractBuilder
-            .Active(application)
+            .Active(app5)
             .WithStartDate(startDate.AddDays(5))
             .Build();
 
+        // Добавляем в любом порядке, чтобы проверить сортировку в репозитории
         await context.Contracts.AddAsync(third);
         await context.Contracts.AddAsync(first);
         await context.Contracts.AddAsync(fifth);
@@ -1155,6 +1157,10 @@ public class LoanContractHandlerTests
         Assert.Equal(2, secondPage.PageSize);
         Assert.Equal(2, secondPage.Items.Count);
 
+        // Сортировка в FakeLoanContractRepository: OrderByDescending(StartDate)
+        // Порядок: fifth(+5), fourth(+4), third(+3), second(+2), first(+0)
+        // Page 1: fifth, fourth
+        // Page 2: third, second
         Assert.Equal(
             new[] { third.Id, second.Id },
             secondPage.Items.Select(x => x.Id).ToArray());
@@ -1164,6 +1170,7 @@ public class LoanContractHandlerTests
         Assert.Equal(2, thirdPage.PageSize);
         Assert.Single(thirdPage.Items);
 
+        // Page 3: first
         Assert.Equal(
             new[] { first.Id },
             thirdPage.Items.Select(x => x.Id).ToArray());

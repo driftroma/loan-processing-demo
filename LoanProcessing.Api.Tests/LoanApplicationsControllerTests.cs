@@ -44,7 +44,8 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
             ApprovedAt: null,
             RejectedAt: null,
             RejectionReason: null,
-            Status: LoanApplicationStatusDto.Draft);
+            Status: LoanApplicationStatusDto.Draft,
+            Version: 1);
 
         _factory.LoanApplicationHandlerMock
             .Setup(handler => handler.GetLoanApplicationByIdAsync(
@@ -73,6 +74,7 @@ public class LoanApplicationsControllerTests : IClassFixture<CustomWebApplicatio
         body.RequestedAmount.Should().Be(100_000m);
         body.Status.Should().Be(LoanApplicationStatusResponse.Draft);
         body.CreatedAt.Should().Be(applicationDto.CreatedAt);
+        body.Version.Should().Be(applicationDto.Version);
 
         _factory.LoanApplicationHandlerMock.Verify(
             handler => handler.GetLoanApplicationByIdAsync(

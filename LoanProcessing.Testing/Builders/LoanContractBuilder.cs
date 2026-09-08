@@ -127,15 +127,17 @@ public sealed class LoanContractBuilder
         switch (_targetState)
         {
             case TargetState.Active:
+                _application.MarkContractCreated();
                 return contract;
 
             case TargetState.FullyPaid:
                 PayRemainingAmount(contract);
+                _application.MarkContractCreated();
                 return contract;
 
             case TargetState.Closed:
                 PayRemainingAmount(contract);
-
+                _application.MarkContractCreated();
                 EnsureSuccess(
                     contract.CloseLoanContract(_closedAt),
                     "close loan contract");
@@ -148,6 +150,7 @@ public sealed class LoanContractBuilder
                     _targetState,
                     "Unsupported loan contract state.");
         }
+       
     }
 
     private void PayRemainingAmount(

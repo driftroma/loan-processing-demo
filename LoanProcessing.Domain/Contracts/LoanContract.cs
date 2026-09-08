@@ -1,8 +1,11 @@
+using System.Runtime.CompilerServices;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Limits;
 using LoanProcessing.Domain.Rules;
-
+[assembly: InternalsVisibleTo("LoanProcessing.Domain.Tests")]
+[assembly: InternalsVisibleTo("LoanProcessing.Infrastructure.Tests")]
+[assembly: InternalsVisibleTo("LoanProcessing.Application.Tests")]
 namespace LoanProcessing.Domain.Contracts;
 
 public class LoanContract
@@ -51,7 +54,7 @@ public class LoanContract
         _scheduleItems = new List<PaymentScheduleItem>();
         _payments = new List<Payment>();
     }
-    private LoanContract(
+    internal LoanContract(
         Guid id,
         List<PaymentScheduleItem> scheduleItems,
         Guid loanApplicationId,
@@ -91,6 +94,16 @@ public class LoanContract
         if (scheduleCanBeBuiltResult.IsFailed)
             return Result<LoanContract>.Failed(scheduleCanBeBuiltResult.Error!);
         var contractId = Guid.NewGuid();
+        
+        var dateRangeResult = EnsureScheduleDateRange(
+            startDate,
+            loanApplication.TermMonths);
+
+        if (dateRangeResult.IsFailed)
+        {
+            return Result<LoanContract>.Failed(dateRangeResult.Error!);
+        }
+        
         var scheduleItems = BuildSchedule(
             startDate,
             loanApplication.RequestedAmount,
@@ -327,6 +340,25 @@ public class LoanContract
         }
         if (contractAmount < termMonths * minimalInstallment)
             return Result.Failed(LoanErrors.AmountTooSmallForTerm);
+
+        return Result.Success();
+    }
+    
+    private static Result EnsureScheduleDateRange(
+        DateOnly startDate,
+        int termMonths)
+    {
+        if (termMonths <= 0)
+        {
+            return Result.Failed(LoanApplicationErrors.TermMonthInvalid);
+        }
+
+        var maxStartDate = DateOnly.MaxValue.AddMonths(-termMonths);
+
+        if (startDate > maxStartDate)
+        {
+            return Result.Failed(LoanErrors.StartDateTooLate);
+        }
 
         return Result.Success();
     }

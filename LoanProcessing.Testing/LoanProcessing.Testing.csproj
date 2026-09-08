@@ -7,12 +7,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <Folder Include="Fakes\" />
-      <Folder Include="Fixtures\" />
-      <Folder Include="TestData\" />
-    </ItemGroup>
-
-    <ItemGroup>
       <ProjectReference Include="..\LoanProcessing.Common\LoanProcessing.Common.csproj" />
       <ProjectReference Include="..\LoanProcessing.Domain\LoanProcessing.Domain.csproj" />
     </ItemGroup>

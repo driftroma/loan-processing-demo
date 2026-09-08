@@ -1,4 +1,5 @@
 using LoanProcessing.Common;
+using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Infrastructure.Persistence;
 using LoanProcessing.Infrastructure.Repositories;
 using LoanProcessing.Infrastructure.Tests.Fixtures;
@@ -21,7 +22,7 @@ public class UnitOfWorkTests
         _fixture = fixture;
     }
 
-    [Fact]
+   [Fact]
     public async Task SaveChangesAsync_ShouldReturnConflict_WhenLoanApplicationAlreadyHasContract()
     {
         // Arrange
@@ -33,28 +34,52 @@ public class UnitOfWorkTests
             .WithSubmittedAt(TestTime.SubmittedAt)
             .WithApprovedAt(TestTime.ApprovedAt)
             .Build();
-    
-        var firstContract = LoanContractBuilder
-            .Active(application)
-            .Build();
 
-        var secondContract = LoanContractBuilder
-            .Active(application)
-            .WithStartDate(TestDates.ContractStartDate.AddDays(1))
-            .Build();
-
-        // 1. Сохраняем заявку и первый контракт в одном контексте
+        // 1. Сохраняем заявку
         await using (var seedContext = _fixture.CreateDbContext())
         {
             seedContext.LoanApplications.Add(application);
-            seedContext.LoanContracts.Add(firstContract);
             await seedContext.SaveChangesAsync();
-        } // Контекст уничтожается, Change Tracker чист
+        }
 
-        // 2. Во втором (чистом) контексте добавляем только второй контракт
+        // 2. Создаём ПЕРВЫЙ контракт через SQL (минуя доменную валидацию)
+        // Это обходит MarkContractCreated, который вызывается в билдере
+        var firstContractId = Guid.NewGuid();
+        await using (var sqlContext = _fixture.CreateDbContext())
+        {
+            var sql = """
+                INSERT INTO loans.loan_contracts 
+                ("Id", "LoanApplicationId", "BorrowerId", "Amount", "TermMonths", "StartDate", "Status", "Version")
+                VALUES 
+                (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7)
+                """;
+
+            await sqlContext.Database.ExecuteSqlRawAsync(
+                sql,
+                firstContractId,
+                application.Id,
+                application.BorrowerId,
+                application.RequestedAmount,
+                application.TermMonths,
+                TestDates.ContractStartDate,
+                "Active",
+                0L
+            );
+        }
+
+        // 3. Пытаемся добавить ВТОРОЙ контракт через EF Core с тем же LoanApplicationId
         await using var actContext = _fixture.CreateDbContext();
+        var secondContract = new LoanContract(
+            id: Guid.NewGuid(),
+            scheduleItems: new List<PaymentScheduleItem>(),
+            loanApplicationId: application.Id,  // Дубликат!
+            borrowerId: application.BorrowerId,
+            termMonths: application.TermMonths,
+            amount: application.RequestedAmount,
+            startDate: TestDates.ContractStartDate.AddDays(1)
+        );
+
         actContext.LoanContracts.Add(secondContract);
-    
         var unitOfWork = new UnitOfWork(actContext, UnitOfWorkLogger);
 
         // Act
@@ -62,11 +87,9 @@ public class UnitOfWorkTests
 
         // Assert
         Assert.True(result.IsFailed);
-
         Assert.Equal(
             LoanErrors.LoanContractAlreadyExists.Code,
             result.Error!.Code);
-
         Assert.Equal(
             LoanErrors.LoanContractAlreadyExists.Type,
             result.Error.Type);

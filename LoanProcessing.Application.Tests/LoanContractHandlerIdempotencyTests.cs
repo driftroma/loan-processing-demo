@@ -5,7 +5,6 @@ using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
 using Microsoft.Extensions.Logging.Abstractions;
-using Xunit;
 
 namespace LoanProcessing.Application.Tests;
 
@@ -20,8 +19,8 @@ public class LoanContractHandlerIdempotencyTests
     public async Task RegisterPaymentAsync_WhenAggregateContainsSamePayment_ReturnsExistingIdWithoutSaving(
         bool closed)
     {
-        // Arrange: the initial key lookup misses the payment, but the
-        // subsequently loaded aggregate already contains it.
+        // Arrange: начальный поиск по ключу не находит платёж, но
+        // впоследствии загруженный агрегат уже содержит его.
         var scenario = await CreateScenarioAsync(closed);
         var contract = scenario.Contract;
         var existingPayment = Assert.Single(contract.Payments);
@@ -70,7 +69,7 @@ public class LoanContractHandlerIdempotencyTests
         bool closed,
         bool changeAmount)
     {
-        // Arrange: same key, but either the amount or effective date differs.
+        // Arrange: тот же ключ, но отличается либо сумма, либо дата платежа.
         var scenario = await CreateScenarioAsync(closed);
         var contract = scenario.Contract;
         var existingPayment = Assert.Single(contract.Payments);
@@ -93,7 +92,7 @@ public class LoanContractHandlerIdempotencyTests
         // Act
         var result = await scenario.Handler.RegisterPaymentAsync(command);
 
-        // Assert: this must be a payload conflict, not IsPaidOff/IsClosed.
+        // Assert: это должен быть конфликт полезной нагрузки, а не IsPaidOff/IsClosed.
         Assert.True(result.IsFailed);
         Assert.NotNull(result.Error);
         Assert.Equal(
@@ -136,19 +135,16 @@ public class LoanContractHandlerIdempotencyTests
                 IdempotencyKey)
             .Build();
 
-        var markResult = application.MarkContractCreated();
-        Assert.True(markResult.IsSuccess, markResult.Error?.Message);
-
         var store = new FakeLoanStore();
         var applications = new FakeLoanApplicationRepository(store);
         var contracts = new FakeLoanContractRepository(store);
 
-        // These objects represent already persisted state in this unit test.
+        // Эти объекты представляют уже сохранённое состояние в этом юнит-тесте.
         await applications.AddAsync(application);
         await contracts.AddAsync(contract);
 
-        // Cast is intentional: one null Payment, not a null params array.
-        // A second lookup will throw, so an extra read cannot go unnoticed.
+        // Приведение типа намеренное: один null Payment, а не null params массив.
+        // Второй поиск выбросит исключение, поэтому дополнительное чтение не останется незамеченным.
         var paymentQueries = new ScriptedPaymentQueryRepository((Payment?)null);
         var unitOfWork = new FakeUnitOfWork();
 

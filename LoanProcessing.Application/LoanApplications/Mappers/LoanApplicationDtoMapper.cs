@@ -18,7 +18,8 @@ public static class LoanApplicationDtoMapper
             application.ApprovedAt,
             application.RejectedAt,
             application.RejectionReason,
-            MapStatus(application.Status));
+            MapStatus(application.Status),
+            application.Version);
     }
 
     public static LoanApplicationListItemDto ToListItemDto(this LoanApplication application)

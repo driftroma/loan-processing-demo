@@ -20,7 +20,7 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
             .IsRequired();
         builder.Property(x => x.LoanContractId)
             .IsRequired();
-        builder.HasIndex(x => new { x.LoanContractId, PaidAt = x.EffectiveDate });
+        builder.HasIndex(x => new { x.LoanContractId, x.EffectiveDate });
         builder.Property(x => x.IdempotencyKey)
             .HasMaxLength(100)
             .IsRequired();

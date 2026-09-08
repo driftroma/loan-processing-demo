@@ -12,4 +12,5 @@ public sealed record LoanApplicationDetailDto(
     DateTimeOffset? ApprovedAt,
     DateTimeOffset? RejectedAt,
     string? RejectionReason,
-    LoanApplicationStatusDto Status);
+    LoanApplicationStatusDto Status,
+    long Version);

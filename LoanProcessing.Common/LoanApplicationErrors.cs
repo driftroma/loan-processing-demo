@@ -62,12 +62,7 @@ public static class LoanApplicationErrors
         Message: "Дата отправки не заполнена.",
         Type: ErrorType.Validation);
 
-    public static readonly AppError UtcFormatDateInvalid = new(
-        Code: "LoanApplication.UtcFormatDateInvalid",
-        Message: "Дата создания должна быть в UTC.",
-        Type: ErrorType.Validation);
-    
-    public static readonly AppError CanNotCreatedNotApproved = new(
+    public static readonly AppError CannotCreateContractNotApproved = new(
         Code: "LoanApplication.CanNotCreatedNotApproved",
         Message: "Для создания заявки необходим статус approved.",
         Type: ErrorType.Validation);

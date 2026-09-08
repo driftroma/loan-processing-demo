@@ -128,7 +128,7 @@ public class LoanApplicationHandlerTests
                 .Build();
 
 
-        repository.AddAsync(existing);
+        await repository.AddAsync(existing);
         
         var command =
             new CreateLoanApplicationCommand(
@@ -165,7 +165,7 @@ public class LoanApplicationHandlerTests
                 .WithRequestedAmount(1000)
                 .Build();
         // Act
-        repository.AddAsync(existing);
+        await repository.AddAsync(existing);
         
         var command =
             new CreateLoanApplicationCommand(

@@ -34,7 +34,7 @@ internal static class LoanContractResponseMapper
             Id: dto.Id,
             LoanApplicationId: dto.LoanApplicationId,
             BorrowerId: dto.BorrowerId,
-            Amount: dto.Amount,
+            RequestedAmount: dto.Amount,
             TermMonths: dto.TermMonths,
             StartDate: dto.StartDate,
             CloseDate: dto.CloseDate,

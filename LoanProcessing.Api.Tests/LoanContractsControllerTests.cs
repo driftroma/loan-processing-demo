@@ -130,7 +130,7 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
         var contractId = Guid.NewGuid();
         var idempotencyToken = "abc";
         var request = new RegisterPaymentRequest(
-            PaymentDate: TestDates.PaymentEffectiveDate,
+            EffectiveDate: TestDates.PaymentEffectiveDate,
             Amount: 1_000m,
             idempotencyToken);
         
@@ -140,7 +140,7 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
             .Setup(x => x.RegisterPaymentAsync(
                 It.Is<RegisterPaymentCommand>(command =>
                     command.LoanContractId == contractId &&
-                    command.EffectiveDate == request.PaymentDate &&
+                    command.EffectiveDate == request.EffectiveDate &&
                     command.Amount == request.Amount),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(
@@ -172,5 +172,4 @@ public class LoanContractsControllerTests : IClassFixture<CustomWebApplicationFa
 
         _factory.LoanContractHandlerMock.VerifyAll();
     }
-    
 }

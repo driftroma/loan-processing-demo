@@ -4,7 +4,7 @@ using LoanProcessing.Domain.Limits;
 namespace LoanProcessing.Api.Contracts.LoanContracts;
 
 public sealed record RegisterPaymentRequest(
-    DateOnly PaymentDate,
+    DateOnly EffectiveDate,
     decimal Amount,
     [Required]
     [MaxLength(PaymentLimits.IdempotencyKeyMaxLength)]

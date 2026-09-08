@@ -63,7 +63,7 @@ public class LoanContractsController : ControllerBase
     {
         var command = new RegisterPaymentCommand(
             LoanContractId: id,
-            EffectiveDate: request.PaymentDate,
+            EffectiveDate: request.EffectiveDate,
             Amount: request.Amount,
             IdempotencyKey: request.IdempotencyKey);
 

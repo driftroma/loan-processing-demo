@@ -72,5 +72,10 @@ public static class LoanErrors
         Message: "Дата должна быть в формате UTC.",
         Type: ErrorType.Validation);
     
+    public static readonly AppError StartDateTooLate = new(
+        Code: "Loan.StartDateTooLate",
+        Message: "Дата начала договора слишком поздняя для построения графика платежей.",
+        Type: ErrorType.Validation);
+    
     
 }
