@@ -24,9 +24,8 @@ public sealed class ApiTestContainerWebApplicationFactory
         new(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
 
     private readonly PostgreSqlContainer _postgresContainer =
-        new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
-            .WithDatabase("loan_processing_api_tests")
+        new PostgreSqlBuilder("postgres:16-alpine")
+            .WithDatabase("loan_processing_tests")
             .WithUsername("postgres")
             .WithPassword("postgres")
             .Build();

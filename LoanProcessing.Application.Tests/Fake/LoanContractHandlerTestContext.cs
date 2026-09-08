@@ -19,10 +19,10 @@ internal sealed class LoanContractHandlerTestContext
 
     public FakeClock Clock { get; }
 
-    public LoanContractHandler Sut { get; }
+    public LoanContractService Sut { get; }
 
-    private readonly ILogger<LoanContractHandler> _unitOfWorkLogger =
-        NullLogger<LoanContractHandler>.Instance;
+    private readonly ILogger<LoanContractService> _unitOfWorkLogger =
+        NullLogger<LoanContractService>.Instance;
 
     public LoanContractHandlerTestContext(
         DateTimeOffset? utcNow = null)
@@ -44,7 +44,7 @@ internal sealed class LoanContractHandlerTestContext
             utcNow ?? TestTime.PaymentRecordedAt);
         
 
-        Sut = new LoanContractHandler(
+        Sut = new LoanContractService(
             Contracts,
             Applications,
             UnitOfWork,

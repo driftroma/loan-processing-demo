@@ -14,10 +14,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LoanProcessing.Application.Tests;
 
-public class LoanContractHandlerTests
+public class LoanContractServiceTests
 {
-    private static readonly ILogger<LoanContractHandler> UnitOfWorkLogger =
-        NullLogger<LoanContractHandler>.Instance;
+    private static readonly ILogger<LoanContractService> UnitOfWorkLogger =
+        NullLogger<LoanContractService>.Instance;
     
     #region CreateContract
      [Fact]
@@ -551,7 +551,7 @@ public class LoanContractHandlerTests
         var clock =
             new FakeClock(TestTime.PaymentRecordedAt);
 
-        var handler = new LoanContractHandler(
+        var handler = new LoanContractService(
             contractRepository,
             applicationRepository,
             unitOfWork,

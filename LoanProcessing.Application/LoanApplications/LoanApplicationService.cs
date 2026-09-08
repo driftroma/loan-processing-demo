@@ -10,18 +10,18 @@ using Microsoft.Extensions.Logging;
 
 namespace LoanProcessing.Application.LoanApplications;
 
-public class LoanApplicationHandler : ILoanApplicationHandler
+public class LoanApplicationService : ILoanApplicationHandler
 {
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IClock _clock;
-    private readonly ILogger<LoanApplicationHandler> _logger;
+    private readonly ILogger<LoanApplicationService> _logger;
 
-    public LoanApplicationHandler(
+    public LoanApplicationService(
         ILoanApplicationRepository loanApplicationRepository,
         IUnitOfWork unitOfWork,
         IClock clock,
-        ILogger<LoanApplicationHandler> logger)
+        ILogger<LoanApplicationService> logger)
     {
         _loanApplicationRepository = loanApplicationRepository;
         _unitOfWork = unitOfWork;

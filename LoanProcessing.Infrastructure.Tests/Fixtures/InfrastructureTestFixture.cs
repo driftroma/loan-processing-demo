@@ -10,14 +10,13 @@ namespace LoanProcessing.Infrastructure.Tests.Fixtures;
 public class InfrastructureTestFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgresContainer =
-        new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        new PostgreSqlBuilder("postgres:16-alpine")
             .WithDatabase("loan_processing_tests")
             .WithUsername("postgres")
             .WithPassword("postgres")
             .Build();
     private Respawner _respawner = null!;
-    public string ConnectionString => _postgresContainer.GetConnectionString();
+    private string ConnectionString => _postgresContainer.GetConnectionString();
     public async  Task InitializeAsync()
     {
         await _postgresContainer.StartAsync();

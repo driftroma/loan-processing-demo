@@ -94,13 +94,13 @@ public class LoanContractHandlerPaymentRecoveryTests
                 winningPaymentId = paymentResult.Value;
             });
 
-        var handler = new LoanContractHandler(
+        var handler = new LoanContractService(
             contracts,
             new LoanApplicationRepository(requestContext),
             unitOfWork,
             new FixedClock(TestTime.PaymentRecordedAt),
             paymentQueries,
-            NullLogger<LoanContractHandler>.Instance);
+            NullLogger<LoanContractService>.Instance);
 
         var command = new RegisterPaymentCommand(
             LoanContractId: contract.Id,

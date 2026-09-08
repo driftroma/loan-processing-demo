@@ -47,7 +47,7 @@ public class Result<T>
     public string Message => Error?.Message ?? string.Empty;
     [MemberNotNullWhen(true, nameof(Value))]
     public bool IsSuccess { get; }
-    [MemberNotNullWhen(true, nameof(Value))]
+    [MemberNotNullWhen(false, nameof(Value))]
     public bool IsFailed =>  Error is not null;
     public T? Value { get; }
    

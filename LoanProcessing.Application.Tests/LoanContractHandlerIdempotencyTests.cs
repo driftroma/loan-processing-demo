@@ -113,7 +113,7 @@ public class LoanContractHandlerIdempotencyTests
 
     private static async Task<(
         LoanContract Contract,
-        LoanContractHandler Handler,
+        LoanContractService Handler,
         FakeUnitOfWork UnitOfWork,
         ScriptedPaymentQueryRepository PaymentQueries)> CreateScenarioAsync(
             bool closed)
@@ -148,13 +148,13 @@ public class LoanContractHandlerIdempotencyTests
         var paymentQueries = new ScriptedPaymentQueryRepository((Payment?)null);
         var unitOfWork = new FakeUnitOfWork();
 
-        var handler = new LoanContractHandler(
+        var handler = new LoanContractService(
             contracts,
             applications,
             unitOfWork,
             new FakeClock(TestTime.ClosedAt),
             paymentQueries,
-            NullLogger<LoanContractHandler>.Instance);
+            NullLogger<LoanContractService>.Instance);
 
         return (contract, handler, unitOfWork, paymentQueries);
     }

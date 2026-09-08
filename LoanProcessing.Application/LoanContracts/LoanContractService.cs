@@ -9,22 +9,22 @@ using Microsoft.Extensions.Logging;
 
 namespace LoanProcessing.Application.LoanContracts;
 
-public class LoanContractHandler : ILoanContractHandler
+public class LoanContractService : ILoanContractHandler
 {
     private readonly ILoanContractRepository _loanContractRepository;
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly IPaymentQueryRepository _paymentQueryRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IClock _clock;
-    private readonly ILogger<LoanContractHandler> _logger;
+    private readonly ILogger<LoanContractService> _logger;
 
-    public LoanContractHandler(
+    public LoanContractService(
         ILoanContractRepository loanContractRepository,
         ILoanApplicationRepository loanApplicationRepository,
         IUnitOfWork unitOfWork,
         IClock clock,
         IPaymentQueryRepository paymentQueryRepository,
-        ILogger<LoanContractHandler> logger)
+        ILogger<LoanContractService> logger)
     {
         _loanContractRepository = loanContractRepository;
         _loanApplicationRepository = loanApplicationRepository;
