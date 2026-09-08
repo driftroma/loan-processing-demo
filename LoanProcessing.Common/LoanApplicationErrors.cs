@@ -97,7 +97,7 @@ public static class LoanApplicationErrors
         Message: "Кредитная заявка была изменена другим процессом.",
         Type: ErrorType.Conflict);
     
-    public static readonly AppError CreatedAtMustBeUtc = new(
+    public static readonly AppError TimestampMustBeUtc = new(
         Code: "LoanApplication.CreatedAtMustBeUtc",
         Message: "Дата должна быть в формате UTC.",
         Type: ErrorType.Validation);

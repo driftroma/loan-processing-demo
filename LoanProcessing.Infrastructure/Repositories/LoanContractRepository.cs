@@ -22,6 +22,7 @@ public class LoanContractRepository : ILoanContractRepository
         return await _dbContext.LoanContracts
             .Include(x => x.ScheduleItems)
             .Include(x => x.Payments)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken: cancellationToken);
     }
 

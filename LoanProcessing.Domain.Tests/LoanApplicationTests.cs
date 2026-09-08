@@ -179,8 +179,8 @@ public class LoanApplicationTests
             createdAtTimeZonePlus3,
             IdempotencyKey);
         Assert.True(createApplicationResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.CreatedAtMustBeUtc.Code, createApplicationResult.Error.Code);
-        Assert.Equal(LoanApplicationErrors.CreatedAtMustBeUtc.Type, createApplicationResult.Error.Type);
+        Assert.Equal(LoanApplicationErrors.TimestampMustBeUtc.Code, createApplicationResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.TimestampMustBeUtc.Type, createApplicationResult.Error.Type);
     }
     
 
@@ -364,8 +364,8 @@ public class LoanApplicationTests
         
         // 3. Assert
         Assert.True(approvedResult.IsFailed);
-        Assert.Equal(LoanApplicationErrors.CreatedAtMustBeUtc.Code, approvedResult.Error.Code);
-        Assert.Equal(LoanApplicationErrors.CreatedAtMustBeUtc.Type, approvedResult.Error.Type);
+        Assert.Equal(LoanApplicationErrors.TimestampMustBeUtc.Code, approvedResult.Error.Code);
+        Assert.Equal(LoanApplicationErrors.TimestampMustBeUtc.Type, approvedResult.Error.Type);
     }
     
     [Fact]

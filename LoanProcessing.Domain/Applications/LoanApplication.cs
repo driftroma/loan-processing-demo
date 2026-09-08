@@ -87,7 +87,7 @@ public class LoanApplication
         if (createdAt.Offset != TimeSpan.Zero)
         {
             return Result<LoanApplication>.Failed(
-                LoanApplicationErrors.CreatedAtMustBeUtc);
+                LoanApplicationErrors.TimestampMustBeUtc);
         }
         
         var application = new LoanApplication(
@@ -124,7 +124,7 @@ public class LoanApplication
         if (submittedAt.Offset != TimeSpan.Zero)
         {
             return Result.Failed(
-                LoanApplicationErrors.CreatedAtMustBeUtc);
+                LoanApplicationErrors.TimestampMustBeUtc);
         }
         
         Status = LoanApplicationStatus.Submitted;
@@ -161,7 +161,7 @@ public class LoanApplication
         if (rejectedAt.Offset != TimeSpan.Zero)
         {
             return Result.Failed(
-                LoanApplicationErrors.CreatedAtMustBeUtc);
+                LoanApplicationErrors.TimestampMustBeUtc);
         }
         
         Status = LoanApplicationStatus.Rejected;
@@ -190,7 +190,7 @@ public class LoanApplication
         if (approvedAt.Offset != TimeSpan.Zero)
         {
             return Result.Failed(
-                LoanApplicationErrors.CreatedAtMustBeUtc);
+                LoanApplicationErrors.TimestampMustBeUtc);
         }
         
         Status = LoanApplicationStatus.Approved;

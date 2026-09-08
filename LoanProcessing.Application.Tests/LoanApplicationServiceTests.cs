@@ -133,8 +133,8 @@ public class LoanApplicationServiceTests
         var command =
             new CreateLoanApplicationCommand(
                 existing.BorrowerId,
-                5000,
                 24,
+                5000,
                 "key-1");
 
         // Act

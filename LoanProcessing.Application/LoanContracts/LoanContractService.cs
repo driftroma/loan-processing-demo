@@ -92,7 +92,7 @@ public class LoanContractService : ILoanContractHandler
         var loanContract = createContractResult.Value!;
 
         var markApplicationResult =
-            loanApplication.MarkContractCreated();
+            loanApplication.MarkContractCreated(); // TODO переделать на доменные события и Outbox
 
         if (markApplicationResult.IsFailed)
         {
