@@ -38,10 +38,10 @@ public class LoanContractsController : ControllerBase
             cancellationToken);
         if (loanContractResult.IsFailed)
         {
-            return this.ToProblemDetailsResult(loanContractResult.Error!);
+            return this.ToProblemDetailsResult(loanContractResult.Error);
         }
 
-        var loanContractId = loanContractResult.Value!;
+        var loanContractId = loanContractResult.Value;
         var response = new CreateLoanContractResponse(loanContractId);
         return CreatedAtAction(
             nameof(GetById),
@@ -71,7 +71,7 @@ public class LoanContractsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return this.ToProblemDetailsResult(result.Error!);
+            return this.ToProblemDetailsResult(result.Error);
         }
 
         var response = new RegisterPaymentResponse(result.Value);
@@ -87,10 +87,10 @@ public class LoanContractsController : ControllerBase
         var loanContractResult =  await _loanContractHandler.GetLoanContractByIdAsync(query,cancellationToken);
         if (loanContractResult.IsFailed)
         {
-            return this.ToProblemDetailsResult(loanContractResult.Error!);
+            return this.ToProblemDetailsResult(loanContractResult.Error);
         }
 
-        var loanContract = loanContractResult.Value!;
+        var loanContract = loanContractResult.Value;
         
         return Ok(loanContract.ToResponse());
     }
@@ -109,10 +109,10 @@ public class LoanContractsController : ControllerBase
         var contractsResult = await _loanContractHandler.GetLoanContractsAsync(query,cancellationToken);
         if (contractsResult.IsFailed)
         {
-            return this.ToProblemDetailsResult(contractsResult.Error!);
+            return this.ToProblemDetailsResult(contractsResult.Error);
         }
         
-        var response = contractsResult.Value!
+        var response = contractsResult.Value
             .ToPagedResponse(x => x.ToResponse());
         return Ok(response);
     }
@@ -127,10 +127,10 @@ public class LoanContractsController : ControllerBase
         var loanContractResult =  await _loanContractHandler.GetDebtAsync(query,cancellationToken);
         if (loanContractResult.IsFailed)
         {
-            return this.ToProblemDetailsResult(loanContractResult.Error!);
+            return this.ToProblemDetailsResult(loanContractResult.Error);
         }
 
-        var debt = loanContractResult.Value!;
+        var debt = loanContractResult.Value;
         
         return Ok(debt);
     }
@@ -147,6 +147,6 @@ public class LoanContractsController : ControllerBase
         var commandCloseContract = new CloseLoanContractCommand(
             LoanContractId:id);
         var closeContractResult = await _loanContractHandler.CloseContractAsync(commandCloseContract,cancellationToken);
-        return closeContractResult.IsFailed ? this.ToProblemDetailsResult(closeContractResult.Error!) : NoContent();
+        return closeContractResult.IsFailed ? this.ToProblemDetailsResult(closeContractResult.Error) : NoContent();
     }
 }

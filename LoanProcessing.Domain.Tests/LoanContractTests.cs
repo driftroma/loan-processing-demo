@@ -431,8 +431,8 @@ public class LoanContractTests
         var result = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount, createdAtTimeZonePlus3, idempotencyKey);
     
         Assert.True(result.IsFailed);
-        Assert.Equal(LoanErrors.CreatedAtMustBeUtc.Code, result.Error.Code);
-        Assert.Equal(LoanErrors.CreatedAtMustBeUtc.Type, result.Error.Type);
+        Assert.Equal(LoanErrors.RecordedAtMustBeUtc.Code, result.Error.Code);
+        Assert.Equal(LoanErrors.RecordedAtMustBeUtc.Type, result.Error.Type);
     }
     
     [Fact]

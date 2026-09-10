@@ -67,9 +67,14 @@ public static class LoanErrors
         Message: "Договор был изменён другим запросом. Повторите операцию.",
         Type: ErrorType.Conflict);
     
-    public static readonly AppError CreatedAtMustBeUtc = new(
-        Code: "LoanContract.CreatedAtMustBeUtc",
-        Message: "Дата должна быть в формате UTC.",
+    public static readonly AppError RecordedAtMustBeUtc = new(
+        Code: "Payment.RecordedAtMustBeUtc",
+        Message: "Дата регистрации платежа должна быть в формате UTC.",
+        Type: ErrorType.Validation);
+    
+    public static readonly AppError CloseDateMustBeUtc = new(
+        Code: "LoanContract.RecordedAtMustBeUtc",
+        Message: "Дата закрытия должна быть в формате UTC.",
         Type: ErrorType.Validation);
     
     public static readonly AppError StartDateTooLate = new(

@@ -40,7 +40,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return this.ToProblemDetailsResult(result.Error!);
+            return this.ToProblemDetailsResult(result.Error);
         }
 
         var response = new CreateLoanApplicationResponse(result.Value);
@@ -65,9 +65,9 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return this.ToProblemDetailsResult(result.Error!);
+            return this.ToProblemDetailsResult(result.Error);
         }
-        var loanApplication = result.Value!;
+        var loanApplication = result.Value;
         
         return Ok(loanApplication.ToResponse());
     }
@@ -86,10 +86,10 @@ public class LoanApplicationsController : ControllerBase
 
         if (loanApplicationsResult.IsFailed)
         {
-            return this.ToProblemDetailsResult(loanApplicationsResult.Error!);
+            return this.ToProblemDetailsResult(loanApplicationsResult.Error);
         }
         
-        var response = loanApplicationsResult.Value!
+        var response = loanApplicationsResult.Value
             .ToPagedResponse(x => x.ToResponse());
         
         return Ok(response);
@@ -112,7 +112,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return this.ToProblemDetailsResult(result.Error!);
+            return this.ToProblemDetailsResult(result.Error);
         }
         
         return NoContent();
@@ -136,7 +136,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return this.ToProblemDetailsResult(result.Error!);
+            return this.ToProblemDetailsResult(result.Error);
         }
         
         return NoContent();
@@ -162,7 +162,7 @@ public class LoanApplicationsController : ControllerBase
 
         if (result.IsFailed)
         {
-            return this.ToProblemDetailsResult(result.Error!);
+            return this.ToProblemDetailsResult(result.Error);
         }
         
         return NoContent();

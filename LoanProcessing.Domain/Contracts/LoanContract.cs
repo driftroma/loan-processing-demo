@@ -213,7 +213,7 @@ public class LoanContract
         if (closeDate.Offset != TimeSpan.Zero)
         {
             return Result.Failed(
-                LoanErrors.CreatedAtMustBeUtc);
+                LoanErrors.CloseDateMustBeUtc);
         }
         Status = LoanContractStatus.Closed;
         CloseDate = closeDate;
@@ -269,7 +269,7 @@ public class LoanContract
         if (recordedAt.Offset != TimeSpan.Zero)
         {
             return Result<Guid>.Failed(
-                LoanErrors.CreatedAtMustBeUtc);
+                LoanErrors.RecordedAtMustBeUtc);
         }
         if (string.IsNullOrWhiteSpace(idempotencyKey))
         {
