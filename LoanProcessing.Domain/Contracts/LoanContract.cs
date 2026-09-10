@@ -236,7 +236,7 @@ public class LoanContract
         {
             return Result<Guid>.Failed(PaymentErrors.PaymentEffectiveDateEmpty);
         }
-
+        
         var checkPrecisionResult = MoneyPrecisionRule.EnsureMoneyPrecision(amount);
         if (checkPrecisionResult.IsFailed)
         {
@@ -275,7 +275,11 @@ public class LoanContract
         {
             return Result<Guid>.Failed(PaymentErrors.IdempotencyKeyEmpty);
         }
-        
+        var recordedDate = DateOnly.FromDateTime(recordedAt.UtcDateTime);
+        if (effectiveDate > recordedDate)
+        {
+            return Result<Guid>.Failed(PaymentErrors.PaymentEffectiveDateInFuture);
+        }
         if (idempotencyKey.Length >
             PaymentLimits.IdempotencyKeyMaxLength)
         {

@@ -73,6 +73,11 @@ public class LoanApplication
             return Result<LoanApplication>.Failed(LoanApplicationErrors.RequestedAmountInvalid);
         }
         
+        if (requestedAmount < termMonths * 0.01m)
+        {
+            return Result<LoanApplication>.Failed(LoanErrors.AmountTooSmallForTerm);
+        }
+        
         var checkPrecisionResult = MoneyPrecisionRule.EnsureMoneyPrecision(requestedAmount);
         if (checkPrecisionResult.IsFailed)
         {

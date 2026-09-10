@@ -190,7 +190,7 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
 
             var endpoint =
                 $"/api/loan-contracts/{contract.Id}/payments";
-
+            Factory.Clock.UtcNow = TestTime.PaymentRecordedAt;
             // Act
             var firstRequestTask =
                 firstClient.PostAsJsonAsync(
@@ -397,7 +397,7 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
 
         var endpoint =
             $"/api/loan-contracts/{contract.Id}/payments";
-
+        Factory.Clock.UtcNow = TestTime.PaymentRecordedAt;
         // Act
         var firstResponseTask =
             firstClient.PostAsJsonAsync(

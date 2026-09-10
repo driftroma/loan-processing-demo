@@ -1,4 +1,5 @@
 ﻿using LoanProcessing.Common;
+using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Testing.Builders;
 using LoanProcessing.Testing.Common;
@@ -230,23 +231,28 @@ public class LoanContractTests
     }
     
     [Fact]
-    public void CreateFromApprovedApplication_ShouldFail_WhenAmountTooSmallForTerm()
+    public void Create_ShouldFail_WhenAmountTooSmallForTerm()
     {
-        var loanApplication = LoanApplicationBuilder
-            .Approved()
-            .WithRequestedAmount(0.5m)
-            .WithTermMonths(60)
-            .WithCreatedAt(TestTime.CreatedAt)
-            .WithSubmittedAt(TestTime.SubmittedAt)
-            .WithApprovedAt(TestTime.ApprovedAt)
-            .Build();
-        var result = LoanContract.CreateFromApprovedApplication(
-            loanApplication,
-            TestDates.ContractStartDate);
+        // arrange
+        const int termMonths = 4;
+        const decimal amount = 0.03m; // 4 * 0.01 = 0.04 минимум, а у нас 0.03
+    
+        // act
+        var result = LoanApplication.Create(
+            borrowerId: Guid.NewGuid(),
+            termMonths: termMonths,
+            requestedAmount: amount,
+            createdAt: TestTime.CreatedAt,
+            idempotencyKey: "test-key");
 
+        // assert
         Assert.True(result.IsFailed);
-        Assert.Equal(LoanErrors.AmountTooSmallForTerm.Code, result.Error.Code);
-        Assert.Equal(LoanErrors.AmountTooSmallForTerm.Type, result.Error.Type);
+        Assert.Equal(
+            LoanErrors.AmountTooSmallForTerm.Code,
+            result.Error!.Code);
+        Assert.Equal(
+            LoanErrors.AmountTooSmallForTerm.Type,
+            result.Error.Type);
     }
     
     [Fact]
@@ -282,37 +288,6 @@ public class LoanContractTests
             item => Assert.True(item.AmountDue > 0m));
 
         Assert.Equal(amount, contract.TotalScheduledAmount);
-    }
-    
-    [Fact]
-    public void BuildSchedule_ShouldRejectAmount_WhenCannotDistributePositiveInstallments()
-    {
-        // arrange
-        const int termMonths = 4;
-        const decimal amount = 0.03m;
-        
-        var application = LoanApplicationBuilder
-            .Approved()
-            .WithRequestedAmount(amount)
-            .WithTermMonths(termMonths)
-            .WithCreatedAt(TestTime.CreatedAt)
-            .WithSubmittedAt(TestTime.SubmittedAt)
-            .WithApprovedAt(TestTime.ApprovedAt)
-            .Build();
-        
-        // act
-        var result = LoanContract.CreateFromApprovedApplication(
-            application,
-            TestDates.ContractStartDate);
-
-        // assert
-        Assert.True(result.IsFailed);
-        Assert.Equal(
-            LoanErrors.AmountTooSmallForTerm.Code,
-            result.Error!.Code);
-        Assert.Equal(
-            LoanErrors.AmountTooSmallForTerm.Type,
-            result.Error.Type);
     }
     
     [Fact]
@@ -443,14 +418,18 @@ public class LoanContractTests
             .Approved()
             .WithRequestedAmount(12_000m)
             .Build();
-        
+    
         var loanContract = LoanContractBuilder
             .Active(application)
             .Build();
+        
+        // UTC время будет 15:00 (то есть 2026-02-04), что проходит проверку на "будущую дату"
         var createdAtTimeZonePlus3 = new DateTimeOffset(
-            2026, 1, 2, 18, 0, 0, 
+            2026, 2, 4, 18, 0, 0, 
             new TimeSpan(3, 0, 0));
-        var result = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount, createdAtTimeZonePlus3,idempotencyKey);
+        
+        var result = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount, createdAtTimeZonePlus3, idempotencyKey);
+    
         Assert.True(result.IsFailed);
         Assert.Equal(LoanErrors.CreatedAtMustBeUtc.Code, result.Error.Code);
         Assert.Equal(LoanErrors.CreatedAtMustBeUtc.Type, result.Error.Type);
@@ -717,6 +696,42 @@ public class LoanContractTests
         Assert.Equal(versionAfterPayment + 1, contract.Version);
     }
     
+    [Fact]
+    public void RegisterPayment_ShouldFail_WhenEffectiveDateIsAfterRecordedAt()
+    {
+        // Arrange
+        const string idempotencyKey = "abc";
+        const decimal amount = 1_000m;
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithRequestedAmount(12_000m)
+            .Build();
+        var loanContract = LoanContractBuilder
+            .Active(application)
+            .Build();
+
+        // Платёж "завтра", а регистрация "сегодня"
+        var futureEffectiveDate = TestTime.PaymentRecordedAt.AddDays(1);
+        var effectiveDateOnly = DateOnly.FromDateTime(futureEffectiveDate.UtcDateTime);
+
+        // Act
+        var result = loanContract.RegisterPayment(
+            effectiveDateOnly,
+            amount,
+            TestTime.PaymentRecordedAt, // recordedAt раньше effectiveDate
+            idempotencyKey);
+
+        // Assert
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            PaymentErrors.PaymentEffectiveDateInFuture.Code,
+            result.Error!.Code);
+        Assert.Equal(
+            PaymentErrors.PaymentEffectiveDateInFuture.Type,
+            result.Error.Type);
+        Assert.Empty(loanContract.Payments);
+    }
+    
     
 
     #endregion
@@ -769,12 +784,15 @@ public class LoanContractTests
             .Active(application)
             .Build();
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
-        var effectiveDate = scheduleItem.DueDate.AddDays(-10);
-        loanContract.RegisterPayment(effectiveDate, amount, TestTime.CreatedAt.AddMonths(1).AddDays(-10),idempotencyKey);
+        var effectiveDate = scheduleItem.DueDate.AddDays(-10); // 2026-01-25
+    
+        // Используем дату регистрации, которая >= effectiveDate
+        loanContract.RegisterPayment(effectiveDate, amount, TestTime.PaymentRecordedAt, idempotencyKey);
+    
         var result = loanContract.DebtOn(scheduleItem.DueDate);
         Assert.True(result.IsSuccess);
         var debtOn = result.Value;
-        Assert.Equal(scheduleItem.AmountDue - amount,debtOn);
+        Assert.Equal(scheduleItem.AmountDue - amount, debtOn);
     }
     
     [Fact]
@@ -789,10 +807,13 @@ public class LoanContractTests
         var loanContract = LoanContractBuilder
             .Active(application)
             .Build();
-        
+    
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
-        var effectiveDate = scheduleItem.DueDate.AddDays(10);
-        var registerResult =loanContract.RegisterPayment(effectiveDate, amount, TestTime.CreatedAt.AddMonths(1).AddDays(10),idempotencyKey);
+        var effectiveDate = scheduleItem.DueDate.AddDays(10); // 2026-02-14
+    
+        // Создаём recordedAt, который >= effectiveDate и имеет Offset == 0
+        var recordedAt = new DateTimeOffset(effectiveDate.Year, effectiveDate.Month, effectiveDate.Day, 12, 0, 0, TimeSpan.Zero);
+        var registerResult = loanContract.RegisterPayment(effectiveDate, amount, recordedAt, idempotencyKey);
         Assert.True(registerResult.IsSuccess, registerResult.Message);
 
         var payment = Assert.Single(loanContract.Payments);
@@ -838,7 +859,7 @@ public class LoanContractTests
         var scheduleItem = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 1);
         var scheduleItemNext = loanContract.ScheduleItems.Single(x => x.InstallmentNumber == 2);
         var effectiveDate = scheduleItem.DueDate;
-        loanContract.RegisterPayment(effectiveDate, amount,TestTime.CreatedAt.AddMonths(1),idempotencyKey);
+        loanContract.RegisterPayment(effectiveDate, amount,TestTime.CreatedAt.AddMonths(2),idempotencyKey);
         var resultFirst = loanContract.DebtOn(scheduleItem.DueDate);
         Assert.True(resultFirst.IsSuccess);
         var debtOn = resultFirst.Value;

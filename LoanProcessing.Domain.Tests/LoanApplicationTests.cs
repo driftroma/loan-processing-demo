@@ -183,6 +183,36 @@ public class LoanApplicationTests
         Assert.Equal(LoanApplicationErrors.TimestampMustBeUtc.Type, createApplicationResult.Error.Type);
     }
     
+    [Fact]
+    public void Create_ShouldFail_WhenAmountTooSmallForTerm()
+    {
+        // 60 месяцев × 0.01 = минимум 0.60, а сумма только 0.50
+        var result = LoanApplication.Create(
+            borrowerId: BorrowerId,
+            termMonths: 60,
+            requestedAmount: 0.50m,
+            createdAt: CreatedDate,
+            idempotencyKey: IdempotencyKey);
+
+        Assert.True(result.IsFailed);
+        Assert.Equal(LoanErrors.AmountTooSmallForTerm.Code, result.Error.Code);
+        Assert.Equal(LoanErrors.AmountTooSmallForTerm.Type, result.Error.Type);
+    }
+
+    [Fact]
+    public void Create_ShouldSucceed_WhenAmountExactlyMatchesMinimumForTerm()
+    {
+        // 60 месяцев × 0.01 = ровно 0.60 — граничное значение должно проходить
+        var result = LoanApplication.Create(
+            borrowerId: BorrowerId,
+            termMonths: 60,
+            requestedAmount: 0.60m,
+            createdAt: CreatedDate,
+            idempotencyKey: IdempotencyKey);
+
+        Assert.True(result.IsSuccess);
+    }
+    
 
     #endregion
 

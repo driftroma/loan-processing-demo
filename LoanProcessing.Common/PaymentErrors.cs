@@ -57,4 +57,9 @@ public static class PaymentErrors
         Message: "Ключ идемпотентности не может быть длиннее 100 символов.",
         Type: ErrorType.Validation);
     
+    public static readonly AppError PaymentEffectiveDateInFuture = new(
+        Code: "Payment.EffectiveDateInFuture",
+        Message: "Дата платежа не может быть позже даты регистрации.",
+        Type: ErrorType.Validation);
+    
 }
