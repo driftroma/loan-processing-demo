@@ -448,7 +448,9 @@ public class LoanContractRepositoryTests
             .FirstAsync(x => x.LoanContractId == contract.Id);
             
         var entityType = assertDbContext.Model.FindEntityType(typeof(PaymentScheduleItem));
-        var schemaName = entityType!.GetSchema();
+        Assert.NotNull(entityType);
+
+        var schemaName = entityType.GetSchema();
         var tableName = entityType.GetTableName();
 
         // Формируем структуру запроса как обычную строку, а значения задаем через псевдонимы параметров

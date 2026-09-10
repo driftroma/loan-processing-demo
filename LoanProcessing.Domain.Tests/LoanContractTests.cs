@@ -932,10 +932,10 @@ public class LoanContractTests
     [Fact]
     public void CloseLoanContract_ShouldFail_WhenAlreadyClosed()
     {
-        const int amount = 100000;
+        const decimal amount = 100000;
         var application = LoanApplicationBuilder
             .Approved()
-            .WithRequestedAmount(12_000m)
+            .WithRequestedAmount(amount)
             .Build();      
         var loanContract = LoanContractBuilder
             .Closed(application)

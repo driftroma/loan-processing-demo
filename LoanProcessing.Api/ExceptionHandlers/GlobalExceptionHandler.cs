@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
+﻿using System.Text.Json; // Добавьте этот using
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanProcessing.Api.ExceptionHandlers;
@@ -17,7 +18,6 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         Exception exception,
         CancellationToken cancellationToken)
     {
-        // Отмена запроса клиентом — не серверная ошибка
         if (exception is OperationCanceledException
             && httpContext.RequestAborted.IsCancellationRequested)
         {
@@ -47,13 +47,13 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         problemDetails.Extensions["traceId"] = httpContext.TraceIdentifier;
 
         httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
-        
-        // Устанавливаем ContentType напрямую, чтобы избежать ошибок перегрузки
         httpContext.Response.ContentType = "application/problem+json";
 
-        await httpContext.Response.WriteAsJsonAsync(
+        // Пишем в поток напрямую, чтобы ASP.NET Core не перезаписал ContentType
+        await JsonSerializer.SerializeAsync(
+            httpContext.Response.Body,
             problemDetails,
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         return true;
     }

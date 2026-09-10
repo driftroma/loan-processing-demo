@@ -65,7 +65,9 @@ public class Program
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
         builder.Services.AddProblemDetails();
         var app = builder.Build();
-        app.UseMiddleware<RequestLoggingMiddleware>(); 
+        app.UseExceptionHandler();
+        app.UseMiddleware<RequestLoggingMiddleware>();
+        
         
         if (app.Environment.IsDevelopment())
         {
