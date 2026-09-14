@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace LoanProcessing.Infrastructure.Migrations
 {
     [DbContext(typeof(LoanProcessingDbContext))]
-    [Migration("20260828205430_AddIdempotencyKeyToPayments")]
-    partial class AddIdempotencyKeyToPayments
+    [Migration("20260914101451_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

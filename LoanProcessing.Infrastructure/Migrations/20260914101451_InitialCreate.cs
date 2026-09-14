@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace LoanProcessing.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class Initial : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -23,12 +23,14 @@ namespace LoanProcessing.Infrastructure.Migrations
                     BorrowerId = table.Column<Guid>(type: "uuid", nullable: false),
                     TermMonths = table.Column<int>(type: "integer", nullable: false),
                     RequestedAmount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    SubmittedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    ApprovedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    RejectedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    SubmittedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    ApprovedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    RejectedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     RejectionReason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    Status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false)
+                    Status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    IdempotencyKey = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    Version = table.Column<long>(type: "bigint", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -45,13 +47,21 @@ namespace LoanProcessing.Infrastructure.Migrations
                     BorrowerId = table.Column<Guid>(type: "uuid", nullable: false),
                     Amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
                     TermMonths = table.Column<int>(type: "integer", nullable: false),
-                    StartDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    CloseDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    Status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false)
+                    StartDate = table.Column<DateOnly>(type: "date", nullable: false),
+                    CloseDate = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    Status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    Version = table.Column<long>(type: "bigint", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_loan_contracts", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_loan_contracts_loan_applications_LoanApplicationId",
+                        column: x => x.LoanApplicationId,
+                        principalSchema: "loans",
+                        principalTable: "loan_applications",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -62,7 +72,7 @@ namespace LoanProcessing.Infrastructure.Migrations
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     LoanContractId = table.Column<Guid>(type: "uuid", nullable: false),
                     InstallmentNumber = table.Column<int>(type: "integer", nullable: false),
-                    DueDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    DueDate = table.Column<DateOnly>(type: "date", nullable: false),
                     AmountDue = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false)
                 },
                 constraints: table =>
@@ -84,8 +94,10 @@ namespace LoanProcessing.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     LoanContractId = table.Column<Guid>(type: "uuid", nullable: false),
-                    PaidAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    Amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false)
+                    EffectiveDate = table.Column<DateOnly>(type: "date", nullable: false),
+                    RecordedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    Amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
+                    IdempotencyKey = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -100,10 +112,18 @@ namespace LoanProcessing.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "UX_loan_applications_borrower_id_idempotency_key",
+                schema: "loans",
+                table: "loan_applications",
+                columns: new[] { "BorrowerId", "IdempotencyKey" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_loan_contracts_LoanApplicationId",
                 schema: "loans",
                 table: "loan_contracts",
-                column: "LoanApplicationId");
+                column: "LoanApplicationId",
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_payment_schedule_items_LoanContractId_InstallmentNumber",
@@ -113,19 +133,22 @@ namespace LoanProcessing.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_payments_LoanContractId_PaidAt",
+                name: "IX_payments_LoanContractId_EffectiveDate",
                 schema: "loans",
                 table: "payments",
-                columns: new[] { "LoanContractId", "PaidAt" });
+                columns: new[] { "LoanContractId", "EffectiveDate" });
+
+            migrationBuilder.CreateIndex(
+                name: "UX_payments_loan_contract_id_idempotency_key",
+                schema: "loans",
+                table: "payments",
+                columns: new[] { "LoanContractId", "IdempotencyKey" },
+                unique: true);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "loan_applications",
-                schema: "loans");
-
             migrationBuilder.DropTable(
                 name: "payment_schedule_items",
                 schema: "loans");
@@ -136,6 +159,10 @@ namespace LoanProcessing.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "loan_contracts",
+                schema: "loans");
+
+            migrationBuilder.DropTable(
+                name: "loan_applications",
                 schema: "loans");
         }
     }
