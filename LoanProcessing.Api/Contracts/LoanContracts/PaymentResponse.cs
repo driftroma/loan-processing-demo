@@ -4,4 +4,5 @@ public sealed record PaymentResponse(
     Guid Id,
     Guid LoanContractId,
     DateOnly EffectiveDate,
-    decimal Amount);
+    decimal Amount,
+    DateTimeOffset RecordedAt);

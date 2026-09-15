@@ -18,6 +18,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\LoanProcessing.Infrastructure\LoanProcessing.Infrastructure.csproj" />
+      <ProjectReference Include="..\LoanProcessing.Application\LoanProcessing.Application.csproj" />
     </ItemGroup>
 
 </Project>

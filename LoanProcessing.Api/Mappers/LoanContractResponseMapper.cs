@@ -59,7 +59,8 @@ internal static class LoanContractResponseMapper
             Id: dto.Id,
             LoanContractId: dto.LoanContractId,
             EffectiveDate: dto.EffectiveDate,
-            Amount: dto.Amount);
+            Amount: dto.Amount,
+            RecordedAt:dto.RecordedAt);
     }
 
     private static LoanContractStatusResponse ToResponse(
