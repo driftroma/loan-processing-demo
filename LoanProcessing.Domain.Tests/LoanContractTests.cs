@@ -172,7 +172,7 @@ public class LoanContractTests
                 application,
                 startDate);
 
-        Assert.True(result.IsSuccess, result.Message);
+        Assert.True(result.IsSuccess, result.Error?.Message);
 
         for (var i = 1; i <= application.TermMonths; i++)
         {
@@ -375,7 +375,7 @@ public class LoanContractTests
             application,
             maxStartDate);
 
-        Assert.True(result.IsSuccess, result.Message);
+        Assert.True(result.IsSuccess, result.Error?.Message);
         Assert.Equal(termMonths, result.Value!.ScheduleItems.Count);
     }
     
@@ -397,7 +397,7 @@ public class LoanContractTests
             .Active(application)
             .Build();
         var result = loanContract.RegisterPayment(TestDates.PaymentEffectiveDate, amount,TestTime.PaymentRecordedAt,idempotencyKey);
-        Assert.True(result.IsSuccess, result.Message);
+        Assert.True(result.IsSuccess, result.Error?.Message);
         
         Assert.NotNull(loanContract);
         Assert.NotEmpty(loanContract.Payments);

@@ -26,15 +26,6 @@ public class LoanContractRepository : ILoanContractRepository
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken: cancellationToken);
     }
 
-    public async Task<bool> ExistsByLoanApplicationIdAsync(Guid loanApplicationId, CancellationToken cancellationToken = default)
-    {
-        return await _dbContext.LoanContracts
-            .AsNoTracking()
-            .AnyAsync(
-                x => x.LoanApplicationId == loanApplicationId,
-                cancellationToken);
-    }
-
     public async Task AddAsync(
         LoanContract loanContract,
         CancellationToken cancellationToken = default)

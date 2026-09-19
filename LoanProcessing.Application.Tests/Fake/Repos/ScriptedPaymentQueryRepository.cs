@@ -1,7 +1,7 @@
 ﻿using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Domain.Contracts;
 
-namespace LoanProcessing.Application.Tests.Fake;
+namespace LoanProcessing.Application.Tests.Fake.Repos;
 
 internal sealed class ScriptedPaymentQueryRepository
     : IPaymentQueryRepository

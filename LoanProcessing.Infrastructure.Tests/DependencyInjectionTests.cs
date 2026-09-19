@@ -124,7 +124,55 @@ public class DependencyInjectionTests
         Assert.Same(dbContext, uowDbContext);
         Assert.Same(dbContext, repoDbContext);
     }
+    
+    [Fact]
+    public void AddLoanProcessingInfrastructure_ResolvesLoanContractServiceDependencies()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddLogging();
 
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:LoanProcessingDatabase"] =
+                    "Host=localhost;Database=test;Username=test;Password=test"
+            })
+            .Build();
+
+        services.AddLoanProcessingInfrastructure(configuration);
+
+        using var provider = services.BuildServiceProvider(validateScopes: true);
+        using var scope = provider.CreateScope();
+
+        // Act
+        var loanApplicationRepository =
+            scope.ServiceProvider.GetRequiredService<ILoanApplicationRepository>();
+
+        var loanContractRepository =
+            scope.ServiceProvider.GetRequiredService<ILoanContractRepository>();
+
+        var paymentQueryRepository =
+            scope.ServiceProvider.GetRequiredService<IPaymentQueryRepository>();
+
+        var loanContractQueryRepository =
+            scope.ServiceProvider.GetRequiredService<ILoanContractQueryRepository>();
+
+        var unitOfWork =
+            scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
+        var clock =
+            scope.ServiceProvider.GetRequiredService<IClock>();
+
+        // Assert
+        Assert.NotNull(loanApplicationRepository);
+        Assert.NotNull(loanContractRepository);
+        Assert.NotNull(paymentQueryRepository);
+        Assert.NotNull(loanContractQueryRepository);
+        Assert.NotNull(unitOfWork);
+        Assert.NotNull(clock);
+    }
+    
     private static T? GetPrivateField<T>(object obj, string fieldName)
     {
         var field = obj.GetType().GetField(

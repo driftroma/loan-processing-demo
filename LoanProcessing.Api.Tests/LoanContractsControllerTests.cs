@@ -6,6 +6,7 @@ using LoanProcessing.Api.Tests.Contracts;
 using LoanProcessing.Api.Tests.Factories;
 using LoanProcessing.Application.Common;
 using LoanProcessing.Application.LoanContracts;
+using LoanProcessing.Application.LoanContracts.Commands;
 using LoanProcessing.Common;
 using LoanProcessing.Testing.Common;
 using Moq;

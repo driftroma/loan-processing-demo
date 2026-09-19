@@ -2,7 +2,7 @@ using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Contracts;
 
-namespace LoanProcessing.Application.Tests.Fake;
+namespace LoanProcessing.Application.Tests.Fake.Repos;
 
 public sealed class FakeLoanContractRepository
     : ILoanContractRepository
@@ -27,18 +27,7 @@ public sealed class FakeLoanContractRepository
 
         return Task.FromResult<LoanContract?>(contract);
     }
-
-    public Task<bool> ExistsByLoanApplicationIdAsync(
-        Guid loanApplicationId,
-        CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var exists = _store.Contracts.Values
-            .Any(x => x.LoanApplicationId == loanApplicationId);
-
-        return Task.FromResult(exists);
-    }
+    
 
     public Task AddAsync(
         LoanContract loanContract,

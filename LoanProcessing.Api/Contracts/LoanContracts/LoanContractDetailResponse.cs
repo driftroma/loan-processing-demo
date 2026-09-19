@@ -6,7 +6,7 @@ public sealed record LoanContractDetailResponse(
     Guid Id,
     Guid LoanApplicationId,
     Guid BorrowerId,
-    decimal RequestedAmount,
+    decimal Amount,
     int TermMonths,
     DateOnly StartDate,
     DateTimeOffset? CloseDate,

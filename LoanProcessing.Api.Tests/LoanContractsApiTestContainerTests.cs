@@ -89,7 +89,7 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
         loadedContract!.Id.Should().Be(createContractResponse.Id);
         loadedContract.LoanApplicationId.Should().Be(loanApplication.Id);
         loadedContract.BorrowerId.Should().Be(loanApplication.BorrowerId);
-        loadedContract.RequestedAmount.Should().Be(loanApplication.RequestedAmount);
+        loadedContract.Amount.Should().Be(loanApplication.RequestedAmount);
         loadedContract.TermMonths.Should().Be(loanApplication.TermMonths);
         loadedContract.StartDate.Should().Be(contractStartDate);
         loadedContract.CloseDate.Should().BeNull();
@@ -99,6 +99,119 @@ public class LoanContractsApiTestContainerTests : ApiTestContainerTestBase
 
         loadedContract.Payments.Should().NotBeNull();
         loadedContract.Payments.Should().BeEmpty();
+    }
+    
+    [Fact]
+    public async Task CreateContract_WhenSameRequestIsSentTwice_ReturnsSameContractAndPersistsItOnce()
+    {
+        // Arrange
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
+
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var dbContextInit = scope.ServiceProvider
+                .GetRequiredService<LoanProcessingDbContext>();
+
+            dbContextInit.LoanApplications.Add(application);
+            await dbContextInit.SaveChangesAsync();
+        }
+
+        var request = new CreateLoanContractRequest(
+            LoanApplicationId: application.Id,
+            StartDate: TestDates.ContractStartDate);
+
+        // Act
+        var firstResponse = await Client.PostAsJsonAsync(
+            "/api/loan-contracts",
+            request);
+
+        var secondResponse = await Client.PostAsJsonAsync(
+            "/api/loan-contracts",
+            request);
+
+        // Assert
+        firstResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+        secondResponse.StatusCode.Should().Be(HttpStatusCode.Created); // или 200, если решите изменить семантику
+
+        var first = await firstResponse.Content
+            .ReadFromJsonAsync<CreateLoanContractResponse>(TestJson.Options);
+
+        var second = await secondResponse.Content
+            .ReadFromJsonAsync<CreateLoanContractResponse>(TestJson.Options);
+
+        first.Should().NotBeNull();
+        second.Should().NotBeNull();
+
+        second!.Id.Should().Be(first!.Id);
+
+        using var assertScope = Factory.Services.CreateScope();
+        var dbContext = assertScope.ServiceProvider
+            .GetRequiredService<LoanProcessingDbContext>();
+
+        var contractsCount = await dbContext.LoanContracts
+            .CountAsync(x => x.LoanApplicationId == application.Id);
+
+        contractsCount.Should().Be(1);
+
+        var updatedApplication = await dbContext.LoanApplications
+            .AsNoTracking()
+            .SingleAsync(x => x.Id == application.Id);
+
+        updatedApplication.Status.Should().Be(LoanApplicationStatus.ContractCreated);
+    }
+    
+    [Fact]
+    public async Task CreateContract_WhenContractExistsWithDifferentStartDate_ReturnsConflict()
+    {
+        // Arrange
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
+
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider
+                .GetRequiredService<LoanProcessingDbContext>();
+
+            dbContext.LoanApplications.Add(application);
+            await dbContext.SaveChangesAsync();
+        }
+
+        var firstRequest = new CreateLoanContractRequest(
+            LoanApplicationId: application.Id,
+            StartDate: TestDates.ContractStartDate);
+
+        var secondRequest = new CreateLoanContractRequest(
+            LoanApplicationId: application.Id,
+            StartDate: TestDates.ContractStartDate.AddDays(1));
+
+        // Act
+        var firstResponse = await Client.PostAsJsonAsync(
+            "/api/loan-contracts",
+            firstRequest);
+
+        var secondResponse = await Client.PostAsJsonAsync(
+            "/api/loan-contracts",
+            secondRequest);
+
+        // Assert
+        firstResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+        secondResponse.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var error = await secondResponse.Content
+            .ReadFromJsonAsync<ApiErrorResponse>();
+
+        error.Should().NotBeNull();
+        error!.Code.Should().Be(
+            LoanErrors.LoanContractCreationPayloadConflict.Code);
     }
     
     [Fact]

@@ -82,5 +82,10 @@ public static class LoanErrors
         Message: "Дата начала договора слишком поздняя для построения графика платежей.",
         Type: ErrorType.Validation);
     
+    public static readonly AppError LoanContractCreationPayloadConflict = new(
+        Code: "LoanContract.CreationPayloadConflict",
+        Message: "По заявке уже создан договор с другой датой начала.",
+        Type: ErrorType.Conflict);
+    
     
 }

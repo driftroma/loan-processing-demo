@@ -6,15 +6,15 @@ namespace LoanProcessing.Domain.Applications;
 
 public class LoanApplication
 {
-    public Guid Id { get;private set; }
-    public Guid BorrowerId { get;private set; }
-    public int TermMonths { get;private set; }
-    public decimal RequestedAmount { get;private set; }
-    public DateTimeOffset CreatedAt { get; }
-    public DateTimeOffset? SubmittedAt { get;private set; }
-    public DateTimeOffset? ApprovedAt { get;private set; }
-    public DateTimeOffset? RejectedAt { get;private set; } 
-    public string? RejectionReason { get;private set; }
+    public Guid Id { get; private set; }
+    public Guid BorrowerId { get; private set; }
+    public int TermMonths { get; private set; }
+    public decimal RequestedAmount { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset? SubmittedAt { get; private set; }
+    public DateTimeOffset? ApprovedAt { get; private set; }
+    public DateTimeOffset? RejectedAt { get; private set; } 
+    public string? RejectionReason { get; private set; }
     public LoanApplicationStatus Status { get; private set; }
     public string IdempotencyKey { get; private set; } = null!;
     public long Version { get; private set; }

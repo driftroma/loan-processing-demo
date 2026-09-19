@@ -691,7 +691,7 @@ public class LoanApplicationTests
         var result = application.MarkContractCreated();
 
         // Assert
-        Assert.True(result.IsSuccess, result.Message);
+        Assert.True(result.IsSuccess, result.Error?.Message);
         Assert.Equal(LoanApplicationStatus.ContractCreated, application.Status);
     }
     

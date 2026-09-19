@@ -20,11 +20,8 @@
 
     <ItemGroup>
       <ProjectReference Include="..\LoanProcessing.Application\LoanProcessing.Application.csproj" />
+      <ProjectReference Include="..\LoanProcessing.Infrastructure\LoanProcessing.Infrastructure.csproj" />
       <ProjectReference Include="..\LoanProcessing.Testing\LoanProcessing.Testing.csproj" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <Folder Include="Builders\" />
     </ItemGroup>
 
 </Project>

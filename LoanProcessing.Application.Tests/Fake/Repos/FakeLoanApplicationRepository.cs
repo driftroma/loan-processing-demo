@@ -2,7 +2,7 @@ using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 
-namespace LoanProcessing.Application.Tests.Fake;
+namespace LoanProcessing.Application.Tests.Fake.Repos;
 
 internal sealed class FakeLoanApplicationRepository
     : ILoanApplicationRepository

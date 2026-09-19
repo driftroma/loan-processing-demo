@@ -1,8 +1,10 @@
 ﻿using LoanProcessing.Application.Common;
 using LoanProcessing.Application.LoanContracts;
+using LoanProcessing.Application.LoanContracts.Commands;
 using LoanProcessing.Application.LoanContracts.Enums;
 using LoanProcessing.Application.LoanContracts.Queries;
 using LoanProcessing.Application.Tests.Fake;
+using LoanProcessing.Application.Tests.Fake.Repos;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Domain.Contracts;
@@ -55,83 +57,45 @@ public class LoanContractServiceTests
     
     [Fact]
     public async Task CreateFromApplicationAsync_ShouldCreateContract_AndMarkApplicationAsContractCreated()
-{
-    // Arrange
-    var context = new LoanContractHandlerTestContext(
-        TestTime.LoanContractCreated);
-    
-
-    var application = LoanApplicationBuilder.Approved()
-        .WithCreatedAt(TestTime.CreatedAt)
-        .WithSubmittedAt(TestTime.SubmittedAt)
-        .WithApprovedAt(TestTime.ApprovedAt)
-        .Build();
-
-    await context.Applications.AddAsync(application);
-    
-    var command = new CreateLoanContractCommand(
-        application.Id,
-        TestDates.ContractStartDate);
-
-    // Act
-    var result = await context.Sut.CreateFromApplicationAsync(command);
-
-    // Assert
-    Assert.True(result.IsSuccess, result.Message);
-
-    var updatedApplication = await context.Applications.GetByIdAsync(application.Id);
-
-    Assert.NotNull(updatedApplication);
-    Assert.Equal(LoanApplicationStatus.ContractCreated, updatedApplication.Status);
-    var createdApplication = Assert.Single(context.Applications.Items);
-    Assert.Equal(application.Id, createdApplication.Id);
-    Assert.Equal(application.BorrowerId, createdApplication.BorrowerId);
-    Assert.Equal(application.RequestedAmount, createdApplication.RequestedAmount);
-    Assert.Equal(application.TermMonths, createdApplication.TermMonths);
-
-    Assert.Equal(1, context.UnitOfWork.SaveChangesCallCount);
-}
-    
-    [Fact]
-    public async Task CreateFromApplicationAsync_ShouldReturnConflict_WhenSaveChangesReturnsDuplicateContractError()
     {
-        // arrange
+        // Arrange
         var context = new LoanContractHandlerTestContext(
             TestTime.LoanContractCreated);
-        context.UnitOfWork.SaveResult = Result.Failed(LoanErrors.LoanContractAlreadyExists);
         
-        
+
         var application = LoanApplicationBuilder.Approved()
             .WithCreatedAt(TestTime.CreatedAt)
             .WithSubmittedAt(TestTime.SubmittedAt)
             .WithApprovedAt(TestTime.ApprovedAt)
             .Build();
-        
-        await context.Applications.AddAsync(application);
-       
-        var command = new CreateLoanContractCommand(
-            LoanApplicationId: application.Id,
-            StartDate: TestDates.ContractStartDate);
 
-        // act
+        await context.Applications.AddAsync(application);
+        
+        var command = new CreateLoanContractCommand(
+            application.Id,
+            TestDates.ContractStartDate);
+
+        // Act
         var result = await context.Sut.CreateFromApplicationAsync(command);
 
-        // assert
-        Assert.True(result.IsFailed);
+        // Assert
+        Assert.True(result.IsSuccess, result.Error?.Message);
 
-        Assert.Equal(
-            LoanErrors.LoanContractAlreadyExists.Code,
-            result.Error!.Code);
+        var updatedApplication = await context.Applications.GetByIdAsync(application.Id);
 
-        Assert.Equal(
-            LoanErrors.LoanContractAlreadyExists.Type,
-            result.Error.Type);
+        Assert.NotNull(updatedApplication);
+        Assert.Equal(LoanApplicationStatus.ContractCreated, updatedApplication.Status);
+        var createdApplication = Assert.Single(context.Applications.Items);
+        Assert.Equal(application.Id, createdApplication.Id);
+        Assert.Equal(application.BorrowerId, createdApplication.BorrowerId);
+        Assert.Equal(application.RequestedAmount, createdApplication.RequestedAmount);
+        Assert.Equal(application.TermMonths, createdApplication.TermMonths);
 
         Assert.Equal(1, context.UnitOfWork.SaveChangesCallCount);
     }
     
     [Fact]
-    public async Task CreateFromApplicationAsync_ShouldFail_WhenContractAlreadyExistsForApplication()
+    public async Task CreateFromApplicationAsync_ShouldReturnExistingContract_WhenContractAlreadyExistsForApplication()
     {
         // Arrange
         var context = new LoanContractHandlerTestContext(
@@ -145,14 +109,8 @@ public class LoanContractServiceTests
         
         Assert.NotNull(application.ApprovedAt);
 
-        var existingContractResult = LoanContract.CreateFromApprovedApplication(
-            application,
-            TestDates.ContractStartDate);
-
-        Assert.True(existingContractResult.IsSuccess, existingContractResult.Message);
-
-        var existingContract = existingContractResult.Value!;
-
+        var existingContract = LoanContractBuilder.Active(application).Build();
+        
         await context.Applications.AddAsync(application);
         await context.Contracts.AddAsync(existingContract);
 
@@ -162,10 +120,10 @@ public class LoanContractServiceTests
 
         // Act
         var result = await context.Sut.CreateFromApplicationAsync(command);
-
+        
         // Assert
-        Assert.True(result.IsFailed);
-        Assert.Equal(LoanErrors.LoanContractAlreadyExists.Code, result.Error!.Code);
+        Assert.True(result.IsSuccess);
+        Assert.Equal(existingContract.Id, result.Value);
 
         Assert.Single(context.Applications.Items);
         Assert.Equal(0, context.UnitOfWork.SaveChangesCallCount);
@@ -218,6 +176,48 @@ public class LoanContractServiceTests
         Assert.Equal(LoanErrors.LoanApplicationStatusInvalid.Type,createContractResult.Error.Type);
         Assert.Equal(0, context.UnitOfWork.SaveChangesCallCount);
     }
+    
+    [Fact]
+    public async Task CreateFromApplicationAsync_ShouldReturnsPayloadConflict_WhenContractExistsWithDifferentStartDate()
+    {
+        // Arrange
+        var context = new LoanContractHandlerTestContext(
+            TestTime.LoanContractCreated);
+
+        var application = LoanApplicationBuilder
+            .Approved()
+            .WithCreatedAt(TestTime.CreatedAt)
+            .WithSubmittedAt(TestTime.SubmittedAt)
+            .WithApprovedAt(TestTime.ApprovedAt)
+            .Build();
+
+        var existingContract = LoanContractBuilder
+            .Active(application)
+            .WithStartDate(TestDates.ContractStartDate)
+            .Build();
+
+        await context.Applications.AddAsync(application);
+        await context.Contracts.AddAsync(existingContract);
+
+        var command = new CreateLoanContractCommand(
+            application.Id,
+            TestDates.ContractStartDate.AddDays(1));
+
+        // Act
+        var result = await context.Sut.CreateFromApplicationAsync(command);
+
+        // Assert
+        Assert.True(result.IsFailed);
+        Assert.Equal(
+            LoanErrors.LoanContractCreationPayloadConflict.Code,
+            result.Error!.Code);
+        Assert.Equal(
+            LoanErrors.LoanContractCreationPayloadConflict.Type,
+            result.Error.Type);
+
+        Assert.Equal(0, context.UnitOfWork.SaveChangesCallCount);
+        Assert.Single(context.Contracts.Items);
+    }
 
     #endregion
 
@@ -256,7 +256,7 @@ public class LoanContractServiceTests
             await context.Sut.RegisterPaymentAsync(command);
         
         // Assert
-        Assert.True(result.IsSuccess, result.Message);
+        Assert.True(result.IsSuccess, result.Error?.Message);
         var payment = Assert.Single(contract.Payments);
         Assert.Equal(1_000m, payment.Amount);
         Assert.Equal(context.Clock.UtcNow, payment.RecordedAt);
@@ -292,7 +292,7 @@ public class LoanContractServiceTests
         var result =
             await context.Sut.RegisterPaymentAsync(command);
 
-        Assert.True(result.IsSuccess, result.Message);
+        Assert.True(result.IsSuccess, result.Error?.Message);
 
         var payment = Assert.Single(contract.Payments);
         Assert.Equal(12_000m, payment.Amount);
@@ -452,7 +452,7 @@ public class LoanContractServiceTests
             await context.Sut.RegisterPaymentAsync(command);
         
         // Assert
-        Assert.True(result.IsSuccess, result.Message);
+        Assert.True(result.IsSuccess, result.Error?.Message);
         var payment = Assert.Single(contract.Payments);
 
         Assert.Equal(
@@ -508,7 +508,7 @@ public class LoanContractServiceTests
             context.UnitOfWork.SaveChangesCallCount);
     }
     
-   [Fact]
+    [Fact]
     public async Task RegisterPaymentAsync_WhenConcurrencyConflictOccursAndPaymentDoesNotExist_ReturnsConcurrencyConflict()
     {
         // Arrange
@@ -533,6 +533,9 @@ public class LoanContractServiceTests
 
         var contractRepository =
             new FakeLoanContractRepository(store);
+        
+        var contractQueryRepository =
+            new FakeLoanContractQueryRepository(store);
 
         await applicationRepository.AddAsync(application);
         await contractRepository.AddAsync(contract);
@@ -557,7 +560,8 @@ public class LoanContractServiceTests
             unitOfWork,
             clock,
             paymentQueryRepository,
-            UnitOfWorkLogger);
+            UnitOfWorkLogger,
+            contractQueryRepository);
 
         var command = new RegisterPaymentCommand(
             LoanContractId: contract.Id,

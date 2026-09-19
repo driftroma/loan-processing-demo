@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<ILoanApplicationRepository, LoanApplicationRepository>();
         services.AddScoped<ILoanContractRepository, LoanContractRepository>();
         services.AddScoped<IPaymentQueryRepository, PaymentQueryRepository>();
+        services.AddScoped<ILoanContractQueryRepository, LoanContractQueryRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<IClock, SystemClock>();
 

@@ -122,7 +122,7 @@ public class LoanApplicationService : ILoanApplicationHandler
 
                     // Сохранён результат исходной реализации.
                     return Result<Guid>.Failed(
-                        LoanApplicationErrors.IdempotencyKeyPayloadConflict);
+                        LoanApplicationErrors.IdempotencyKeyAlreadyExists);
                 }
 
                 if (!IsSameCreateRequest(duplicateApplication, command))
@@ -336,8 +336,7 @@ public class LoanApplicationService : ILoanApplicationHandler
         return Result.Success();
     }
 
-    public async Task<Result<LoanApplicationDetailDto>>
-        GetLoanApplicationByIdAsync(
+    public async Task<Result<LoanApplicationDetailDto>> GetLoanApplicationByIdAsync(
             GetLoanApplicationByIdQuery query,
             CancellationToken cancellationToken = default)
     {
@@ -361,8 +360,7 @@ public class LoanApplicationService : ILoanApplicationHandler
             loanApplication.ToDetailDto());
     }
 
-    public async Task<Result<PagedResult<LoanApplicationListItemDto>>>
-        GetLoanApplicationsAsync(
+    public async Task<Result<PagedResult<LoanApplicationListItemDto>>> GetLoanApplicationsAsync(
             GetAllLoanApplicationsQuery query,
             CancellationToken cancellationToken = default)
     {

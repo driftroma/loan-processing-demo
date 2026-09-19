@@ -1,8 +1,10 @@
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.Common;
+using LoanProcessing.Application.LoanContracts.Commands;
 using LoanProcessing.Application.LoanContracts.Dtos;
 using LoanProcessing.Application.LoanContracts.Mappers;
 using LoanProcessing.Application.LoanContracts.Queries;
+using LoanProcessing.Application.Snapshots;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Contracts;
 using Microsoft.Extensions.Logging;
@@ -14,6 +16,7 @@ public class LoanContractService : ILoanContractHandler
     private readonly ILoanContractRepository _loanContractRepository;
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly IPaymentQueryRepository _paymentQueryRepository;
+    private readonly ILoanContractQueryRepository  _loanContractQueryRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IClock _clock;
     private readonly ILogger<LoanContractService> _logger;
@@ -24,7 +27,8 @@ public class LoanContractService : ILoanContractHandler
         IUnitOfWork unitOfWork,
         IClock clock,
         IPaymentQueryRepository paymentQueryRepository,
-        ILogger<LoanContractService> logger)
+        ILogger<LoanContractService> logger,
+        ILoanContractQueryRepository loanContractQueryRepository)
     {
         _loanContractRepository = loanContractRepository;
         _loanApplicationRepository = loanApplicationRepository;
@@ -32,28 +36,27 @@ public class LoanContractService : ILoanContractHandler
         _clock = clock;
         _paymentQueryRepository = paymentQueryRepository;
         _logger = logger;
+        _loanContractQueryRepository = loanContractQueryRepository;
     }
 
     public async Task<Result<Guid>> CreateFromApplicationAsync(
         CreateLoanContractCommand command,
         CancellationToken cancellationToken = default)
     {
-        var duplicateContractResult = await EnsureContractDoesNotExist(
-            command.LoanApplicationId,
-            cancellationToken);
-
-        if (duplicateContractResult.IsFailed)
-        {
-            _logger.LogWarning(
-                "Loan contract creation rejected: a contract already " +
-                "exists for loan application {LoanApplicationId}. " +
-                "ErrorCode: {ErrorCode}",
+        var existsContract =
+            await _loanContractQueryRepository.GetByApplicationIdAsync(
                 command.LoanApplicationId,
-                duplicateContractResult.Error!.Code);
-
-            return Result<Guid>.Failed(duplicateContractResult.Error!);
+                cancellationToken: cancellationToken);
+        if (existsContract is not null)
+        {
+            _logger.LogDebug(
+                "Idempotent loan contract creation replay: returning existing " +
+                "loan contract {LoanContractId} for loan application {LoanApplicationId}",
+                existsContract.Id,
+                existsContract.LoanApplicationId);
+            return ResolveExistingContract(command, existsContract);
         }
-
+        
         var loanApplication =
             await _loanApplicationRepository.GetByIdAsync(
                 command.LoanApplicationId,
@@ -120,28 +123,55 @@ public class LoanContractService : ILoanContractHandler
         var saveResult =
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        if (saveResult.IsFailed)
+        if (saveResult.IsSuccess)
+        {
+            _logger.LogInformation(
+                "Loan contract {LoanContractId} created and persisted " +
+                "for loan application {LoanApplicationId}. " +
+                "ContractStatus: {ContractStatus}. " +
+                "ApplicationStatus: {ApplicationStatus}",
+                loanContract.Id,
+                loanApplication.Id,
+                loanContract.Status,
+                loanApplication.Status);
+            return Result<Guid>.Success(loanContract.Id);
+        }
+        
+        var saveError = saveResult.Error!;
+        if (!IsRecoverableCreationConflict(saveResult.Error))
         {
             LogSaveFailure(
                 nameof(CreateFromApplicationAsync),
                 loanContract.Id,
-                saveResult.Error!,
+                saveError,
                 loanApplication.Id);
+            return Result<Guid>.Failed(saveResult.Error);
+        }
+        
+        _logger.LogDebug(
+            "Recoverable loan contract creation conflict detected. " +
+            "LoanApplicationId: {LoanApplicationId}. " +
+            "AttemptedLoanContractId: {LoanContractId}. " +
+            "ErrorCode: {ErrorCode}. " +
+            "Attempting to resolve existing contract",
+            command.LoanApplicationId,
+            loanContract.Id,
+            saveError.Code);
 
-            return Result<Guid>.Failed(saveResult.Error!);
+        // Обязательно новый DbContext.
+        var concurrentContract =
+            await _loanContractQueryRepository.GetByApplicationIdAsync(
+                command.LoanApplicationId,
+                cancellationToken);
+
+        if (concurrentContract is null)
+        {
+            return Result<Guid>.Failed(saveResult.Error);
         }
 
-        _logger.LogInformation(
-            "Loan contract {LoanContractId} created and persisted " +
-            "for loan application {LoanApplicationId}. " +
-            "ContractStatus: {ContractStatus}. " +
-            "ApplicationStatus: {ApplicationStatus}",
-            loanContract.Id,
-            loanApplication.Id,
-            loanContract.Status,
-            loanApplication.Status);
-
-        return Result<Guid>.Success(loanContract.Id);
+        return ResolveExistingContract(
+            command,
+            concurrentContract);
     }
 
     public async Task<Result<Guid>> RegisterPaymentAsync(
@@ -390,8 +420,7 @@ public class LoanContractService : ILoanContractHandler
         return Result.Success();
     }
 
-    public async Task<Result<PagedResult<LoanContractListItemDto>>>
-        GetLoanContractsAsync(
+    public async Task<Result<PagedResult<LoanContractListItemDto>>> GetLoanContractsAsync(
             GetAllLoanContractsQuery query,
             CancellationToken cancellationToken = default)
     {
@@ -442,8 +471,7 @@ public class LoanContractService : ILoanContractHandler
                 TotalCount: totalCount));
     }
 
-    public async Task<Result<LoanContractDetailDto>>
-        GetLoanContractByIdAsync(
+    public async Task<Result<LoanContractDetailDto>> GetLoanContractByIdAsync(
             GetLoanContractByIdQuery query,
             CancellationToken cancellationToken = default)
     {
@@ -465,24 +493,6 @@ public class LoanContractService : ILoanContractHandler
 
         return Result<LoanContractDetailDto>.Success(
             loanContract.ToDetailDto());
-    }
-
-    private async Task<Result> EnsureContractDoesNotExist(
-        Guid loanApplicationId,
-        CancellationToken cancellationToken)
-    {
-        var exists =
-            await _loanContractRepository.ExistsByLoanApplicationIdAsync(
-                loanApplicationId,
-                cancellationToken: cancellationToken);
-
-        if (exists)
-        {
-            return Result.Failed(
-                LoanErrors.LoanContractAlreadyExists);
-        }
-
-        return Result.Success();
     }
 
     private Result<Guid> ResolveExistingPayment(
@@ -563,5 +573,44 @@ public class LoanContractService : ILoanContractHandler
     {
         return command.EffectiveDate == existingPayment.EffectiveDate
                && command.Amount == existingPayment.Amount;
+    }
+    
+    private Result<Guid> ResolveExistingContract(
+        CreateLoanContractCommand command,
+        LoanContractCreationSnapshot existing)
+    {
+        if (existing.StartDate != command.StartDate)
+        {
+            _logger.LogWarning(
+                "Loan contract creation rejected: contract already exists " +
+                "for loan application {LoanApplicationId} with different StartDate. " +
+                "ExistingContractId: {LoanContractId}. " +
+                "ExistingStartDate: {ExistingStartDate}. " +
+                "RequestedStartDate: {RequestedStartDate}. " +
+                "ErrorCode: {ErrorCode}",
+                existing.LoanApplicationId,
+                existing.Id,
+                existing.StartDate,
+                command.StartDate,
+                LoanErrors.LoanContractCreationPayloadConflict.Code);
+
+            return Result<Guid>.Failed(
+                LoanErrors.LoanContractCreationPayloadConflict);
+        }
+
+        _logger.LogDebug(
+            "Idempotent loan contract creation replay: returning existing " +
+            "loan contract {LoanContractId} for loan application {LoanApplicationId}",
+            existing.Id,
+            existing.LoanApplicationId);
+
+        return Result<Guid>.Success(existing.Id);
+    }
+    
+    private static bool IsRecoverableCreationConflict(AppError error)
+    {
+        return error.Code == LoanErrors.LoanContractAlreadyExists.Code
+               || error.Code ==
+               LoanApplicationErrors.LoanApplicationConcurrencyConflict.Code;
     }
 }

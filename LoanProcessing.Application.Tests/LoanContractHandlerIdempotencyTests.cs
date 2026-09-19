@@ -1,5 +1,7 @@
 using LoanProcessing.Application.LoanContracts;
+using LoanProcessing.Application.LoanContracts.Commands;
 using LoanProcessing.Application.Tests.Fake;
+using LoanProcessing.Application.Tests.Fake.Repos;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Testing.Builders;
@@ -122,6 +124,7 @@ public class LoanContractHandlerIdempotencyTests
             .Approved()
             .WithRequestedAmount(LoanAmount)
             .Build();
+        
 
         var builder = closed
             ? LoanContractBuilder.Closed(application)
@@ -138,6 +141,8 @@ public class LoanContractHandlerIdempotencyTests
         var store = new FakeLoanStore();
         var applications = new FakeLoanApplicationRepository(store);
         var contracts = new FakeLoanContractRepository(store);
+        var contractQueryRepository =
+            new FakeLoanContractQueryRepository(store);
 
         // Эти объекты представляют уже сохранённое состояние в этом юнит-тесте.
         await applications.AddAsync(application);
@@ -154,7 +159,8 @@ public class LoanContractHandlerIdempotencyTests
             unitOfWork,
             new FakeClock(TestTime.ClosedAt),
             paymentQueries,
-            NullLogger<LoanContractService>.Instance);
+            NullLogger<LoanContractService>.Instance,
+            contractQueryRepository);
 
         return (contract, handler, unitOfWork, paymentQueries);
     }

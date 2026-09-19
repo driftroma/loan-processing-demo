@@ -147,6 +147,7 @@ public class LoanApplicationRepositoryTests
     [Fact]
     public async Task Save_WhenDuplicateIdempotencyKey_ShouldFailWithUniqueConstraint()
     {
+        await _fixture.ResetDatabaseAsync();
         await using var context = _fixture.CreateDbContext();
         var borrowerId = Guid.NewGuid();
         var first =

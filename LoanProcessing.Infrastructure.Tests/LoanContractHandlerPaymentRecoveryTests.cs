@@ -1,5 +1,6 @@
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.LoanContracts;
+using LoanProcessing.Application.LoanContracts.Commands;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Contracts;
 using LoanProcessing.Infrastructure.Persistence;
@@ -25,7 +26,7 @@ public class LoanContractHandlerPaymentRecoveryTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task RegisterPaymentAsync_WhenAnotherRequestCommitsBeforeSave_ResolvesPersistedPayment(
+    public async Task RegisterPaymentAsync_WhenAnotherRequestCommitsWithSameIdempotencyKeyBeforeSave_ResolvesPersistedPayment(
         bool differentPayload)
     {
         // Arrange
@@ -53,8 +54,8 @@ public class LoanContractHandlerPaymentRecoveryTests
         }
 
         // Запрос B использует этот контекст. В его агрегате нет платежей.
-        await using var requestContext = _fixture.CreateDbContext();
-        var contracts = new LoanContractRepository(requestContext);
+        await using var dirtyContext = _fixture.CreateDbContext();
+        var contracts = new LoanContractRepository(dirtyContext);
         var loadedContract = await contracts.GetByIdAsync(contract.Id, cancellationToken);
         Assert.NotNull(loadedContract);
         Assert.Empty(loadedContract!.Payments);
@@ -64,7 +65,7 @@ public class LoanContractHandlerPaymentRecoveryTests
 
         var winningPaymentId = Guid.Empty;
         var unitOfWork = new BeforeSaveUnitOfWork(
-            new UnitOfWork(requestContext, NullLogger<UnitOfWork>.Instance),
+            new UnitOfWork(dirtyContext, NullLogger<UnitOfWork>.Instance),
             async token =>
             {
                 // Запрос B уже прошёл доменную валидацию и добавил локальный
@@ -93,14 +94,17 @@ public class LoanContractHandlerPaymentRecoveryTests
                 await competingContext.SaveChangesAsync(token);
                 winningPaymentId = paymentResult.Value;
             });
+        var loanContractQueryRepository = new LoanContractQueryRepository(
+            new FixtureDbContextFactory(_fixture));
 
-        var handler = new LoanContractService(
+        var contractService = new LoanContractService(
             contracts,
-            new LoanApplicationRepository(requestContext),
+            new LoanApplicationRepository(dirtyContext),
             unitOfWork,
             new FixedClock(TestTime.PaymentRecordedAt),
             paymentQueries,
-            NullLogger<LoanContractService>.Instance);
+            NullLogger<LoanContractService>.Instance,
+            loanContractQueryRepository);
 
         var command = new RegisterPaymentCommand(
             LoanContractId: contract.Id,
@@ -109,7 +113,7 @@ public class LoanContractHandlerPaymentRecoveryTests
             IdempotencyKey: idempotencyKey);
 
         // Act: A коммитит изменения непосредственно перед реальным SaveChanges запроса B.
-        var result = await handler.RegisterPaymentAsync(command, cancellationToken);
+        var result = await contractService.RegisterPaymentAsync(command, cancellationToken);
 
         // Assert: B действительно попытался сохранить данные и получил восстанавливаемый конфликт.
         Assert.Equal(1, unitOfWork.SaveChangesCallCount);
@@ -207,19 +211,7 @@ public class LoanContractHandlerPaymentRecoveryTests
         }
     }
 
-    private sealed class FixtureDbContextFactory(
-        InfrastructureTestFixture fixture) : IDbContextFactory<LoanProcessingDbContext>
-    {
-        public LoanProcessingDbContext CreateDbContext() => fixture.CreateDbContext();
-
-        public Task<LoanProcessingDbContext> CreateDbContextAsync(
-            CancellationToken cancellationToken = default)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(CreateDbContext());
-        }
-    }
-
+    
     private sealed class FixedClock(DateTimeOffset utcNow) : IClock
     {
         public DateTimeOffset UtcNow { get; } = utcNow;

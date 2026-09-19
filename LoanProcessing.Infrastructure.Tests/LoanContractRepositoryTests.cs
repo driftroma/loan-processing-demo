@@ -300,13 +300,13 @@ public class LoanContractRepositoryTests
         }
 
         await using var assertDbContext = _fixture.CreateDbContext();
-        var repository = new LoanContractRepository(assertDbContext);
+        var repository = new LoanContractQueryRepository(new FixtureDbContextFactory(_fixture));
 
         // Act
-        var existsContract = await repository.ExistsByLoanApplicationIdAsync(application.Id);
+        var existsContract = await repository.GetByApplicationIdAsync(application.Id);
 
         // Assert
-        Assert.True(existsContract);
+        Assert.NotNull(existsContract);
     }
     
     [Fact]
@@ -316,13 +316,14 @@ public class LoanContractRepositoryTests
         await _fixture.ResetDatabaseAsync();
 
         await using var dbContext = _fixture.CreateDbContext();
-        var repository = new LoanContractRepository(dbContext);
+        var repository = new LoanContractQueryRepository(new FixtureDbContextFactory(_fixture));
 
         // Act
-        var existsContract = await repository.ExistsByLoanApplicationIdAsync(Guid.NewGuid());
+        var existsContract = await repository.GetByApplicationIdAsync(Guid.NewGuid());
+        
 
         // Assert
-        Assert.False(existsContract);
+        Assert.Null(existsContract);
     }
     
     [Fact]
@@ -515,7 +516,7 @@ public class LoanContractRepositoryTests
         {
             await assertDbContext.Database.ExecuteSqlInterpolatedAsync($"""
                                                                         insert into loans.loan_contracts
-                                                                            ("Id", "LoanApplicationId", "BorrowerId", "Amount", "TermMonths", "StartDate", "Status")
+                                                                            ("Id", "LoanApplicationId", "BorrowerId", "Amount", "TermMonths", "StartDate", "Status","Version")
                                                                         values
                                                                             ({Guid.NewGuid()},
                                                                              {application.Id},
@@ -523,7 +524,8 @@ public class LoanContractRepositoryTests
                                                                              {amount},
                                                                              {termMonths},
                                                                              {TestDates.ContractStartDate.AddDays(1)},
-                                                                             {"Active"});
+                                                                             {"Active"},
+                                                                             1);
                                                                         """);
         });
 
@@ -609,6 +611,5 @@ public class LoanContractRepositoryTests
     }
     
     #endregion
-    
    
 }

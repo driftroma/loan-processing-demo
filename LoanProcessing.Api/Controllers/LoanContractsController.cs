@@ -5,6 +5,7 @@ using LoanProcessing.Api.Mappers;
 using LoanProcessing.Api.Responses;
 using LoanProcessing.Application.Abstractions;
 using LoanProcessing.Application.LoanContracts;
+using LoanProcessing.Application.LoanContracts.Commands;
 using LoanProcessing.Application.LoanContracts.Queries;
 using Microsoft.AspNetCore.Mvc;
 
@@ -32,7 +33,8 @@ public class LoanContractsController : ControllerBase
     {
         var commandLoanContract = new CreateLoanContractCommand(
             request.LoanApplicationId,
-            request.StartDate);
+            request.StartDate
+            );
         var loanContractResult = await _loanContractHandler.CreateFromApplicationAsync(
             commandLoanContract,
             cancellationToken);

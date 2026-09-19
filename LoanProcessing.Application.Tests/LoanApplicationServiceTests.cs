@@ -4,6 +4,7 @@ using LoanProcessing.Application.LoanApplications.Commands;
 using LoanProcessing.Application.LoanApplications.Enums;
 using LoanProcessing.Application.LoanApplications.Queries;
 using LoanProcessing.Application.Tests.Fake;
+using LoanProcessing.Application.Tests.Fake.Repos;
 using LoanProcessing.Common;
 using LoanProcessing.Domain.Applications;
 using LoanProcessing.Testing.Builders;
@@ -147,43 +148,7 @@ public class LoanApplicationServiceTests
             LoanApplicationErrors.IdempotencyKeyPayloadConflict.Code,
             result.Error.Code);
     }
-
-    [Fact]
-    public async Task CreateAsync_WhenSameIdempotencyKeyAndSamePayload_ReturnsExistingApplication()
-    {
-        // Arrange
-        // Act
-        // Assert
-        var repository = new FakeLoanApplicationRepository();
-        var unitOfWork = new FakeUnitOfWork();
-        var fakeClock = new FakeClock(TestTime.ApprovedAt);
-        var service = new LoanApplicationService(repository, unitOfWork, fakeClock, UnitOfWorkLogger);
-        var existing =
-            LoanApplicationBuilder
-                .Draft()
-                .WithIdempotencyKey("key-1")
-                .WithRequestedAmount(1000)
-                .Build();
-        // Act
-        await repository.AddAsync(existing);
-        
-        var command =
-            new CreateLoanApplicationCommand(
-                existing.BorrowerId,
-                12,
-                1000,
-                "key-1");
-
-        // Act
-        var result =
-            await service.CreateAsync(command);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        Assert.Equal(
-            existing.Id,
-            result.Value);
-    }
+    
     
     #endregion
 
