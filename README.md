@@ -1,638 +1,361 @@
 # Loan Processing Demo
 
-Учебный backend-проект на .NET для демонстрации базового понимания DDD-lite, Clean Architecture, SOLID, работы с EF Core/PostgreSQL и тестирования по слоям.
+Demo backend на ASP.NET Core, моделирующий жизненный цикл кредитной заявки, создание кредитного договора и регистрацию платежей.
 
-Проект моделирует простой жизненный цикл кредитной заявки и кредитного договора:
+> **Статус:** portfolio/demo project. Проект предназначен для демонстрации архитектурных и backend-практик и **не является production-ready кредитной системой или scoring engine**.
 
-1. создание кредитной заявки;
-2. отправка заявки на рассмотрение;
-3. одобрение или отклонение заявки;
-4. создание договора только из одобренной заявки;
-5. генерация простого графика платежей;
-6. регистрация платежей;
-7. расчёт задолженности на дату;
-8. закрытие договора только после полной оплаты.
+## Что демонстрирует проект
 
-Это не банковская система промышленного уровня. Проект намеренно ограничен учебным scope: без scoring, процентов, аннуитетов, ролей, авторизации, микросервисов и очередей.
+- ASP.NET Core Web API и REST endpoints;
+- разделение API / Application / Domain / Infrastructure;
+- rich-domain подход к переходам состояния и инвариантам;
+- Entity Framework Core + PostgreSQL;
+- идемпотентность отдельных write-операций;
+- optimistic concurrency на агрегатах;
+- database constraints как дополнительный уровень защиты инвариантов;
+- RFC-style `ProblemDetails` для API-ошибок;
+- абстракцию времени через `IClock`;
+- unit, integration и API tests;
+- Testcontainers PostgreSQL и Respawn для интеграционных тестов.
 
----
+## Scope
 
-## Цель проекта
-
-Цель проекта — показать не сложность бизнес-домена, а умение разложить небольшой backend-сценарий по слоям:
-
-* выделить aggregate root и child entities;
-* держать бизнес-правила в домене;
-* не менять состояние агрегатов напрямую из Application/API;
-* отделить HTTP DTO от доменной модели;
-* вынести persistence в Infrastructure;
-* покрыть основные правила unit и integration tests.
-
----
-
-## Технологии
-
-* .NET 9
-* ASP.NET Core Web API
-* Entity Framework Core 9
-* PostgreSQL
-* Npgsql
-* Swagger / Swashbuckle
-* xUnit
-* FluentAssertions
-* Moq
-* Testcontainers for PostgreSQL
-* Respawn
-
----
-
-## Архитектура проекта
-
-Проект разделён на несколько слоёв:
+Система моделирует следующий упрощённый процесс:
 
 ```text
-LoanProcessing.Domain
-LoanProcessing.Application
-LoanProcessing.Infrastructure
-LoanProcessing.Bootstrap
-LoanProcessing.Common
+Loan Application
+    Draft
+      |
+    Submit
+      v
+  Submitted
+   /      \
+Approve   Reject
+  |         |
+  v         v
+Approved  Rejected
+  |
+Create contract
+  v
+ContractCreated
+  |
+  v
+Loan Contract (Active)
+  |
+Payments
+  |
+Fully paid + Close
+  v
+Closed
 ```
-
-### LoanProcessing.Domain
-
-Доменный слой содержит основные бизнес-сущности и правила:
-
-* `LoanApplication`
-* `LoanContract`
-* `PaymentScheduleItem`
-* `Payment`
-
-Domain не зависит от API, EF Core или Infrastructure.
-Domain зависит только от общего проекта `LoanProcessing.Common`, где находятся `Result`, `AppError` и типы ошибок.
-
-### LoanProcessing.Application
-
-Application слой содержит use cases и абстракции:
-
-* `ILoanApplicationHandler`
-* `ILoanContractHandler`
-* `ILoanApplicationRepository`
-* `ILoanContractRepository`
-* `IUnitOfWork`
-
-Application слой:
-
-* получает command/query;
-* загружает агрегат через repository;
-* вызывает доменный метод;
-* сохраняет изменения через `IUnitOfWork`;
-* возвращает `Result`.
-
-Application не меняет состояние доменных объектов напрямую.
-
-### LoanProcessing.Infrastructure
-
-Infrastructure слой содержит реализацию persistence через EF Core/PostgreSQL:
-
-* `LoanProcessingDbContext`
-* EF Core configurations
-* repositories
-* `UnitOfWork`
-* migrations
-
-Используется схема базы данных:
-
-```text
-loans
-```
-
-Основные таблицы:
-
-* `loan_applications`
-* `loan_contracts`
-* `payment_schedule_items`
-* `payments`
-
-### LoanProcessing.Bootstrap
-
-API слой содержит:
-
-* ASP.NET Core controllers;
-* request/response DTO;
-* mapper-классы;
-* Swagger configuration;
-* регистрацию Application handlers и Infrastructure services.
-
-Контроллеры остаются тонкими: они принимают HTTP request, создают command/query, вызывают Application handler и мапят результат в HTTP response.
-
----
-
-## Основная доменная модель
-
-### LoanApplication
-
-`LoanApplication` — кредитная заявка.
-
-Это aggregate root со своим жизненным циклом:
-
-```text
-Draft -> Submitted -> Approved
-Draft -> Submitted -> Rejected
-```
-
-Заявка создаётся через factory method `Create` и получает начальный статус `Draft`.
-
-Реализованные правила:
-
-* `BorrowerId` не должен быть пустым;
-* `TermMonths` должен быть больше или равен 1;
-* `RequestedAmount` должен быть больше 0;
-* `CreatedAt` должен быть задан;
-* `CreatedAt` должен быть в UTC;
-* отправить можно только заявку в статусе `Draft`;
-* дата отправки должна быть в UTC;
-* дата отправки не может быть раньше даты создания;
-* одобрить можно только заявку в статусе `Submitted`;
-* дата одобрения должна быть в UTC;
-* дата одобрения не может быть раньше даты отправки;
-* отклонить можно только заявку в статусе `Submitted`;
-* причина отклонения не должна быть пустой;
-* дата отклонения должна быть в UTC;
-* дата отклонения не может быть раньше даты отправки.
-
-### LoanContract
-
-`LoanContract` — кредитный договор.
-
-Это aggregate root, который создаётся только из одобренной заявки.
-
-При создании договора сохраняется snapshot данных заявки:
-
-* `LoanApplicationId`
-* `BorrowerId`
-* `Amount`
-* `TermMonths`
-* `StartDate`
-
-Реализованные правила создания договора:
-
-* заявка не должна быть `null`;
-* заявка должна быть в статусе `Approved`;
-* у заявки должна быть дата одобрения;
-* дата начала договора должна быть задана;
-* дата начала договора не может быть раньше даты одобрения заявки;
-* сумма договора должна быть достаточной для генерации графика с минимальным платежом 0.01.
-
-После создания договор получает статус `Active`.
-
-### PaymentScheduleItem
-
-`PaymentScheduleItem` — строка графика платежей.
-
-Это child entity внутри `LoanContract`.
-
-График создаётся внутри договора при создании договора. Снаружи график не передаётся как изменяемая коллекция.
-
-Реализованные правила:
-
-* строка графика должна принадлежать договору;
-* номер платежа должен быть больше 0;
-* дата платежа должна быть задана;
-* сумма платежа должна быть больше 0;
-* количество строк графика должно совпадать со сроком договора;
-* сумма всех строк графика должна совпадать с суммой договора.
-
-График строится простым делением суммы договора на количество месяцев. Последний платёж корректируется так, чтобы итоговая сумма графика совпала с суммой договора.
-
-### Payment
-
-`Payment` — платёж по договору.
-
-Это child entity внутри `LoanContract`.
-
-Платёж регистрируется только через метод договора `RegisterPayment`.
-
-Реализованные правила:
-
-* платёж нельзя зарегистрировать в закрытый договор;
-* платёж нельзя зарегистрировать, если договор уже полностью оплачен;
-* дата платежа должна быть задана;
-* дата платежа не может быть раньше даты начала договора;
-* сумма платежа должна быть больше 0;
-* сумма платежа не может быть больше оставшейся суммы по договору.
-
----
-
-## Расчёт задолженности
-
-Задолженность не хранится отдельной сущностью и не хранится отдельным полем.
-
-Она рассчитывается методом договора на конкретную дату:
-
-```text
-Debt = сумма графика к указанной дате - сумма платежей к указанной дате
-```
-
-Если результат меньше нуля, возвращается 0.
-
-Метод учитывает:
-
-* только строки графика с `DueDate <= OnDate`;
-* только платежи с `PaidAt <= OnDate`;
-* платежи после указанной даты не уменьшают долг на эту дату;
-* будущие строки графика не входят в долг на текущую дату.
-
----
-
-## Закрытие договора
-
-Договор можно закрыть только через доменный метод `CloseLoanContract`.
-
-Реализованные правила:
-
-* уже закрытый договор нельзя закрыть повторно;
-* дата закрытия должна быть задана;
-* дата закрытия не может быть раньше даты начала договора;
-* договор можно закрыть только при полной оплате;
-* дата закрытия не может быть раньше даты последнего платежа.
-
----
-
-## API endpoints
 
 ### Loan Applications
 
-| Method | Endpoint                              | Назначение                          |
-| ------ | ------------------------------------- | ----------------------------------- |
-| `POST` | `/api/loan-applications`              | Создать кредитную заявку            |
-| `GET`  | `/api/loan-applications/{id}`         | Получить заявку по id               |
-| `GET`  | `/api/loan-applications`              | Получить список заявок с pagination |
-| `POST` | `/api/loan-applications/{id}/submit`  | Отправить заявку на рассмотрение    |
-| `POST` | `/api/loan-applications/{id}/approve` | Одобрить заявку                     |
-| `POST` | `/api/loan-applications/{id}/reject`  | Отклонить заявку                    |
+Поддерживаются:
+
+- создание заявки;
+- отправка заявки на рассмотрение;
+- одобрение;
+- отказ с указанием причины;
+- получение заявки по id;
+- получение пагинированного списка.
 
 ### Loan Contracts
 
-| Method | Endpoint                            | Назначение                             |
-| ------ | ----------------------------------- | -------------------------------------- |
-| `POST` | `/api/loan-contracts`               | Создать договор из одобренной заявки   |
-| `GET`  | `/api/loan-contracts/{id}`          | Получить договор по id                 |
-| `GET`  | `/api/loan-contracts`               | Получить список договоров с pagination |
-| `POST` | `/api/loan-contracts/{id}/payments` | Зарегистрировать платёж                |
-| `GET`  | `/api/loan-contracts/{id}/debt`     | Получить задолженность на дату         |
-| `POST` | `/api/loan-contracts/{id}/close`    | Закрыть договор                        |
+Поддерживаются:
 
----
+- создание договора из одобренной заявки;
+- построение ежемесячного графика платежей;
+- регистрация платежей;
+- расчёт задолженности на дату;
+- закрытие полностью погашенного договора;
+- получение договора по id;
+- получение пагинированного списка.
 
-## Обработка ошибок
+## Архитектура
 
-В проекте используется общий `Result`-подход.
-
-Доменный или application слой возвращает ошибку как `AppError`, а API преобразует её в HTTP response:
-
-| ErrorType    | HTTP status       |
-| ------------ | ----------------- |
-| `Validation` | `400 Bad Request` |
-| `NotFound`   | `404 Not Found`   |
-| `Conflict`   | `409 Conflict`    |
-
-Ответ с ошибкой содержит:
-
-```json
-{
-  "code": "Error.Code",
-  "message": "Описание ошибки"
-}
-```
-
----
-
-## Pagination
-
-Для списков заявок и договоров используется pagination.
-
-Параметры:
-
-* `PageNumber`
-* `PageSize`
-
-Ограничения:
-
-* `PageNumber` должен быть больше 0;
-* `PageSize` должен быть от 1 до 100.
-
----
-
-## Persistence
-
-Persistence реализован через EF Core и PostgreSQL.
-
-Особенности реализации:
-
-* используется схема `loans`;
-* enum-статусы сохраняются как строки;
-* денежные значения настроены как `numeric(18,2)`;
-* `LoanContract` загружается вместе с `ScheduleItems` и `Payments`;
-* для `PaymentScheduleItem` настроен уникальный индекс по `LoanContractId + InstallmentNumber`;
-* для `Payment` настроен индекс по `LoanContractId + PaidAt`;
-* удаление договора каскадно удаляет его платежи и строки графика.
-
----
-
-## Тестирование
-
-В проекте есть тесты для каждого слоя.
-
-Общее количество тестов по загруженным test projects: 119 xUnit tests.
-
-### Domain tests
-
-Проект:
+Проект реализован как **слоистый монолит в стиле Clean Architecture** с DDD-inspired domain model. Это сознательно более точная формулировка, чем «полноценный DDD» или «modular monolith»: в текущей версии нет отдельных bounded-context модулей и межмодульных контрактов.
 
 ```text
-LoanProcessing.Domain.Tests
+HTTP
+ |
+ v
+LoanProcessing.Api
+ |  controllers, API contracts, mapping, ProblemDetails
+ v
+LoanProcessing.Application
+ |  use cases, commands/queries, orchestration, repository abstractions
+ v
+LoanProcessing.Domain
+ |  state transitions, invariants, payment schedule, debt rules
+
+LoanProcessing.Infrastructure
+ |  EF Core, PostgreSQL, repositories, UnitOfWork, migrations
+ v
+PostgreSQL
 ```
 
-Проверяются доменные правила без базы данных и API.
+`LoanProcessing.Common` содержит общий `Result`/error model и разделяемые ошибки. `LoanProcessing.Testing` содержит builders и тестовые utilities.
 
-Основные группы тестов:
+## Ключевые инженерные решения
 
-* создание заявки;
-* валидация входных данных заявки;
-* переходы статусов заявки;
-* запрет некорректных переходов;
-* создание договора только из одобренной заявки;
-* генерация графика платежей;
-* регистрация платежей;
-* расчёт задолженности на дату;
-* закрытие договора;
-* полный happy path жизненного цикла займа.
+### Domain invariants
 
-### Application tests
+Изменение бизнес-состояния выполняется через методы domain entities, а не прямым изменением public setters. Например, заявка может быть одобрена или отклонена только из `Submitted`, договор создаётся только из `Approved`, а закрытие договора возможно только после полного погашения.
 
-Проект:
+### Idempotency
+
+Идемпотентность реализована для:
+
+- создания loan application — ключ уникален в пределах borrower;
+- регистрации payment — ключ уникален в пределах loan contract.
+- создания contract — идентификатор заявки уникален в пределах таблицы договоров (инвариант: одна заявка = один договор).
+
+Повтор с тем же key(или applicationId) и тем же payload возвращает результат уже выполненной операции. Повтор с тем же key и другим payload возвращает `409 Conflict`.
+
+Уникальные ограничения PostgreSQL используются как финальная защита от race condition. Для payment conflict recovery выполняется отдельное чтение через новый `DbContext`, потому что write-context после неуспешного `SaveChanges` не переиспользуется для повторного сохранения.
+
+### Persistence error recovery и состояние `DbContext`
+
+После неуспешного `SaveChangesAsync` write-контекст (`LoanProcessingDbContext`) остаётся в **грязном состоянии**:
+
+- в ChangeTracker висят несохранённые сущности;
+- оптимистичные блокировки и уникальные нарушения уже зафиксированы EF Core как ошибки;
+- повторное использование этого контекста для чтения или сохранения может привести к некорректным результатам.
+
+Поэтому после любого recoverable-конфликта (уникальное нарушение идемпотентного ключа, конкурентное обновление) **сервис не переиспользует write-контекст**. Вместо этого:
+
+1. Повторное чтение выполняется через **query-репозитории** (`IPaymentQueryRepository`, `ILoanContractQueryRepository`), которые создают **новый `DbContext`** через `IDbContextFactory<LoanProcessingDbContext>`.
+2. Новый контекст читает состояние напрямую из PostgreSQL с `AsNoTracking`, минуя грязный ChangeTracker write-контекста.
+3. Это гарантирует, что идемпотентный возврат или конфликт полезной нагрузки основан на фактическом состоянии базы, а не на локальных несохранённых изменениях.
+
+Write-контекст текущего запроса после этого просто отбрасывается вместе со scope.
+
+### Optimistic concurrency
+
+`LoanApplication` и `LoanContract` имеют `Version`, настроенный в EF Core как concurrency token. Одновременные изменения одного агрегата не перезаписываются молча: конфликт преобразуется в domain/application error и возвращается клиенту как конфликт операции.
+
+Это ORM-level (EF Core) optimistic concurrency на основе колонки Version (concurrency token), а не HTTP ETag/If-Match protocol.
+
+### Error handling
+
+Ожидаемые ошибки представлены через `Result` + типизированные `AppError` и отображаются в HTTP `ProblemDetails`.
+
+Непредвиденные exception обрабатываются глобальной границей API. Внутренний exception message не возвращается клиенту; ответ содержит trace identifier для корреляции с логами.
+
+### Time
+
+Application layer использует `IClock`, благодаря чему time-dependent сценарии детерминированы в тестах.
+
+
+
+## Финансовая модель: сознательные упрощения
+
+Проект **не пытается моделировать полноценный банковский кредитный продукт**. В текущем demo приняты следующие ограничения:
+
+- одна неявная валюта; currency code и FX отсутствуют;
+- по одной заявке можно создать только один договор
+- денежные суммы представлены `decimal` с точностью до двух знаков;
+- договор хранит только principal amount;
+- APR/interest, комиссии, страховки, штрафы и пени отсутствуют;
+- график состоит из равных ежемесячных платежей по principal; остаток округления добавляется к последнему платежу;
+- business calendar, выходные/праздники и перенос due date не моделируются;
+- payment allocation между principal/interest/fees отсутствует;
+- refunds, reversals, chargebacks и корректировки платежей отсутствуют;
+- досрочное погашение реализуется фактически через внесение оставшейся суммы без отдельного recalculation workflow;
+- задолженность на дату определяется как `scheduled principal due <= date - payments effective <= date`, с нижней границей `0`;
+- кредитные лимиты, borrower profile, affordability checks и risk model отсутствуют.
+
+Эти ограничения позволяют сфокусировать demo на lifecycle, consistency, idempotency и concurrency, а не на предметной сложности конкретного банковского продукта.
+
+## Scoring и решение по заявке
+
+**Credit scoring в проекте не реализован.** Endpoint `approve` моделирует уже принятое решение — например, результат ручного review или внешнего risk/scoring сервиса.
+
+В production-подобной системе перед `Approve` могли бы появиться отдельные компоненты:
 
 ```text
-LoanProcessing.Application.Tests
+Loan Application
+       |
+       v
+Credit Bureau / Data Providers
+       |
+       v
+Risk / Scoring Engine
+       |
+       v
+Decision
+       |
+       +--> Approve
+       +--> Reject
 ```
 
-Application tests используют fake repositories и fake UnitOfWork.
+Этот функционал намеренно находится вне scope текущего demo.
 
-Проверяется, что handlers:
+## Security: вне scope demo
 
-* создают заявку;
-* возвращают доменные ошибки;
-* возвращают NotFound, если агрегат не найден;
-* вызывают доменные методы;
-* сохраняют изменения через UnitOfWork;
-* не вызывают SaveChanges при ошибке;
-* возвращают paged results;
-* валидируют параметры pagination.
+В API намеренно нет authentication/authorization. Поэтому текущую версию следует запускать только как локальное demo/test application, а не публиковать как защищённый кредитный API.
 
-### Infrastructure tests
+Перед реальным deployment потребуются как минимум:
 
-Проект:
+- authentication (например, OIDC/OAuth2/JWT);
+- authorization policies / RBAC для операций review, approval, payments и contract closure;
+- управление secrets вне репозитория;
+- rate limiting и abuse protection в зависимости от deployment topology;
+- security/audit requirements, соответствующие предметной области.
 
-```text
-LoanProcessing.Infrastructure.Tests
-```
+Локальные PostgreSQL credentials в `appsettings.Development.json` являются disposable development credentials и не должны использоваться как production secrets.
 
-Infrastructure tests используют:
+## Audit и compliance: вне scope demo
 
-* Testcontainers for PostgreSQL;
-* PostgreSQL `postgres:16-alpine`;
-* EF Core migrations;
-* Respawn для очистки базы между тестами.
+Текущая модель хранит необходимые operational timestamps и rejection reason, но не является audit ledger.
 
-Проверяется:
+Не реализованы:
 
-* ошибка при отсутствии connection string;
-* сохранение и загрузка `LoanApplication`;
-* сохранение tracked changes через UnitOfWork;
-* загрузка `LoanContract` вместе с графиком платежей;
-* загрузка `LoanContract` вместе с платежами;
-* возможность выполнять доменные операции после загрузки агрегата из EF;
-* восстановление коллекций агрегата через EF при закрытой внешней мутации;
-* уникальный индекс для номера платежа в графике;
-* cascade delete для платежей и строк графика.
+- неизменяемая история всех state transitions;
+- actor/user, выполнивший операцию;
+- correlation с business decision;
+- хранение версии decision inputs/model;
+- compliance retention policy.
 
-### API tests
+Для реальной кредитной системы audit trail должен проектироваться отдельно от обычного application logging.
 
-Проект:
+## Messaging / Outbox
 
-```text
-LoanProcessing.Api.Tests
-```
+В текущем demo нет внешних integration events и внешних side effects, поэтому Kafka/RabbitMQ/Service Bus и Outbox не добавлены только ради архитектурного шаблона.
 
-В API tests используются два подхода:
+Если lifecycle events начнут публиковаться во внешние системы потребуется решить проблему dual write и применить transactional outbox (или эквивалентный механизм), чтобы изменение БД и публикация события не расходились.
 
-1. `CustomWebApplicationFactory` с mock handlers.
-2. `ApiTestcontainerWebApplicationFactory` с реальным PostgreSQL через Testcontainers.
+## Persistence и масштабирование: сознательные ограничения
 
-Проверяется:
+- один PostgreSQL database;
+- один application process является основной целевой topology demo;
+- read/write persistence не разделён на отдельные базы;
+- списки используют offset pagination;
+- `Count` и загрузка страницы выполняются отдельными запросами и не дают snapshot-consistency между двумя запросами;
+- загрузка `LoanContract` materializes schedule и payments целиком, что удобно для агрегата demo, но не рассчитано на неограниченную историю операций;
+- отдельный read model/CQRS storage отсутствует;
+- distributed cache отсутствует.
 
-* создание заявки через HTTP API;
-* сохранение заявки в PostgreSQL;
-* получение заявки по id;
-* отправка заявки на рассмотрение;
-* одобрение заявки;
-* отклонение заявки;
-* создание договора из одобренной заявки;
-* базовая проверка HTTP status codes;
-* маппинг ошибок в `400`, `404`, `409`.
+При больших объёмах логичными следующими шагами были бы projection-based queries, keyset (cursor)  pagination для подходящих списков, отдельные read models и более узкая загрузка данных для query use cases.
 
----
+## Operational scope
 
-## Как запустить
+В demo пока не реализованы:
 
-### 1. Восстановить зависимости
+- OpenTelemetry traces/metrics;
+- health/readiness endpoints;
+- API versioning;
+- distributed tracing;
+- production deployment manifests;
+- automated CI/CD pipeline.
+
+Это не требуется для локального domain/concurrency demo, но health checks и CI с `dotnet test` являются приоритетными небольшими улучшениями перед использованием репозитория как production-like sample.
+
+## Технологии
+
+- .NET 9 / ASP.NET Core Web API;
+- Entity Framework Core 9;
+- PostgreSQL;
+- Npgsql;
+- Swagger / OpenAPI;
+- xUnit;
+- FluentAssertions;
+- Moq;
+- Testcontainers for PostgreSQL;
+- Respawn.
+
+> Репозиторий сейчас таргетирует .NET 9. Для долгоживущей production-like ветки запланирован переход на актуальную LTS-версию .NET.
+
+## Запуск локально
+
+### Требования
+
+- .NET SDK 9.x;
+- Docker с Docker Compose;
+- `dotnet-ef` 9.x для ручного применения миграций.
+
+### 1. Запустить PostgreSQL
+
+Из корня репозитория:
 
 ```bash
-dotnet restore
+docker compose -f Docker/compose.yaml up -d
 ```
 
-### 2. Собрать решение
-
-```bash
-dotnet build
-```
-
-### 3. Подготовить PostgreSQL
-
-В `appsettings.Development.json` используется строка подключения:
-
-```text
-Host=localhost;Port=5432;Database=loan_processing_demo;Username=postgres;Password=postgres
-```
-
-Перед запуском API должна быть доступна PostgreSQL база с этими параметрами либо нужно изменить connection string под свою среду.
-
-### 4. Применить миграции
+### 2. Применить EF Core migrations
 
 ```bash
 dotnet ef database update \
   --project LoanProcessing.Infrastructure \
-  --startup-project LoanProcessing.Bootstrap
+  --startup-project LoanProcessing.Api
 ```
 
-### 5. Запустить API
+Приложение само не вызывает `Database.Migrate()` при старте: применение schema changes является отдельным deployment/dev step.
+
+### 3. Запустить API
+
+Для HTTPS launch profile:
 
 ```bash
-dotnet run --project LoanProcessing.Bootstrap
+dotnet run --project LoanProcessing.Api --launch-profile https
 ```
 
-По launch settings API доступен на:
+Swagger UI:
+
+```text
+https://localhost:7110/swagger
+```
+
+HTTP profile также доступен на:
 
 ```text
 http://localhost:5141
-https://localhost:7110
 ```
 
-Swagger доступен в Development environment.
-
-### 6. Запустить тесты
+## Тестирование
 
 ```bash
 dotnet test
 ```
 
-Infrastructure и API integration tests используют Testcontainers, поэтому для них должен быть доступен Docker.
+В репозитории есть:
 
----
+- Domain unit tests;
+- Application service tests;
+- Infrastructure/EF Core tests;
+- optimistic-concurrency tests;
+- idempotency/recovery tests;
+- API/controller tests;
+- API integration tests с реальным PostgreSQL через Testcontainers;
+- end-to-end lifecycle scenario внутри API test host.
 
-## Пример минимального flow через API
+Testcontainers-тесты требуют доступного Docker daemon.
 
-### 1. Создать заявку
+## Что сознательно НЕ является целью текущей версии
 
-```http
-POST /api/loan-applications
-Content-Type: application/json
+Текущий demo не является:
 
-{
-  "borrowerId": "00000000-0000-0000-0000-000000000001",
-  "termMonths": 12,
-  "requestedAmount": 1000,
-  "createdAt": "2026-01-01T00:00:00Z"
-}
-```
+- production-ready fintech platform;
+- полноценным credit scoring engine;
+- бухгалтерской системой/ledger;
+- payment gateway;
+- compliance/audit platform;
+- distributed microservice system.
 
-### 2. Отправить заявку
+Главная цель — показать корректное моделирование состояния, границы слоёв, persistence, тестируемость, idempotency и optimistic concurrency на компактной предметной области.
 
-```http
-POST /api/loan-applications/{id}/submit
-Content-Type: application/json
+## Приоритетные следующие шаги
 
-{
-  "submittedAt": "2026-01-02T00:00:00Z"
-}
-```
+1. Перейти с .NET 9 STS на .NET 10 LTS.
+2. Добавить CI workflow: restore/build/test.
+3. Добавить minimal authentication + authorization policies .
+4. Добавить health/readiness checks и базовую observability.
+5. Добавить audit model перед реализацией реального approval workflow.
+6. Добавить scoring/risk integration только как отдельный bounded capability, не смешивая его с ручным `Approve` transition.
 
-### 3. Одобрить заявку
+## Trade-offs
 
-```http
-POST /api/loan-applications/{id}/approve
-Content-Type: application/json
-
-{
-  "approvedAt": "2026-01-03T00:00:00Z"
-}
-```
-
-### 4. Создать договор
-
-```http
-POST /api/loan-contracts
-Content-Type: application/json
-
-{
-  "loanApplicationId": "{loanApplicationId}",
-  "startDate": "2026-01-04T00:00:00Z"
-}
-```
-
-### 5. Зарегистрировать платёж
-
-```http
-POST /api/loan-contracts/{id}/payments
-Content-Type: application/json
-
-{
-  "paymentDate": "2026-02-04T00:00:00Z",
-  "amount": 100
-}
-```
-
-### 6. Получить долг на дату
-
-```http
-GET /api/loan-contracts/{id}/debt?OnDate=2026-02-04T00:00:00Z
-```
-
-### 7. Закрыть договор
-
-```http
-POST /api/loan-contracts/{id}/close
-Content-Type: application/json
-
-{
-  "closeDate": "2027-01-05T00:00:00Z"
-}
-```
-
----
-
-## Что намеренно не реализовано
-
-Проект ограничен demo scope.
-
-Не реализовано:
-
-* реальный банковский scoring;
-* проценты;
-* аннуитетные платежи;
-* штрафы и просрочки как отдельная модель;
-* досрочное погашение с перерасчётом графика;
-* внешний идентификатор платежа;
-* idempotency для платежей;
-* пользователи, роли и авторизация;
-* CQRS;
-* Event Sourcing;
-* Outbox;
-* RabbitMQ/Kafka;
-* Saga;
-* микросервисы.
-
----
-
-## Важные технические ограничения текущей реализации
-
-Эти ограничения указаны явно, чтобы README не обещал больше, чем реализовано в коде.
-
-1. `ExternalPaymentId` отсутствует, поэтому защита от дублей платежей по внешнему идентификатору не реализована.
-
-2. UTC строго проверяется в жизненном цикле `LoanApplication`, но в `LoanContract`, `Payment` и `DebtOn` проверки в основном связаны с `default` датами и хронологическим порядком.
-
-3. Платёж больше оставшейся суммы запрещён. Переплата не поддерживается.
-
-4. График платежей простой: сумма делится на количество месяцев без процентов и аннуитетной формулы.
-
-5. Автоматическое применение миграций при старте API не реализовано. Миграции нужно применять отдельно.
-
----
-
-## Что показывает этот проект
-
-Этот проект показывает следующие навыки:
-
-* базовое моделирование агрегатов;
-* разделение aggregate root и child entities;
-* инкапсуляция состояния;
-* доменные методы как точки мутации;
-* отделение stored state от derived state;
-* thin controllers;
-* Application layer как orchestration layer;
-* Repository и UnitOfWork abstractions;
-* EF Core mapping для доменных объектов с private setters и закрытыми коллекциями;
-* integration testing с PostgreSQL через Testcontainers;
-* честное ограничение demo scope без избыточной архитектуры.
+В проекте намеренно не добавлялись Kafka, MediatR, AutoMapper, FluentValidation, Redis, отдельный CQRS store или microservices только ради демонстрации технологий. Такие зависимости должны появляться тогда, когда они решают конкретную проблему, а не служат маркерами «enterprise architecture».
+Локализация (i18n) доменных ошибок и API-ответов не реализована. В production-системе коды ошибок (AppError.Code) должны маппиться на локализованные сообщения на стороне клиента или BFF.
 
